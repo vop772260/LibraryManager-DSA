@@ -1,0 +1,16 @@
+# Compiled binaries and object files
+*.o
+*.out
+*.exe
+bin/
+build/
+QuanLyThuVien
+
+# Data or local temp files
+*.log
+
+# IDE & Editor files
+.vscode/
+.idea/
+*.swp
+*.swo
