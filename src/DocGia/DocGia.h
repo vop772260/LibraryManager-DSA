@@ -9,9 +9,9 @@
 #include <stdbool.h>
 #include "../Library/Structs.h"
 
-// ============================================================================
+//
 // HÀM TÌM KIẾM & TỰ ĐỘNG TẠO MÃ THẺ
-// ============================================================================
+// 
 
 // Tìm kiếm độc giả theo Mã thẻ (Trả về con trỏ NodeDocGia)
 NodeDocGia* timKiemDocGia(TreeDocGia root, int maThe);
@@ -23,9 +23,9 @@ int layMaTheMax(TreeDocGia root);
 int taoMaTheTuDong(TreeDocGia root);
 
 
-// ============================================================================
+//
 // CHỨC NĂNG A: THÊM / XÓA / HIỆU CHỈNH ĐỘC GIẢ
-// ============================================================================
+// 
 
 // Thêm một NodeDocGia vào cây BST (Dùng con trỏ cấp 2 để thay đổi gốc root)
 bool themDocGiaVaoCay(TreeDocGia* pRoot, NodeDocGia* p);
@@ -43,9 +43,9 @@ bool xoaDocGiaTheoMa(TreeDocGia* pRoot, int maThe);
 bool hieuChinhDocGia(TreeDocGia root, int maThe);
 
 
-// ============================================================================
+// 
 // CHỨC NĂNG B: IN DANH SÁCH ĐỘC GIẢ
-// ============================================================================
+// 
 
 // In thông tin 1 độc giả ra màn hình dưới dạng hàng
 void inMotDocGia(const TheDocGia* dg);
