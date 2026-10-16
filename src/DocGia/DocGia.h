@@ -1,6 +1,5 @@
 #pragma once
 #ifndef DOCGIA_H
-#ifndef DOCGIA_H
 #define DOCGIA_H
 
 #include <stdio.h>
@@ -16,10 +15,11 @@
 // Tìm kiếm độc giả theo Mã thẻ (Trả về con trỏ NodeDocGia)
 NodeDocGia* timKiemDocGia(TreeDocGia root, int maThe);
 
-// Lấy mã thẻ lớn nhất trên cây BST để sinh mã tự động
-int layMaTheMax(TreeDocGia root);
+// Sinh danh sách số nguyên tự động theo thuật toán chia đôi (tránh suy biến cây BST)
+void sinhSoNguyenTuDongDeQuy(int low, int high, int* danhSachSo, int& index);
+int* sinhSoNguyenTuDong(int low, int high);
 
-// Tự động sinh mã thẻ không trùng (Mã max + 1)
+// Tự động sinh mã thẻ không trùng từ danh sách số sinh tự động
 int taoMaTheTuDong(TreeDocGia root);
 
 
@@ -61,6 +61,10 @@ void sapXepDanhSachTamTheoTenHo(DanhSachDocGiaTam* dsTam);
 
 // B2: In danh sách độc giả theo TÊN + HỌ TĂNG DẦN
 void inDocGiaTheoTenHoTangDan(TreeDocGia root);
+
+// Đọc và ghi danh sách độc giả từ/vào file
+bool docFileDocGia(TreeDocGia& root, const char* fileName);
+bool ghiFileDocGia(TreeDocGia root, const char* fileName);
 
 #endif // DOCGIA_H
 

@@ -245,7 +245,7 @@ inline void giaiPhongDanhSachDauSach(DanhSachDauSach& ds) {
 // ============================================================================
 
 struct TheDocGia {
-    int maThe;                    // Mã thẻ số nguyên tự động tăng
+    int maThe;                    // Mã thẻ số nguyên sinh tự động
     char ho[MAX_HO];              // Họ và tên đệm
     char ten[MAX_TEN];            // Tên độc giả
     char phai[MAX_PHAI];          // "Nam" hoặc "Nu"
