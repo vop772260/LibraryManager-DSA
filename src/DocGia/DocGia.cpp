@@ -44,3 +44,28 @@ int* sinhSoNguyenTuDong(int low, int high) {
     return danhSachSo;
 }
 
+// 3. TỰ ĐỘNG TẠO MÃ THẺ CHƯA TỒN TẠI 
+
+int taoMaTheTuDong(TreeDocGia root) {
+    int minID = 1;
+    int maxID = MAX_DOCGIA; 
+    int tongSo = maxID - minID + 1;
+
+   
+    int* dsSo = sinhSoNguyenTuDong(minID, maxID);
+    if (dsSo == nullptr) return -1;
+
+    int maTheMoi = -1;
+ 
+    for (int i = 0; i < tongSo; ++i) {
+        int candidate = dsSo[i];
+        if (timKiemDocGia(root, candidate) == nullptr) {
+            maTheMoi = candidate;
+            break;
+        }
+    }
+
+    delete[] dsSo; 
+    return maTheMoi;
+}
+
