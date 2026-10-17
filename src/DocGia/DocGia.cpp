@@ -1,5 +1,10 @@
 #include "DocGia.h"
 #include "../Library/Config.h"
+#include "../Library/StringUtil.h"
+#include "../UI/UI.h"
+#include <iostream>
+#include <iomanip>
+#include <cstring>
 
 // 1. TÌM KIẾM ĐỘC GIẢ THEO MÃ THẺ TRÊN CÂY BST
 
