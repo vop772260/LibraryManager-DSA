@@ -68,3 +68,24 @@ int taoMaTheTuDong(TreeDocGia root) {
     return maTheMoi;
 }
 
+// 4. THÊM NODE ĐỘC GIẢ VÀO CÂY BST
+
+bool themDocGiaVaoCay(TreeDocGia* pRoot, NodeDocGia* p) {
+    if (p == nullptr) return false;
+
+    // Nếu cây rỗng, gán node mới làm gốc
+    if (*pRoot == nullptr) {
+        *pRoot = p;
+        return true;
+    }
+
+    // So sánh mã thẻ để chèn vào cây con trái hoặc phải
+    if (p->data.maThe < (*pRoot)->data.maThe) {
+        return themDocGiaVaoCay(&((*pRoot)->pLeft), p);
+    } else if (p->data.maThe > (*pRoot)->data.maThe) {
+        return themDocGiaVaoCay(&((*pRoot)->pRight), p);
+    }
+
+    return false; // Trùng mã thẻ (không cho chèn)
+}
+
