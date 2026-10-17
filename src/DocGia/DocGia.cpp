@@ -1,5 +1,4 @@
 #include "DocGia.h"
-#include "DocGia.h"
 #include "../Library/Config.h"
 
 // 1. TÌM KIẾM ĐỘC GIẢ THEO MÃ THẺ TRÊN CÂY BST
