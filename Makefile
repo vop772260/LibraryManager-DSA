@@ -1,22 +1,87 @@
-CXX = g++
-CXXFLAGS = -std=c++17 -Wall -Wextra -Isrc
+CXX ?= g++
+RAYLIB_DIR = third_party/raylib
+RAYLIB_SRC = $(RAYLIB_DIR)/src
+RAYLIB_LIB = $(RAYLIB_SRC)/libraylib.a
+
+ifeq ($(origin CC),default)
+    ifeq ($(findstring g++,$(CXX)),g++)
+        CC = $(subst g++,gcc,$(CXX))
+    else ifeq ($(findstring clang++,$(CXX)),clang++)
+        CC = $(subst clang++,clang,$(CXX))
+    else
+        CC = gcc
+    endif
+endif
+
+ifeq ($(origin AR),default)
+    ifeq ($(findstring g++,$(CXX)),g++)
+        AR = $(subst g++,ar,$(CXX))
+    else ifeq ($(findstring clang++,$(CXX)),clang++)
+        AR = llvm-ar
+    else
+        AR = ar
+    endif
+endif
+
+TARGET_MACHINE := $(shell $(CXX) -dumpmachine 2>/dev/null)
+
+ifndef TARGET_OS
+    ifneq ($(findstring mingw,$(TARGET_MACHINE))$(findstring cygwin,$(TARGET_MACHINE))$(findstring msys,$(TARGET_MACHINE))$(findstring windows,$(TARGET_MACHINE)),)
+        TARGET_OS = WINDOWS
+    else ifneq ($(findstring darwin,$(TARGET_MACHINE))$(findstring apple,$(TARGET_MACHINE)),)
+        TARGET_OS = OSX
+    else ifneq ($(findstring bsd,$(TARGET_MACHINE)),)
+        TARGET_OS = BSD
+    else ifneq ($(findstring linux,$(TARGET_MACHINE)),)
+        TARGET_OS = LINUX
+    else
+        ifeq ($(OS),Windows_NT)
+            TARGET_OS = WINDOWS
+        else
+            TARGET_OS = LINUX
+        endif
+    endif
+endif
+
+ifeq ($(TARGET_OS),WINDOWS)
+    EXT = .exe
+    LDLIBS = -L$(RAYLIB_SRC) -lraylib -lopengl32 -lgdi32 -lwinmm
+else ifeq ($(TARGET_OS),OSX)
+    EXT =
+    LDLIBS = -L$(RAYLIB_SRC) -lraylib -framework OpenGL -framework Cocoa -framework IOKit -framework CoreVideo
+else
+    EXT =
+    LDLIBS = -L$(RAYLIB_SRC) -lraylib -lGL -lm -lpthread -ldl -lrt -lX11
+endif
+
+CXXFLAGS = -std=c++17 -Wall -Wextra -Isrc -I$(RAYLIB_SRC)
 
 SRCS = $(wildcard src/*.cpp) $(wildcard src/*/*.cpp)
 OBJS = $(SRCS:.cpp=.o)
-TARGET = QuanLyThuVien
+TARGET_NAME = QuanLyThuVien
+TARGET = $(TARGET_NAME)$(EXT)
 
-all: $(TARGET)
+all: $(RAYLIB_LIB) $(TARGET)
 
-$(TARGET): $(OBJS)
-	$(CXX) $(CXXFLAGS) -o $@ $^
+$(RAYLIB_LIB):
+	$(MAKE) -C $(RAYLIB_SRC) PLATFORM=PLATFORM_DESKTOP PLATFORM_OS=$(TARGET_OS) CC="$(CC)" AR="$(AR)"
+
+$(TARGET): $(OBJS) $(RAYLIB_LIB)
+	$(CXX) $(CXXFLAGS) -o $@ $(OBJS) $(LDLIBS)
 
 %.o: %.cpp
 	$(CXX) $(CXXFLAGS) -c $< -o $@
 
 clean:
-	rm -f $(OBJS) $(TARGET) $(TARGET).exe
+	rm -f $(OBJS) $(TARGET_NAME) $(TARGET_NAME).exe
+
+clean-raylib:
+	$(MAKE) -C $(RAYLIB_SRC) clean
+
+clean-all: clean clean-raylib
 
 run: all
 	./$(TARGET)
 
-.PHONY: all clean run
+.PHONY: all clean clean-raylib clean-all run
+
