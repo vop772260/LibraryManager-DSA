@@ -24,6 +24,41 @@ bool themDauSachCoThuTu(DanhSachDauSach& ds, DauSach* pDS) {
 	return true;
 }
  
+static bool taoMaSach(const char* isbn, int stt, char* maSach) {
+	int len = snprintf(maSach, MAX_MASACH, "%s-%02d", isbn, stt);
+	return len > 0 && len < MAX_MASACH;
+}
+ 
+static int chiMucISBN[MAX_DAUSACH];
+static int soChiMuc = 0;
+static const DanhSachDauSach* chiMucCuaDS = nullptr;
+static const DanhSachDauSach* dsDangXay = nullptr;
+static bool chiMucHopLe = false;
+ 
+static int soSanhViTriTheoISBN(const void* a, const void* b) {
+	return soSanhKhongPhanBietHoaThuong(dsDangXay->nodes[*(const int*)a]->ISBN,
+										dsDangXay->nodes[*(const int*)b]->ISBN);
+}
+ 
+static void xayChiMuc(const DanhSachDauSach& ds) {
+	for (int i = 0; i < ds.n; i++) chiMucISBN[i] = i;
+	dsDangXay = &ds;
+	qsort(chiMucISBN, ds.n, sizeof(int), soSanhViTriTheoISBN);
+	soChiMuc = ds.n;
+	chiMucCuaDS = &ds;
+	chiMucHopLe = true;
+}
+ 
+static void huyChiMuc() {
+	chiMucHopLe = false;
+}
+ 
+static bool isbnDaTonTai(const DanhSachDauSach& ds, const char* isbn) {
+	for (int i = 0; i < ds.n; i++)
+		if (soSanhKhongPhanBietHoaThuong(ds.nodes[i]->ISBN, isbn) == 0) return true;
+	return false;
+}
+ 
 NodeDanhMucSach* timDMSTheoMaSach(NodeDanhMucSach* pHead, const char* maSach) {
 	if (maSach == nullptr) return nullptr;
 	for (NodeDanhMucSach* p = pHead; p != nullptr; p = p->pNext)
@@ -33,9 +68,31 @@ NodeDanhMucSach* timDMSTheoMaSach(NodeDanhMucSach* pHead, const char* maSach) {
  
 DauSach* timDauSachTheoISBN(const DanhSachDauSach& dsDauSach, const char* isbn) {
 	if (isbn == nullptr) return nullptr;
-	for (int i = 0; i < dsDauSach.n; i++)
-		if (soSanhKhongPhanBietHoaThuong(dsDauSach.nodes[i]->ISBN, isbn) == 0)
+ 
+	bool vuaXay = false;
+	if (!chiMucHopLe || chiMucCuaDS != &dsDauSach || soChiMuc != dsDauSach.n) {
+		xayChiMuc(dsDauSach);
+		vuaXay = true;
+	}
+ 
+	int lo = 0, hi = dsDauSach.n - 1;
+	while (lo <= hi) {
+		int mid = lo + (hi - lo) / 2;
+		DauSach* p = dsDauSach.nodes[chiMucISBN[mid]];
+		int c = soSanhKhongPhanBietHoaThuong(p->ISBN, isbn);
+		if (c == 0) return p;
+		if (c < 0) lo = mid + 1;
+		else hi = mid - 1;
+	}
+ 
+	if (vuaXay) return nullptr;
+ 
+	for (int i = 0; i < dsDauSach.n; i++) {
+		if (soSanhKhongPhanBietHoaThuong(dsDauSach.nodes[i]->ISBN, isbn) == 0) {
+			huyChiMuc();
 			return dsDauSach.nodes[i];
+		}
+	}
 	return nullptr;
 }
  
@@ -107,14 +164,14 @@ bool themDanhMucSach(DauSach* p, int soLuong, const char* viTri) {
 	NodeDanhMucSach* cuoi = nullptr;
 	for (int k = 0; k < soLuong; k++) {
 		char maSach[MAX_MASACH];
-		int len;
+		bool hopLe;
 		do {
 			stt++;
-			len = snprintf(maSach, MAX_MASACH, "%s-%02d", p->ISBN, stt);
-		} while (len > 0 && len < MAX_MASACH && timDMSTheoMaSach(p->dms, maSach) != nullptr);
+			hopLe = taoMaSach(p->ISBN, stt, maSach);
+		} while (hopLe && timDMSTheoMaSach(p->dms, maSach) != nullptr);
  
 		NodeDanhMucSach* node = nullptr;
-		if (len > 0 && len < MAX_MASACH) node = taoNodeDanhMucSach(maSach, SACH_CHO_MUON, viTri);
+		if (hopLe) node = taoNodeDanhMucSach(maSach, SACH_CHO_MUON, viTri);
 		if (node == nullptr) {
 			giaiPhongDMS(dau);
 			return false;
@@ -150,7 +207,7 @@ bool themDauSach(DanhSachDauSach& ds, const char* isbn, const char* tenSach, int
 	xoaKhoangTrangThua(bViTri);
  
 	if (bIsbn[0] == '\0' || bTen[0] == '\0' || bTheLoai[0] == '\0') return false;
-	if (timDauSachTheoISBN(ds, bIsbn) != nullptr) return false;
+	if (isbnDaTonTai(ds, bIsbn)) return false;
  
 	DauSach* p = taoDauSach(bIsbn, bTen, soTrang, bTacGia, namXuatBan, bTheLoai);
 	if (p == nullptr) return false;
@@ -159,6 +216,7 @@ bool themDauSach(DanhSachDauSach& ds, const char* isbn, const char* tenSach, int
 		delete p;
 		return false;
 	}
+	huyChiMuc();
 	return true;
 }
  
@@ -178,6 +236,7 @@ bool xoaDauSach(DanhSachDauSach& ds, const char* isbn) {
 		ds.nodes[j] = ds.nodes[j + 1];
 	ds.nodes[ds.n - 1] = nullptr;
 	ds.n--;
+	huyChiMuc();
 	return true;
 }
  
