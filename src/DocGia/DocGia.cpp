@@ -91,11 +91,11 @@ bool themDocGiaVaoCay(TreeDocGia* pRoot, NodeDocGia* p) {
 // CHỨC NĂNG A: THÊM / XÓA / HIỆU CHỈNH ĐỘC GIẢ
 
 // 1. Hàm thêm mới độc giả (dữ liệu được truyền vào qua tham số)
-//    Trả về true nếu thêm thành công; maTheOut (có thể nullptr) nhận mã thẻ vừa phát sinh.
+
 bool nhapVaoDocGia(TreeDocGia* pRoot, const char* ho, const char* ten, const char* phai, int* maTheOut) {
     if (ho == nullptr || ten == nullptr || phai == nullptr) return false;
 
-    // Tự động sinh mã thẻ không trùng
+  
     int maThe = taoMaTheTuDong(*pRoot);
     if (maThe == -1) {
         return false; // Hết mã thẻ khả dụng
@@ -105,12 +105,12 @@ bool nhapVaoDocGia(TreeDocGia* pRoot, const char* ho, const char* ten, const cha
     dg.maThe = maThe;
     dg.dsMuonTra = nullptr; // Khởi tạo con trỏ mượn trả ban đầu rỗng
 
-    // Họ
+   
     saoChepChuoi(dg.ho, ho, MAX_HO);
     xoaKhoangTrangDauCuoi(dg.ho);
     chuanHoaHoTen(dg.ho);
 
-    // Tên
+   
     saoChepChuoi(dg.ten, ten, MAX_TEN);
     xoaKhoangTrangDauCuoi(dg.ten);
     chuanHoaHoTen(dg.ten);
@@ -119,7 +119,7 @@ bool nhapVaoDocGia(TreeDocGia* pRoot, const char* ho, const char* ten, const cha
         return false; // Họ và Tên không được để rỗng
     }
 
-    // RÀNG BUỘC: Phái chỉ nhận 'Nam' hoặc 'Nu'
+   
     saoChepChuoi(dg.phai, phai, MAX_PHAI);
     xoaKhoangTrangDauCuoi(dg.phai);
     chuanHoaHoTen(dg.phai);
@@ -128,7 +128,7 @@ bool nhapVaoDocGia(TreeDocGia* pRoot, const char* ho, const char* ten, const cha
         return false;
     }
 
-    // RÀNG BUỘC: Thẻ mới mặc định hoạt động (1)
+   
     dg.trangThai = THE_HOAT_DONG; // 1: Hoạt động (được mượn sách)
 
     NodeDocGia* pNew = taoNodeDocGia(dg);
@@ -159,17 +159,17 @@ bool xoaDocGiaTheoMa(TreeDocGia* pRoot, int maThe) {
     } else if (maThe > (*pRoot)->data.maThe) {
         return xoaDocGiaTheoMa(&((*pRoot)->pRight), maThe);
     } else {
-        // Đã tìm thấy nút độc giả cần xóa
+     
         NodeDocGia* pDel = *pRoot;
 
-        // RÀNG BUỘC: Độc giả đang mượn sách thì KHÔNG CHO XÓA
+       
         for (NodeMuonTra* pMT = pDel->data.dsMuonTra; pMT != nullptr; pMT = pMT->pNext) {
             if (pMT->data.trangThai == MUON_DANG_MUON) {
                 return false;
             }
         }
 
-        // Tiến hành xóa nút khỏi cây BST
+        
         if ((*pRoot)->pLeft == nullptr) {
             *pRoot = (*pRoot)->pRight;
         } else if ((*pRoot)->pRight == nullptr) {
@@ -185,15 +185,14 @@ bool xoaDocGiaTheoMa(TreeDocGia* pRoot, int maThe) {
 }
 
 // 4. Hiệu chỉnh thông tin độc giả (Không cho sửa Mã thẻ)
-//    Chuỗi rỗng ("") hoặc nullptr = giữ nguyên; trangThai < 0 = giữ nguyên.
-//    trangThai hợp lệ: 0 (THE_KHOA) hoặc 1 (THE_HOAT_DONG).
+
 bool hieuChinhDocGia(TreeDocGia root, int maThe, const char* ho, const char* ten, const char* phai, int trangThai) {
     NodeDocGia* pNode = timKiemDocGia(root, maThe);
     if (pNode == nullptr) {
         return false; // Không tìm thấy độc giả
     }
 
-    // Kiểm tra Phái trước khi sửa bất kỳ trường nào
+  
     char tempPhai[MAX_PHAI];
     tempPhai[0] = '\0';
     if (phai != nullptr) {
@@ -209,7 +208,7 @@ bool hieuChinhDocGia(TreeDocGia root, int maThe, const char* ho, const char* ten
 
     TheDocGia& dg = pNode->data;
 
-    // Hiệu chỉnh Họ
+  
     if (ho != nullptr) {
         char tempHo[MAX_HO];
         saoChepChuoi(tempHo, ho, MAX_HO);
@@ -220,7 +219,7 @@ bool hieuChinhDocGia(TreeDocGia root, int maThe, const char* ho, const char* ten
         }
     }
 
-    // Hiệu chỉnh Tên
+   
     if (ten != nullptr) {
         char tempTen[MAX_TEN];
         saoChepChuoi(tempTen, ten, MAX_TEN);
@@ -231,21 +230,21 @@ bool hieuChinhDocGia(TreeDocGia root, int maThe, const char* ho, const char* ten
         }
     }
 
-    // Hiệu chỉnh Phái
+   
     if (strlen(tempPhai) > 0) {
         saoChepChuoi(dg.phai, tempPhai, MAX_PHAI);
     }
 
-    // Hiệu chỉnh Trạng thái thẻ (0: Khóa, 1: Hoạt động)
+   
     if (trangThai == 1) dg.trangThai = THE_HOAT_DONG;
     else if (trangThai == 0) dg.trangThai = THE_KHOA;
 
     return true;
 }
 
-// CHỨC NĂNG B: LẤY DANH SÁCH ĐỘC GIẢ (chỉ xử lý dữ liệu, không in ra màn hình)
+// CHỨC NĂNG B: LẤY DANH SÁCH ĐỘC GIẢ (Chuyển sang mảng tạm & Sắp xếp)
 
-// B1: Duyệt LNR cây BST -> mảng tạm có thứ tự MÃ THẺ TĂNG DẦN
+
 static void thuThapNodeSangMang(TreeDocGia root, DanhSachDocGiaTam* dsTam) {
     if (root == nullptr) return;
     thuThapNodeSangMang(root->pLeft, dsTam);
@@ -261,7 +260,7 @@ void chuyenCaySangDanhSachTam(TreeDocGia root, DanhSachDocGiaTam* dsTam) {
     thuThapNodeSangMang(root, dsTam);
 }
 
-// B2: Sắp xếp mảng tạm theo TÊN + HỌ tăng dần
+
 void sapXepDanhSachTamTheoTenHo(DanhSachDocGiaTam* dsTam) {
     if (dsTam == nullptr || dsTam->n <= 1) return;
 
