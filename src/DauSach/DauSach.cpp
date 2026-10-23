@@ -147,7 +147,8 @@ int timDauSachTheoTuKhoa(const DanhSachDauSach& ds, const char* tuKhoa, DauSach*
 }
  
 bool themDanhMucSach(DauSach* p, int soLuong, const char* viTri) {
-	if (p == nullptr || soLuong <= 0) return false;
+	if (p == nullptr || soLuong < 0) return false;
+	if (soLuong == 0) return true;
  
 	NodeDanhMucSach* tail = nullptr;
 	int stt = 0;
@@ -188,7 +189,7 @@ bool themDauSach(DanhSachDauSach& ds, const char* isbn, const char* tenSach, int
 	if (strlen(isbn) >= MAX_ISBN || strlen(tenSach) >= MAX_TENSACH ||
 		strlen(tacGia) >= MAX_TACGIA || strlen(theLoai) >= MAX_THELOAI ||
 		strlen(viTri) >= MAX_VITRI) return false;
-	if (soTrang <= 0 || namXuatBan <= 0 || namXuatBan > layNamHienTai() || soLuong <= 0) return false;
+	if (soTrang <= 0 || namXuatBan <= 0 || namXuatBan > layNamHienTai() || soLuong < 0) return false;
  
 	char bIsbn[MAX_ISBN], bTen[MAX_TENSACH], bTacGia[MAX_TACGIA], bTheLoai[MAX_THELOAI], bViTri[MAX_VITRI];
 	saoChepChuoi(bIsbn, isbn, MAX_ISBN);
@@ -208,7 +209,11 @@ bool themDauSach(DanhSachDauSach& ds, const char* isbn, const char* tenSach, int
  
 	DauSach* p = taoDauSach(bIsbn, bTen, soTrang, bTacGia, namXuatBan, bTheLoai);
 	if (p == nullptr) return false;
-	if (!themDanhMucSach(p, soLuong, bViTri) || !themDauSachCoThuTu(ds, p)) {
+	if (soLuong > 0 && !themDanhMucSach(p, soLuong, bViTri)) {
+		delete p;
+		return false;
+	}
+	if (!themDauSachCoThuTu(ds, p)) {
 		giaiPhongDMS(p->dms);
 		delete p;
 		return false;

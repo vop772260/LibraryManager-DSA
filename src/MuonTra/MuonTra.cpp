@@ -32,21 +32,21 @@ void themMuonTraVaoCuoi(NodeMuonTra*& pHead, const MuonTra& mt) {
 bool kiemTraDieuKienMuon(const TheDocGia& dg, const Date& ngayHienTai, char* lyDoLoi, int maxLen) {
     if (dg.trangThai == THE_KHOA) {
         if (lyDoLoi && maxLen > 0) {
-            saoChepChuoi(lyDoLoi, "The doc gia dang bi KHOA, khong the muon sach!", maxLen);
+            saoChepChuoi(lyDoLoi, "Thẻ độc giả đang bị KHÓA, không thể mượn sách!", maxLen);
         }
         return false;
     }
 
     if (coSachQuaHan(dg.dsMuonTra, ngayHienTai)) {
         if (lyDoLoi && maxLen > 0) {
-            saoChepChuoi(lyDoLoi, "Doc gia dang giu sach qua han (> 7 ngay), khong the muon them!", maxLen);
+            saoChepChuoi(lyDoLoi, "Độc giả đang giữ sách quá hạn (> 7 ngày), không thể mượn thêm!", maxLen);
         }
         return false;
     }
 
     if (demSachDangMuon(dg.dsMuonTra) >= SO_SACH_MUON_TOI_DA) {
         if (lyDoLoi && maxLen > 0) {
-            saoChepChuoi(lyDoLoi, "Doc gia da muon toi da 3 cuon sach, khong the muon them!", maxLen);
+            saoChepChuoi(lyDoLoi, "Độc giả đã mượn tối đa 3 cuốn sách, không thể mượn thêm!", maxLen);
         }
         return false;
     }
@@ -107,24 +107,24 @@ bool thucHienMuonSach(TreeDocGia rootDocGia, DanhSachDauSach& dsDauSach, int maT
     };
 
     if (rootDocGia == nullptr) {
-        setLoi("He thong chua co doc gia nao!");
+        setLoi("Hệ thống chưa có độc giả nào!");
         return false;
     }
     if (dsDauSach.n == 0) {
-        setLoi("Thu vien chua co dau sach nao!");
+        setLoi("Thư viện chưa có đầu sách nào!");
         return false;
     }
 
     NodeDocGia* pNodeDG = timKiemDocGia(rootDocGia, maThe);
     if (pNodeDG == nullptr) {
-        setLoi("Ma the doc gia khong ton tai!");
+        setLoi("Mã thẻ độc giả không tồn tại!");
         return false;
     }
 
     TheDocGia& dg = pNodeDG->data;
     Date today = layNgayHienTai();
     if (soSanhNgay(ngayMuon, today) > 0) {
-        setLoi("Ngay muon khong the lon hon ngay hien tai!");
+        setLoi("Ngày mượn không thể lớn hơn ngày hiện tại!");
         return false;
     }
 
@@ -138,7 +138,7 @@ bool thucHienMuonSach(TreeDocGia rootDocGia, DanhSachDauSach& dsDauSach, int maT
     chuanHoaMa(cleanMaSach);
 
     if (cleanMaSach[0] == '\0') {
-        setLoi("Ma sach khong duoc de trong!");
+        setLoi("Mã sách không được để trống!");
         return false;
     }
 
@@ -146,17 +146,17 @@ bool thucHienMuonSach(TreeDocGia rootDocGia, DanhSachDauSach& dsDauSach, int maT
     DauSach* pDauSach = timDauSachTheoMaSach(dsDauSach, cleanMaSach, pDMS);
 
     if (pDauSach == nullptr || pDMS == nullptr) {
-        setLoi("Ma sach khong ton tai trong thu vien!");
+        setLoi("Mã sách không tồn tại trong thư viện!");
         return false;
     }
 
     if (pDMS->data.trangThai == SACH_DA_MUON) {
-        setLoi("Sach nay da co doc gia khac muon!");
+        setLoi("Sách này đã có độc giả khác mượn!");
         return false;
     }
 
     if (pDMS->data.trangThai == SACH_THANH_LY) {
-        setLoi("Sach nay da thanh ly, khong the cho muon!");
+        setLoi("Sách này đã thanh lý, không thể cho mượn!");
         return false;
     }
 
@@ -166,7 +166,7 @@ bool thucHienMuonSach(TreeDocGia rootDocGia, DanhSachDauSach& dsDauSach, int maT
             NodeDanhMucSach* dummyDMS = nullptr;
             DauSach* dsDangMuon = timDauSachTheoMaSach(dsDauSach, p->data.maSach, dummyDMS);
             if (dsDangMuon != nullptr && dsDangMuon == pDauSach) {
-                setLoi("Doc gia dang muon 1 cuon thuoc dau sach nay roi!");
+                setLoi("Độc giả đang mượn 1 cuốn thuộc đầu sách này rồi!");
                 return false;
             }
         }
@@ -194,13 +194,13 @@ bool thucHienTraSach(TreeDocGia rootDocGia, DanhSachDauSach& dsDauSach, int maTh
 
     quaHan = 0;
     if (rootDocGia == nullptr) {
-        setLoi("He thong chua co doc gia nao!");
+        setLoi("Hệ thống chưa có độc giả nào!");
         return false;
     }
 
     NodeDocGia* pNodeDG = timKiemDocGia(rootDocGia, maThe);
     if (pNodeDG == nullptr) {
-        setLoi("Ma the doc gia khong ton tai!");
+        setLoi("Mã thẻ độc giả không tồn tại!");
         return false;
     }
 
@@ -212,18 +212,18 @@ bool thucHienTraSach(TreeDocGia rootDocGia, DanhSachDauSach& dsDauSach, int maTh
 
     NodeMuonTra* pMT = timMuonTraDangMuon(dg.dsMuonTra, cleanMaSach);
     if (pMT == nullptr) {
-        setLoi("Khong tim thay sach trong danh sach dang muon cua doc gia!");
+        setLoi("Không tìm thấy sách trong danh sách đang mượn của độc giả!");
         return false;
     }
 
     Date today = layNgayHienTai();
     if (soSanhNgay(ngayTra, today) > 0) {
-        setLoi("Ngay tra khong the lon hon ngay hien tai!");
+        setLoi("Ngày trả không thể lớn hơn ngày hiện tại!");
         return false;
     }
 
     if (soSanhNgay(ngayTra, pMT->data.ngayMuon) < 0) {
-        setLoi("Ngay tra khong the truoc ngay muon!");
+        setLoi("Ngày trả không thể trước ngày mượn!");
         return false;
     }
 
@@ -247,13 +247,13 @@ bool thucHienBaoMatSach(TreeDocGia rootDocGia, DanhSachDauSach& dsDauSach, int m
     };
 
     if (rootDocGia == nullptr) {
-        setLoi("He thong chua co doc gia nao!");
+        setLoi("Hệ thống chưa có độc giả nào!");
         return false;
     }
 
     NodeDocGia* pNodeDG = timKiemDocGia(rootDocGia, maThe);
     if (pNodeDG == nullptr) {
-        setLoi("Ma the doc gia khong ton tai!");
+        setLoi("Mã thẻ độc giả không tồn tại!");
         return false;
     }
 
@@ -265,13 +265,13 @@ bool thucHienBaoMatSach(TreeDocGia rootDocGia, DanhSachDauSach& dsDauSach, int m
 
     NodeMuonTra* pMT = timMuonTraDangMuon(dg.dsMuonTra, cleanMaSach);
     if (pMT == nullptr) {
-        setLoi("Khong tim thay sach trong danh sach dang muon cua doc gia!");
+        setLoi("Không tìm thấy sách trong danh sách đang mượn của độc giả!");
         return false;
     }
 
     Date today = layNgayHienTai();
     if (soSanhNgay(ngayBaoMat, today) > 0) {
-        setLoi("Ngay bao mat khong the lon hon ngay hien tai!");
+        setLoi("Ngày báo mất không thể lớn hơn ngày hiện tại!");
         return false;
     }
 

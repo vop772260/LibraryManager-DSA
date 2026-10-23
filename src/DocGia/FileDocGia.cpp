@@ -2,9 +2,12 @@
 #include <fstream>
 #include <sstream>
 
-// Doc danh sach doc gia tu file va chen vao cay BST
-// Hang 1: Tong so doc gia
-// Tu hang 2 tro di: Thong tin tung doc gia (MaThe|Ho|Ten|Phai|TrangThai)
+// ============================================================================
+// ĐỌC / GHI DANH SÁCH ĐỘC GIẢ (TẬP TIN ĐỘC LẬP: docgia.txt)
+// Hàng 1: Tổng số độc giả
+// Từ hàng 2: Mã Thẻ|Họ|Tên|Phái|Trạng Thái Thẻ (Theo thứ tự NLR)
+// ============================================================================
+
 bool docFileDocGia(TreeDocGia& root, const char* fileName) {
     std::ifstream file(fileName);
     if (!file.is_open()) return false;
@@ -18,7 +21,7 @@ bool docFileDocGia(TreeDocGia& root, const char* fileName) {
         }
         if (line.empty()) continue;
 
-        // Neu la dong dau tien va khong chua '|' thi do la tong so doc gia o dong 1
+        // Nếu là dòng đầu tiên và không chứa '|' thì đó là tổng số độc giả
         if (isFirstLine) {
             isFirstLine = false;
             if (line.find('|') == std::string::npos) {
@@ -55,9 +58,7 @@ bool docFileDocGia(TreeDocGia& root, const char* fileName) {
     return true;
 }
 
-// Ham de quy duyet cay BST theo NLR (Pre-order) de ghi ra file:
-// Ghi goc truoc roi den cay con trai, cay con phai giup bao toan cau truc can bang
-// khi nap lai tu file vao cay, tranh suy bien thanh danh sach lien ket (khong ghi tang dan LNR)
+// Ghi cây BST theo thứ tự NLR (Pre-order) để bảo toàn cấu trúc cây cân bằng khi nạp lại
 static void ghiCayDocGiaNLR(TreeDocGia root, std::ofstream& file) {
     if (root == nullptr) return;
     file << root->data.maThe << "|"
@@ -69,14 +70,11 @@ static void ghiCayDocGiaNLR(TreeDocGia root, std::ofstream& file) {
     ghiCayDocGiaNLR(root->pRight, file);
 }
 
-// Ghi toan bo cay doc gia ra file theo thu tu NLR
-// Hang 1: Tong so doc gia
-// Tu hang 2 tro di: Thong tin tung doc gia
 bool ghiFileDocGia(TreeDocGia root, const char* fileName) {
     std::ofstream file(fileName);
     if (!file.is_open()) return false;
 
-    // Hang 1: Luu tong so doc gia
+    // Hàng 1: Lưu tổng số độc giả
     file << demSoDocGia(root) << "\n";
 
     ghiCayDocGiaNLR(root, file);

@@ -193,6 +193,7 @@ bool xoaDocGiaTheoMa(TreeDocGia* pRoot, int maThe) {
             timNodeTheMang(&pDel, &((*pRoot)->pRight));
         }
 
+        giaiPhongMuonTra(pDel->data.dsMuonTra);
         delete pDel;
         return true;
     }

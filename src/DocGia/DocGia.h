@@ -67,6 +67,10 @@ int demSoDocGia(TreeDocGia root);
 bool docFileDocGia(TreeDocGia& root, const char* fileName);
 bool ghiFileDocGia(TreeDocGia root, const char* fileName);
 
+// Đọc và ghi danh sách mượn trả từ/vào file (Tách riêng thành file độc lập)
+bool docFileMuonTra(TreeDocGia root, DanhSachDauSach& dsDauSach, const char* fileName);
+bool ghiFileMuonTra(TreeDocGia root, const char* fileName);
+
 #endif // DOCGIA_H
 
 

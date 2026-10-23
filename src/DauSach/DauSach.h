@@ -58,4 +58,8 @@ void layTopLuotMuon(const DanhSachDauSach& ds, DanhSachThongKeSach& out);
 bool docFileDauSach(DanhSachDauSach& ds, const char* fileName);
 bool ghiFileDauSach(const DanhSachDauSach& ds, const char* fileName);
 
+// Doc va ghi file Danh Muc Sach (Tach rieng thanh file doc lap)
+bool docFileDanhMucSach(DanhSachDauSach& ds, const char* fileName);
+bool ghiFileDanhMucSach(const DanhSachDauSach& ds, const char* fileName);
+
 #endif // DAUSACH_H

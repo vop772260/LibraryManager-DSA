@@ -14,11 +14,19 @@ const int MAX_DAUSACH = 10000;
 const int MAX_DOCGIA = 10000;
 
 // Độ dài tối đa cho các chuỗi ký tự (đã tính ký tự kết thúc chuỗi '\0')
-const int MAX_ISBN     = 20;   // Chuẩn ISBN-10 hoặc ISBN-13 (13 chữ số + dấu gạch nối)
+// 1. Mã thẻ độc giả: MAX_DOCGIA = 10000 -> mã từ 1..10000 (tối đa 5 chữ số + '\0' = 6 bytes)
+const int MAX_MADOCGIA = 6;
+const int MAX_MATHE    = 6;
+
+// 2. Mã ISBN: Chuẩn ISBN-13 quốc tế gồm 13 chữ số + 4 dấu gạch nối định dạng = 17 ký tự (+ '\0' = 18 bytes)
+const int MAX_ISBN     = 18;
+
+// 3. Mã cuốn sách: Ghép từ ISBN (tối đa 17 ký tự) + '-' (1 ký tự) + STT bản sao (tối đa 3 chữ số 01..999) = 21 ký tự (+ '\0' = 22 bytes)
+const int MAX_MASACH   = 22;
+
 const int MAX_TENSACH  = 100;  // Tên sách
 const int MAX_TACGIA   = 50;   // Tên tác giả
 const int MAX_THELOAI  = 35;   // Thể loại sách
-const int MAX_MASACH   = 30;   // Mã cuốn sách (được sinh tự động: ISBN + số thứ tự)
 const int MAX_VITRI    = 50;   // Vị trí lưu trữ (kệ, ngăn, tủ)
 
 const int MAX_HO       = 40;   // Họ và tên đệm độc giả
@@ -58,8 +66,10 @@ const int MUON_DANG_MUON = 0;
 const int MUON_DA_TRA    = 1;
 const int MUON_LAM_MAT   = 2;
 
-// --- 6. ĐƯỜNG DẪN TẬP TIN DỮ LIỆU (FILE I/O) ---
-#define FILE_DATA_DAUSACH "data/dausach.txt"
-#define FILE_DATA_DOCGIA  "data/docgia.txt"
+// --- 6. ĐƯỜNG DẪN TẬP TIN DỮ LIỆU (FILE I/O - 4 DANH SÁCH RIÊNG BIỆT) ---
+#define FILE_DATA_DAUSACH     "data/dausach.txt"
+#define FILE_DATA_DANHMUCSACH "data/danhmucsach.txt"
+#define FILE_DATA_DOCGIA      "data/docgia.txt"
+#define FILE_DATA_MUONTRA     "data/muontra.txt"
 
 #endif // CONFIG_H

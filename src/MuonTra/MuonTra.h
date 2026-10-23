@@ -35,4 +35,8 @@ bool thucHienTraSach(TreeDocGia rootDocGia, DanhSachDauSach& dsDauSach, int maTh
 // Nghiep vu: Bao lam mat sach
 bool thucHienBaoMatSach(TreeDocGia rootDocGia, DanhSachDauSach& dsDauSach, int maThe, const char* maSach, const Date& ngayBaoMat, char* thongBaoLoi = nullptr, int maxLen = 0);
 
+// Doc va ghi file Muon Tra (Tach rieng thanh file doc lap)
+bool docFileMuonTra(TreeDocGia root, DanhSachDauSach& dsDauSach, const char* fileName);
+bool ghiFileMuonTra(TreeDocGia root, const char* fileName);
+
 #endif // MUONTRA_H

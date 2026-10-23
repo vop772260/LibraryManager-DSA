@@ -81,15 +81,20 @@ windows:
 	$(MAKE) CXX=x86_64-w64-mingw32-g++
 
 clean:
-	rm -f $(OBJS) $(TARGET_NAME) $(TARGET_NAME).exe
+	rm -f $(OBJS) QuanLyThuVien QuanLyThuVien.exe QuanLyThuVien-linux
+	$(MAKE) clean-objects
+
+clean-objects:
+	rm -f $(OBJS)
+	$(MAKE) -C $(RAYLIB_SRC) clean
 
 clean-raylib:
 	$(MAKE) -C $(RAYLIB_SRC) clean
 
-clean-all: clean clean-raylib
+clean-all: clean
 
 run: all
 	./$(TARGET)
 
-.PHONY: all windows clean clean-raylib clean-all run
+.PHONY: all windows both clean clean-objects clean-raylib clean-all run
 

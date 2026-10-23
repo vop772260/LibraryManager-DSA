@@ -386,6 +386,25 @@ inline bool laSoLuongSachHopLe(const char* s, int& slOut) {
     return true;
 }
 
+inline bool laSoLuongKhoiTaoHopLe(const char* s, int& slOut) {
+    slOut = 0;
+    if (s == nullptr || s[0] == '\0') return false;
+    char buf[32];
+    saoChepChuoi(buf, s, sizeof(buf));
+    xoaKhoangTrangDauCuoi(buf);
+    if (buf[0] == '\0') return false;
+
+    for (int i = 0; buf[i] != '\0'; ++i) {
+        if (!isdigit((unsigned char)buf[i])) return false;
+    }
+
+    int sl = std::atoi(buf);
+    if (sl > 100) return false;
+
+    slOut = sl;
+    return true;
+}
+
 // --- KIỂM TRA ĐỊNH DẠNG MÃ ISBN ---
 inline bool laISBNHopLe(const char* s) {
     if (s == nullptr || s[0] == '\0') return false;

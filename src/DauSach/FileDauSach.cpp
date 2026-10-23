@@ -2,9 +2,12 @@
 #include <fstream>
 #include <sstream>
 
-// Doc danh sach dau sach tu file
-// Hang 1: Tong so dau sach
-// Tu hang 2 tro di: Thong tin tung dau sach (ISBN|Ten|SoTrang|TacGia|NamXB|TheLoai|SoLuotMuon)
+// ============================================================================
+// ĐỌC / GHI DANH SÁCH ĐẦU SÁCH (TẬP TIN ĐỘC LẬP: dausach.txt)
+// Hàng 1: Tổng số đầu sách
+// Từ hàng 2: ISBN|Tên Sách|Số Trang|Tác Giả|Năm XB|Thể Loại|Số Lượt Mượn
+// ============================================================================
+
 bool docFileDauSach(DanhSachDauSach& ds, const char* fileName) {
     std::ifstream file(fileName);
     if (!file.is_open()) return false;
@@ -18,7 +21,6 @@ bool docFileDauSach(DanhSachDauSach& ds, const char* fileName) {
         }
         if (line.empty()) continue;
 
-        // Neu la dong dau tien va khong chua '|' thi do la tong so dau sach o dong 1
         if (isFirstLine) {
             isFirstLine = false;
             if (line.find('|') == std::string::npos) {
@@ -48,7 +50,6 @@ bool docFileDauSach(DanhSachDauSach& ds, const char* fileName) {
             saoChepChuoi(tl, fields[5].c_str(), MAX_THELOAI);
 
             if (ds.n < MAX_DAUSACH) {
-                // Kiem tra khong nap trung ISBN
                 if (timDauSachTheoISBN(ds, isbn) != nullptr) {
                     continue;
                 }
@@ -58,25 +59,7 @@ bool docFileDauSach(DanhSachDauSach& ds, const char* fileName) {
                     if (idx >= 7) {
                         pDS->soLuotMuon = std::atoi(fields[6].c_str());
                     }
-                    // Tu dong tao 3 cuon sach cho dau sach
-                    for (int c = 1; c <= 3; ++c) {
-                        char maSach[MAX_MASACH];
-                        char viTri[MAX_VITRI];
-                        snprintf(maSach, sizeof(maSach), "%s-%02d", isbn, c);
-                        snprintf(viTri, sizeof(viTri), "Kệ %c-%02d", 'A' + (ds.n % 6), c);
-                        NodeDanhMucSach* pDMS = taoNodeDanhMucSach(maSach, SACH_CHO_MUON, viTri);
-                        if (pDMS != nullptr) {
-                            if (pDS->dms == nullptr) {
-                                pDS->dms = pDMS;
-                            } else {
-                                NodeDanhMucSach* temp = pDS->dms;
-                                while (temp->pNext != nullptr) {
-                                    temp = temp->pNext;
-                                }
-                                temp->pNext = pDMS;
-                            }
-                        }
-                    }
+                    pDS->dms = nullptr;
                     themDauSachCoThuTu(ds, pDS);
                 }
             }
@@ -86,14 +69,10 @@ bool docFileDauSach(DanhSachDauSach& ds, const char* fileName) {
     return true;
 }
 
-// Ghi danh sach dau sach ra file
-// Hang 1: Tong so dau sach
-// Tu hang 2 tro di: Thong tin tung dau sach
 bool ghiFileDauSach(const DanhSachDauSach& ds, const char* fileName) {
     std::ofstream file(fileName);
     if (!file.is_open()) return false;
 
-    // Hang 1: Luu tong so dau sach
     file << ds.n << "\n";
 
     for (int i = 0; i < ds.n; ++i) {
