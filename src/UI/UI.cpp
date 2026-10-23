@@ -1,135 +1,172 @@
 #include "UI.h"
-#include "../MuonTra/MuonTra.h"
+#include "UIConfig.h"
+#include "UIWidgets.h"
+#include "UIDatePicker.h"
+#include "UITabs.h"
+#include "../DauSach/DauSach.h"
+#include "../DocGia/DocGia.h"
 
-// In toan bo khung giao dien va cac muc menu lan dau hoac khi quay lai
-void inMenuChinh() {
-    anConTro(true);
+// Dinh nghia cac bien toan cuc phong chu va hop thoai
+Font g_fontReg = {};
+Font g_fontBold = {};
+ModalPopup g_popup;
+DatePickerState g_datePicker;
 
-    gotoxy(2, 1);
-    inDuongVien(CHIEU_RONG_KHUNG, '=');
-
-    gotoxy(2, 2);
-    SetColor(MAU_BORDER);
-    std::cout << "|";
-    ResetColor();
-
-    SetColor(MAU_TIEU_DE);
-    std::string title = "HE THONG QUAN LY THU VIEN";
-    int padL = (CHIEU_RONG_KHUNG - (int)title.length()) / 2;
-    int padR = CHIEU_RONG_KHUNG - (int)title.length() - padL;
-    std::cout << std::string(padL, ' ') << title << std::string(padR, ' ');
-    ResetColor();
-
-    SetColor(MAU_BORDER);
-    std::cout << "|";
-    ResetColor();
-
-    gotoxy(2, 3);
-    inDuongVien(CHIEU_RONG_KHUNG, '=');
-
-    gotoxy(2, 4);
-    SetColor(MAU_BORDER);
-    std::cout << "|";
-    ResetColor();
-
-    SetColor(MAU_HINT);
-    std::string hint = "  [LEN]/[XUONG]: Di chuyen  |  [ENTER]: Chon  |  [ESC]: Thoat chuong trinh";
-    int hintPad = CHIEU_RONG_KHUNG - (int)hint.length();
-    std::cout << hint << (hintPad > 0 ? std::string(hintPad, ' ') : "");
-    ResetColor();
-
-    SetColor(MAU_BORDER);
-    std::cout << "|";
-    ResetColor();
-
-    gotoxy(2, 5);
-    inDuongVien(CHIEU_RONG_KHUNG, '-');
-
-    // In 10 muc menu (muc dau tien duoc chon mac dinh)
-    for (int i = 0; i < SO_MUC_MENU; ++i) {
-        inDongMenu(i, i == 0);
-    }
-
-    gotoxy(2, 6 + SO_MUC_MENU);
-    inDuongVien(CHIEU_RONG_KHUNG, '=');
-    std::cout.flush();
-}
-
-// Vong lap dieu huong menu bang phim mui ten, chi co ESC moi thoat (tra ve -1)
-int chonMenu() {
-#ifdef _WIN32
-    FlushConsoleInputBuffer(GetStdHandle(STD_INPUT_HANDLE));
-#endif
-    int viTri = 0;
-    while (true) {
-        int phim = layPhim();
-        if (phim == KEY_UP) {
-            int viTriCu = viTri;
-            viTri = (viTri - 1 + SO_MUC_MENU) % SO_MUC_MENU;
-            inDongMenu(viTriCu, false);
-            inDongMenu(viTri, true);
-        } else if (phim == KEY_DOWN) {
-            int viTriCu = viTri;
-            viTri = (viTri + 1) % SO_MUC_MENU;
-            inDongMenu(viTriCu, false);
-            inDongMenu(viTri, true);
-        } else if (phim == KEY_ENTER) {
-            return viTri;
-        } else if (phim == KEY_ESC) {
-            return -1; // Chi co phim ESC moi thoat
-        }
-    }
-}
-
-// Vong lap dieu khien chuong trinh:
-// Chi xoa man hinh khi chuyen giao dien (Menu <-> Chuc nang)
 void chayChuongTrinh(TreeDocGia& rootDocGia, DanhSachDauSach& dsDauSach) {
-    while (true) {
-        xoaManHinh();
-        inMenuChinh();
+    SetConfigFlags(FLAG_WINDOW_RESIZABLE | FLAG_VSYNC_HINT);
+    InitWindow(SCREEN_W, SCREEN_H, "Hệ Thống Quản Lý Thư Viện");
+    SetWindowMinSize(1024, 600);
+    SetTargetFPS(60);
+    SetExitKey(KEY_NULL);
 
-        int luaChon = chonMenu();
-        anConTro(false);
+    // Bang ma Unicode Tieng Viet va Ky hieu UI (mang tinh)
+    int codepoints[1024];
+    int numCodepoints = 0;
+    for (int i = 32; i <= 126; ++i) codepoints[numCodepoints++] = i;
+    for (int i = 160; i <= 255; ++i) codepoints[numCodepoints++] = i;
+    for (int i = 256; i <= 383; ++i) codepoints[numCodepoints++] = i;
+    for (int i = 384; i <= 591; ++i) codepoints[numCodepoints++] = i;
+    for (int i = 0x1EA0; i <= 0x1EF9; ++i) codepoints[numCodepoints++] = i;
+    for (int i = 0x2000; i <= 0x206F; ++i) codepoints[numCodepoints++] = i; // General Punctuation (Bullet •, dashes)
 
-        // Chi co phim ESC moi thoat chuong trinh
-        if (luaChon == -1) {
-            xoaManHinh();
-            inTieuDeTrang("TAM BIET VA HEN GAP LAI!", CHIEU_RONG_KHUNG);
-            return;
+    g_fontReg  = LoadFontEx("assets/fonts/Roboto-Regular.ttf", 28, codepoints, numCodepoints);
+    g_fontBold = LoadFontEx("assets/fonts/Roboto-Bold.ttf", 32, codepoints, numCodepoints);
+
+    if (g_fontReg.texture.id > 0) SetTextureFilter(g_fontReg.texture, TEXTURE_FILTER_BILINEAR);
+    if (g_fontBold.texture.id > 0) SetTextureFilter(g_fontBold.texture, TEXTURE_FILTER_BILINEAR);
+
+    AppTab currentTab = TAB_TONG_QUAN;
+
+    StateOverview stOV;
+    StateDocGia   stDG;
+    StateDauSach  stDS;
+    StateMuonTra  stMT;
+
+    Date now = layNgayHienTai();
+    char strToday[20];
+    dinhDangNgay(now, strToday, sizeof(strToday));
+    saoChepChuoi(stMT.ngayMuon, strToday, sizeof(stMT.ngayMuon));
+    saoChepChuoi(stMT.ngayTra, strToday, sizeof(stMT.ngayTra));
+
+    while (!WindowShouldClose()) {
+        int screenW = GetScreenWidth();
+        int screenH = GetScreenHeight();
+
+        if (IsKeyPressed(KEY_ESCAPE)) {
+            if (stOV.showFullOverdueModal) {
+                stOV.showFullOverdueModal = false;
+            } else if (stDS.showDMSModal) {
+                stDS.showDMSModal = false;
+            } else if (stDG.isAdding) {
+                stDG.isAdding = false;
+            } else if (stDG.editingMaThe != -1) {
+                stDG.editingMaThe = -1;
+            } else if (stDS.isAdding) {
+                stDS.isAdding = false;
+            } else if (stDS.editingISBN[0] != '\0') {
+                stDS.editingISBN[0] = '\0';
+            }
         }
 
-        // Chuyen sang man hinh chuc nang -> xoa man hinh
-        xoaManHinh();
+        BeginDrawing();
+        ClearBackground(C_BG);
 
-        switch (luaChon) {
-            case 0:
-            case 1:
-            case 2:
-            case 3:
-            case 4:
-                baoCanhBao("Chua trien khai");
-                tamDung();
+        // ====================================================================
+        // 1. SIDEBAR
+        // ====================================================================
+        DrawRectangle(0, 0, SIDEBAR_W, screenH, C_SIDEBAR);
+        DrawRectangleLinesEx({ 0, 0, (float)SIDEBAR_W, (float)screenH }, 1.0f, C_PANEL_BORDER);
+
+        DrawTextEx(g_fontBold, "THƯ VIỆN", { 24.0f, 22.0f }, 24.0f, 1.0f, C_PRIMARY);
+        DrawTextEx(g_fontReg, "Hệ Thống Quản Lý", { 24.0f, 52.0f }, 13.0f, 1.0f, C_MUTED);
+        DrawLine(18, 76, SIDEBAR_W - 18, 76, C_PANEL_BORDER);
+
+        for (int i = 0; i < TOTAL_TABS; ++i) {
+            Rectangle tabRect = { 14.0f, (float)(95 + i * 54), (float)(SIDEBAR_W - 28), 44.0f };
+            bool isCurrent = (currentTab == (AppTab)i);
+            Color bg = isCurrent ? C_PRIMARY : C_PANEL;
+            Color fg = isCurrent ? C_TEXT : C_MUTED;
+            if (GuiButton(tabRect, TAB_NAMES[i], bg, fg, 15, isCurrent, 0.35f)) {
+                if (!stOV.showFullOverdueModal && !stDS.showDMSModal) {
+                    currentTab = (AppTab)i;
+                }
+            }
+        }
+
+        // Phim tat chuyen tab nhanh Ctrl+1..4 va Ctrl+S de luu du lieu
+        bool ctrl = IsKeyDown(KEY_LEFT_CONTROL) || IsKeyDown(KEY_RIGHT_CONTROL);
+        if (!g_popup.active && !stOV.showFullOverdueModal && !stDS.showDMSModal) {
+            if (ctrl && IsKeyPressed(KEY_ONE))   currentTab = TAB_TONG_QUAN;
+            if (ctrl && IsKeyPressed(KEY_TWO))   currentTab = TAB_DOC_GIA;
+            if (ctrl && IsKeyPressed(KEY_THREE)) currentTab = TAB_DAU_SACH;
+            if (ctrl && IsKeyPressed(KEY_FOUR))  currentTab = TAB_MUON_TRA;
+            if (ctrl && IsKeyPressed(KEY_S)) {
+                bool okDS = ghiFileDauSach(dsDauSach, FILE_DATA_DAUSACH);
+                bool okDG = ghiFileDocGia(rootDocGia, FILE_DATA_DOCGIA);
+                if (okDS && okDG) {
+                    showPopup(POPUP_SUCCESS, "Thành Công",
+                              "Đã lưu toàn bộ dữ liệu Đầu Sách và Độc Giả vào tập tin an toàn!");
+                } else {
+                    showPopup(POPUP_ERROR, "Lỗi",
+                              "Không thể lưu dữ liệu ra file! Vui lòng kiểm tra quyền ghi tập tin.");
+                }
+            }
+        }
+
+        DrawLine(18, screenH - 58, SIDEBAR_W - 18, screenH - 58, C_PANEL_BORDER);
+        DrawTextEx(g_fontReg, "Ctrl + S: Lưu file", { 24.0f, (float)(screenH - 48) }, 13.0f, 1.0f, C_SUCCESS);
+        DrawTextEx(g_fontReg, "Phím ESC: Hủy / Đóng", { 24.0f, (float)(screenH - 28) }, 13.0f, 1.0f, C_MUTED);
+
+        // ====================================================================
+        // 2. MAIN HEADER
+        // ====================================================================
+        DrawRectangle(SIDEBAR_W, 0, screenW - SIDEBAR_W, 58, C_SIDEBAR);
+        DrawLine(SIDEBAR_W, 58, screenW, 58, C_PANEL_BORDER);
+        DrawTextEx(g_fontBold, TAB_NAMES[currentTab], { (float)(SIDEBAR_W + 24), 16.0f }, 21.0f, 1.0f, C_TEXT);
+
+        // Phim tat F11 tuy chon phong to/thu nho
+        if (IsKeyPressed(KEY_F11)) {
+            if (IsWindowMaximized()) RestoreWindow();
+            else MaximizeWindow();
+        }
+
+        // ====================================================================
+        // 3. MAIN CONTENT
+        // ====================================================================
+        float panelX = (float)(SIDEBAR_W + 20);
+        float panelY = 75.0f;
+        float panelW = (float)(screenW - SIDEBAR_W - 40);
+        float panelH = (float)(screenH - panelY - 20);
+        Rectangle panelRect = { panelX, panelY, panelW, panelH };
+
+        switch (currentTab) {
+            case TAB_TONG_QUAN:
+                renderTabOverview(rootDocGia, dsDauSach, stOV, panelRect, screenW, screenH);
                 break;
-            case 5:
-                muonSach(rootDocGia, dsDauSach);
-                tamDung();
+            case TAB_DOC_GIA:
+                renderTabDocGia(rootDocGia, stDG, panelRect);
                 break;
-            case 6:
-                traHoacMatSach(rootDocGia, dsDauSach);
-                tamDung();
+            case TAB_DAU_SACH:
+                renderTabDauSach(dsDauSach, stDS, panelRect, screenW, screenH);
                 break;
-            case 7:
-                lietKeSachDangMuon(rootDocGia, dsDauSach);
-                tamDung();
+            case TAB_MUON_TRA:
+                renderTabMuonTra(rootDocGia, dsDauSach, stMT, panelRect);
                 break;
-            case 8:
-                inDocGiaQuaHanGiamDan(rootDocGia, dsDauSach);
-                tamDung();
-                break;
-            case 9:
-                inTop10SachMuonNhieuNhat(dsDauSach);
-                tamDung();
+            default:
                 break;
         }
+
+        // ====================================================================
+        // 4. RENDER DATE PICKER OVERLAY & MODAL POPUP DIALOG
+        // ====================================================================
+        GuiDatePickerOverlay();
+        RenderModalPopup();
+
+        EndDrawing();
     }
+
+    if (g_fontReg.texture.id > 0) UnloadFont(g_fontReg);
+    if (g_fontBold.texture.id > 0) UnloadFont(g_fontBold);
+
+    CloseWindow();
 }

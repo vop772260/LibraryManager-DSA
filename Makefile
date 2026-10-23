@@ -45,7 +45,7 @@ endif
 
 ifeq ($(TARGET_OS),WINDOWS)
     EXT = .exe
-    LDLIBS = -L$(RAYLIB_SRC) -lraylib -lopengl32 -lgdi32 -lwinmm
+    LDLIBS = -L$(RAYLIB_SRC) -lraylib -lopengl32 -lgdi32 -lwinmm -luser32 -static -Wl,--stack,16777216
 else ifeq ($(TARGET_OS),OSX)
     EXT =
     LDLIBS = -L$(RAYLIB_SRC) -lraylib -framework OpenGL -framework Cocoa -framework IOKit -framework CoreVideo
@@ -72,6 +72,14 @@ $(TARGET): $(OBJS) $(RAYLIB_LIB)
 %.o: %.cpp
 	$(CXX) $(CXXFLAGS) -c $< -o $@
 
+linux:
+	$(MAKE) clean-all
+	$(MAKE) all
+
+windows:
+	$(MAKE) clean-all
+	$(MAKE) CXX=x86_64-w64-mingw32-g++
+
 clean:
 	rm -f $(OBJS) $(TARGET_NAME) $(TARGET_NAME).exe
 
@@ -83,5 +91,5 @@ clean-all: clean clean-raylib
 run: all
 	./$(TARGET)
 
-.PHONY: all clean clean-raylib clean-all run
+.PHONY: all windows clean clean-raylib clean-all run
 

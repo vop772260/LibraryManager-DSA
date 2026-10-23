@@ -3,6 +3,7 @@
 #include <cstring>
 #include <cctype>
 #include <cstdio>
+#include "DateTime.h"
 
 // ============================================================================
 // File: StringUtil.h - Các tiện ích xử lý chuỗi ký tự
@@ -91,7 +92,49 @@ inline void inThuongChuoi(char* s) {
     }
 }
 
-// --- CHUẨN HÓA HỌ TÊN (VIẾT HOA CHỮ ĐẦU MỖI TỪ, XÓA SPACE THỪA) ---
+// --- KIỂM TRA KÝ TỰ CHỮ CÁI (LATIN VÀ TIẾNG VIỆT CÓ DẤU) ---
+inline bool laKyTuChu(int cp) {
+    if ((cp >= 'a' && cp <= 'z') || (cp >= 'A' && cp <= 'Z') || cp == ' ') return true;
+    if (cp >= 0x00C0 && cp <= 0x024F) return true; // Latin-1 Supp, Latin Ext-A & B (đ, Đ, ă, Ă, ơ, Ư...)
+    if (cp >= 0x1EA0 && cp <= 0x1EF9) return true; // Latin Extended Additional (ạ, ả, ấ, ầ, ậ...)
+    return false;
+}
+
+// --- ĐỌC 1 CODEPOINT UTF-8 TỪ CHUỖI ---
+inline int layCodepointUTF8(const char* s, int& i) {
+    unsigned char c = (unsigned char)s[i];
+    if (c < 0x80) {
+        i += 1;
+        return c;
+    } else if ((c & 0xE0) == 0xC0) {
+        int cp = ((c & 0x1F) << 6) | ((unsigned char)s[i + 1] & 0x3F);
+        i += 2;
+        return cp;
+    } else if ((c & 0xF0) == 0xE0) {
+        int cp = ((c & 0x0F) << 12) | (((unsigned char)s[i + 1] & 0x3F) << 6) | ((unsigned char)s[i + 2] & 0x3F);
+        i += 3;
+        return cp;
+    } else if ((c & 0xF8) == 0xF0) {
+        int cp = ((c & 0x07) << 18) | (((unsigned char)s[i + 1] & 0x3F) << 12) | (((unsigned char)s[i + 2] & 0x3F) << 6) | ((unsigned char)s[i + 3] & 0x3F);
+        i += 4;
+        return cp;
+    }
+    i += 1;
+    return c;
+}
+
+// --- KIỂM TRA CHUỖI CHỈ CHỨA CHỮ CÁI VÀ KHOẢNG TRẮNG ---
+inline bool laChuoiChiChuaChu(const char* s) {
+    if (s == nullptr || s[0] == '\0') return false;
+    int i = 0;
+    while (s[i] != '\0') {
+        int cp = layCodepointUTF8(s, i);
+        if (!laKyTuChu(cp)) return false;
+    }
+    return true;
+}
+
+// --- CHUẨN HÓA HỌ TÊN (VIẾT HOA CHỮ ĐẦU MỖI TỪ, XÓA SPACE THỪA, BẢO TOÀN UTF-8) ---
 inline void chuanHoaHoTen(char* s) {
     if (s == nullptr || s[0] == '\0') return;
 
@@ -104,14 +147,74 @@ inline void chuanHoaHoTen(char* s) {
         if (s[i] == ' ') {
             dauTu = true;
         } else {
-            if (dauTu) {
-                s[i] = (char)toupper((unsigned char)s[i]);
-                dauTu = false;
+            if ((unsigned char)s[i] < 0x80) {
+                if (dauTu) {
+                    s[i] = (char)toupper((unsigned char)s[i]);
+                    dauTu = false;
+                } else {
+                    s[i] = (char)tolower((unsigned char)s[i]);
+                }
             } else {
-                s[i] = (char)tolower((unsigned char)s[i]);
+                if (dauTu && (unsigned char)s[i] == 0xC4 && (unsigned char)s[i + 1] == 0x91) {
+                    s[i + 1] = (char)0x90; // đ -> Đ
+                }
+                dauTu = false;
             }
         }
     }
+}
+
+enum TachTenError {
+    TACH_TEN_OK = 0,
+    TACH_TEN_EMPTY,         // Trống
+    TACH_TEN_INVALID_CHAR,  // Chứa số hoặc ký tự đặc biệt
+    TACH_TEN_TOO_FEW_WORDS  // Chỉ có 1 từ, thiếu họ hoặc tên
+};
+
+// --- TÁCH HỌ VÀ TÊN ---
+inline TachTenError tachHoVaTen(const char* hoVao, const char* tenVao,
+                               char* hoRa, int maxHo,
+                               char* tenRa, int maxTen) {
+    if (hoRa && maxHo > 0) hoRa[0] = '\0';
+    if (tenRa && maxTen > 0) tenRa[0] = '\0';
+
+    char buf[128] = "";
+    int cur = 0;
+    auto appendStr = [&](const char* src) {
+        if (!src) return;
+        while (*src && cur < (int)sizeof(buf) - 2) {
+            buf[cur++] = *src++;
+        }
+    };
+
+    appendStr(hoVao);
+    if (cur > 0 && buf[cur - 1] != ' ' && tenVao && tenVao[0] != '\0') {
+        buf[cur++] = ' ';
+    }
+    appendStr(tenVao);
+    buf[cur] = '\0';
+
+    xoaKhoangTrangThua(buf);
+    if (buf[0] == '\0') return TACH_TEN_EMPTY;
+    if (!laChuoiChiChuaChu(buf)) return TACH_TEN_INVALID_CHAR;
+
+    char* lastSpace = strrchr(buf, ' ');
+    if (lastSpace == nullptr) return TACH_TEN_TOO_FEW_WORDS;
+
+    *lastSpace = '\0';
+    const char* hoPart = buf;
+    const char* tenPart = lastSpace + 1;
+
+    char hoChuan[64], tenChuan[64];
+    saoChepChuoi(hoChuan, hoPart, sizeof(hoChuan));
+    saoChepChuoi(tenChuan, tenPart, sizeof(tenChuan));
+    chuanHoaHoTen(hoChuan);
+    chuanHoaHoTen(tenChuan);
+
+    if (hoRa) saoChepChuoi(hoRa, hoChuan, maxHo);
+    if (tenRa) saoChepChuoi(tenRa, tenChuan, maxTen);
+
+    return TACH_TEN_OK;
 }
 
 // --- CHUẨN HÓA MÃ (VIẾT HOA TOÀN BỘ, KHÔNG DẤU CÁCH) ---
@@ -196,4 +299,104 @@ inline int chuyenChuoiSangSo(const char* s, int macDinh = 0) {
         ketQua = ketQua * 10 + (s[i] - '0');
     }
     return ketQua * dau;
+}
+
+// --- KIỂM TRA ĐỊNH DẠNG TÊN TÁC GIẢ ---
+inline bool laTenTacGiaHopLe(const char* s) {
+    if (s == nullptr || s[0] == '\0') return false;
+    char buf[128];
+    saoChepChuoi(buf, s, sizeof(buf));
+    xoaKhoangTrangThua(buf);
+    if (buf[0] == '\0') return false;
+
+    bool coChu = false;
+    int i = 0;
+    while (buf[i] != '\0') {
+        unsigned char c = (unsigned char)buf[i];
+        if (c >= '0' && c <= '9') return false;
+        if (c == '.' || c == '-') {
+            i++;
+            continue;
+        }
+        int cp = layCodepointUTF8(buf, i);
+        if (!laKyTuChu(cp)) return false;
+        if (cp != ' ') coChu = true;
+    }
+    return coChu;
+}
+
+// --- KIỂM TRA ĐỊNH DẠNG NĂM XUẤT BẢN ---
+inline bool laNamXBHopLe(const char* s, int& namOut) {
+    namOut = 0;
+    if (s == nullptr || s[0] == '\0') return false;
+    char buf[32];
+    saoChepChuoi(buf, s, sizeof(buf));
+    xoaKhoangTrangDauCuoi(buf);
+    if (buf[0] == '\0') return false;
+
+    for (int i = 0; buf[i] != '\0'; ++i) {
+        if (!isdigit((unsigned char)buf[i])) return false;
+    }
+
+    int nam = std::atoi(buf);
+    int namHienTai = layNamHienTai();
+    if (nam < 1000 || nam > namHienTai) return false;
+
+    namOut = nam;
+    return true;
+}
+
+// --- KIỂM TRA ĐỊNH DẠNG SỐ TRANG ---
+inline bool laSoTrangHopLe(const char* s, int& trangOut) {
+    trangOut = 0;
+    if (s == nullptr || s[0] == '\0') return false;
+    char buf[32];
+    saoChepChuoi(buf, s, sizeof(buf));
+    xoaKhoangTrangDauCuoi(buf);
+    if (buf[0] == '\0') return false;
+
+    for (int i = 0; buf[i] != '\0'; ++i) {
+        if (!isdigit((unsigned char)buf[i])) return false;
+    }
+
+    int trang = std::atoi(buf);
+    if (trang <= 0 || trang > 50000) return false;
+
+    trangOut = trang;
+    return true;
+}
+
+// --- KIỂM TRA SỐ LƯỢNG BẢN SAO ---
+inline bool laSoLuongSachHopLe(const char* s, int& slOut) {
+    slOut = 0;
+    if (s == nullptr || s[0] == '\0') return false;
+    char buf[32];
+    saoChepChuoi(buf, s, sizeof(buf));
+    xoaKhoangTrangDauCuoi(buf);
+    if (buf[0] == '\0') return false;
+
+    for (int i = 0; buf[i] != '\0'; ++i) {
+        if (!isdigit((unsigned char)buf[i])) return false;
+    }
+
+    int sl = std::atoi(buf);
+    if (sl <= 0 || sl > 100) return false;
+
+    slOut = sl;
+    return true;
+}
+
+// --- KIỂM TRA ĐỊNH DẠNG MÃ ISBN ---
+inline bool laISBNHopLe(const char* s) {
+    if (s == nullptr || s[0] == '\0') return false;
+    char buf[64];
+    saoChepChuoi(buf, s, sizeof(buf));
+    xoaKhoangTrangDauCuoi(buf);
+    if (buf[0] == '\0') return false;
+
+    for (int i = 0; buf[i] != '\0'; ++i) {
+        char c = buf[i];
+        if (!isalnum((unsigned char)c) && c != '-') return false;
+    }
+    return true;
 }

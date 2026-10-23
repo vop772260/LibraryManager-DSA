@@ -69,6 +69,13 @@ inline Date layNgayHienTai() {
     return d;
 }
 
+// --- LẤY NĂM HIỆN TẠI ---
+inline int layNamHienTai() {
+    time_t t = time(NULL);
+    tm* now = localtime(&t);
+    return now ? (now->tm_year + 1900) : 2026;
+}
+
 // --- SO SÁNH 2 MỐC THỜI GIAN ---
 // Trả về:
 //  -1 nếu d1 < d2 (d1 xảy ra trước d2)
@@ -138,11 +145,36 @@ inline void dinhDangNgay(const Date& d, char* dest, int maxLen = 12) {
     snprintf(dest, maxLen, "%02d/%02d/%04d", d.ngay, d.thang, d.nam);
 }
 
-// --- ĐỌC NGÀY TỪ CHUỖI "DD/MM/YYYY" HOẶC "D/M/Y" ---
+// --- ĐỌC NGÀY TỪ CHUỖI KÝ TỰ ---
 inline bool docNgayTuChuoi(const char* str, Date& d) {
-    if (str == nullptr || strlen(str) == 0) return false;
+    if (str == nullptr || str[0] == '\0') return false;
+    char buf[32];
+    int len = 0;
+    while (str[len] != '\0' && len < (int)sizeof(buf) - 1) {
+        buf[len] = str[len];
+        len++;
+    }
+    buf[len] = '\0';
+
+    // Xóa khoảng trắng đầu cuối
+    while (len > 0 && (buf[len - 1] == ' ' || buf[len - 1] == '\t' || buf[len - 1] == '\r' || buf[len - 1] == '\n')) {
+        buf[len - 1] = '\0';
+        len--;
+    }
+    int start = 0;
+    while (start < len && (buf[start] == ' ' || buf[start] == '\t')) start++;
+    if (start > 0) {
+        for (int i = 0; start + i <= len; ++i) buf[i] = buf[start + i];
+    }
+    if (buf[0] == '\0') return false;
+
+    for (int i = 0; buf[i] != '\0'; ++i) {
+        if ((buf[i] < '0' || buf[i] > '9') && buf[i] != '/') return false;
+    }
+
     int ngay = 0, thang = 0, nam = 0;
-    if (sscanf(str, "%d/%d/%d", &ngay, &thang, &nam) == 3) {
+    char extra = '\0';
+    if (sscanf(buf, "%d/%d/%d %c", &ngay, &thang, &nam, &extra) == 3) {
         if (laNgayHopLe(ngay, thang, nam)) {
             d.ngay = ngay;
             d.thang = thang;

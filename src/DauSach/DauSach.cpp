@@ -1,8 +1,4 @@
-#include "DauSach.h"
- 
-#include <cstring>
-#include "../Library/Config.h"
-#include "../Library/Structs.h"   
+#include "DauSach.h"   
  
 bool themDauSachCoThuTu(DanhSachDauSach& ds, DauSach* pDS) {
 	if (ds.n >= MAX_DAUSACH) return false;
@@ -192,7 +188,7 @@ bool themDauSach(DanhSachDauSach& ds, const char* isbn, const char* tenSach, int
 	if (strlen(isbn) >= MAX_ISBN || strlen(tenSach) >= MAX_TENSACH ||
 		strlen(tacGia) >= MAX_TACGIA || strlen(theLoai) >= MAX_THELOAI ||
 		strlen(viTri) >= MAX_VITRI) return false;
-	if (soTrang <= 0 || namXuatBan <= 0 || soLuong <= 0) return false;
+	if (soTrang <= 0 || namXuatBan <= 0 || namXuatBan > layNamHienTai() || soLuong <= 0) return false;
  
 	char bIsbn[MAX_ISBN], bTen[MAX_TENSACH], bTacGia[MAX_TACGIA], bTheLoai[MAX_THELOAI], bViTri[MAX_VITRI];
 	saoChepChuoi(bIsbn, isbn, MAX_ISBN);
@@ -206,7 +202,8 @@ bool themDauSach(DanhSachDauSach& ds, const char* isbn, const char* tenSach, int
 	xoaKhoangTrangThua(bTheLoai);
 	xoaKhoangTrangThua(bViTri);
  
-	if (bIsbn[0] == '\0' || bTen[0] == '\0' || bTheLoai[0] == '\0') return false;
+	if (bIsbn[0] == '\0' || bTen[0] == '\0' || bTheLoai[0] == '\0' || bTacGia[0] == '\0') return false;
+	if (!laTenTacGiaHopLe(bTacGia)) return false;
 	if (isbnDaTonTai(ds, bIsbn)) return false;
  
 	DauSach* p = taoDauSach(bIsbn, bTen, soTrang, bTacGia, namXuatBan, bTheLoai);
@@ -215,6 +212,44 @@ bool themDauSach(DanhSachDauSach& ds, const char* isbn, const char* tenSach, int
 		giaiPhongDMS(p->dms);
 		delete p;
 		return false;
+	}
+	huyChiMuc();
+	return true;
+}
+ 
+bool hieuChinhDauSach(DanhSachDauSach& ds, const char* isbn, const char* tenMoi, int soTrangMoi, const char* tacGiaMoi, int namXBMoi, const char* theLoaiMoi) {
+	if (isbn == nullptr || tenMoi == nullptr || tacGiaMoi == nullptr || theLoaiMoi == nullptr) return false;
+	if (soTrangMoi <= 0 || namXBMoi <= 0 || namXBMoi > layNamHienTai()) return false;
+
+	DauSach* p = timDauSachTheoISBN(ds, isbn);
+	if (p == nullptr) return false;
+
+	char bTen[MAX_TENSACH], bTacGia[MAX_TACGIA], bTheLoai[MAX_THELOAI];
+	saoChepChuoi(bTen, tenMoi, MAX_TENSACH);
+	saoChepChuoi(bTacGia, tacGiaMoi, MAX_TACGIA);
+	saoChepChuoi(bTheLoai, theLoaiMoi, MAX_THELOAI);
+	xoaKhoangTrangThua(bTen);
+	xoaKhoangTrangThua(bTacGia);
+	xoaKhoangTrangThua(bTheLoai);
+
+	if (bTen[0] == '\0' || bTheLoai[0] == '\0' || bTacGia[0] == '\0') return false;
+	if (!laTenTacGiaHopLe(bTacGia)) return false;
+
+	saoChepChuoi(p->tenSach, bTen, MAX_TENSACH);
+	saoChepChuoi(p->tacGia, bTacGia, MAX_TACGIA);
+	saoChepChuoi(p->theLoai, bTheLoai, MAX_THELOAI);
+	p->soTrang = soTrangMoi;
+	p->namXuatBan = namXBMoi;
+
+	// Sắp xếp lại danh sách theo tên sách
+	for (int i = 1; i < ds.n; ++i) {
+		DauSach* key = ds.nodes[i];
+		int j = i - 1;
+		while (j >= 0 && strcmp(ds.nodes[j]->tenSach, key->tenSach) > 0) {
+			ds.nodes[j + 1] = ds.nodes[j];
+			j--;
+		}
+		ds.nodes[j + 1] = key;
 	}
 	huyChiMuc();
 	return true;

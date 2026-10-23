@@ -1,6 +1,6 @@
 #pragma once
 
-#include <iostream>
+#include <new>
 #include <cstring>
 #include <cstdlib>
 #include "Config.h"

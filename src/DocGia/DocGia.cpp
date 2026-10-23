@@ -17,8 +17,25 @@ NodeDocGia* timKiemDocGia(TreeDocGia root, int maThe) {
 }
 
 
-// 2. SỐ NGUYÊN TỰ ĐỘNG
+// 2. PHÁT SINH SỐ NGUYÊN THEO THỨ TỰ TẦNG (LEVEL-ORDER)
 
+// Duyệt cây theo tầng và ghi nhận giá trị tại targetLevel
+void sinhSoNguyenTuDongDeQuy(int low, int high, int curLevel, int targetLevel, int* danhSachSo, int& index) {
+    if (low > high) {
+        return;
+    }
+
+    int mid = low + (high - low) / 2;
+    if (curLevel == targetLevel) {
+        danhSachSo[index++] = mid;
+        return;
+    }
+
+    sinhSoNguyenTuDongDeQuy(low, mid - 1, curLevel + 1, targetLevel, danhSachSo, index);
+    sinhSoNguyenTuDongDeQuy(mid + 1, high, curLevel + 1, targetLevel, danhSachSo, index);
+}
+
+// Duyệt tiền thứ tự (Pre-order DFS)
 void sinhSoNguyenTuDongDeQuy(int low, int high, int* danhSachSo, int& index) {
     if (low > high) {
         return;
@@ -36,14 +53,20 @@ int* sinhSoNguyenTuDong(int low, int high) {
     if (tongSo <= 0) return nullptr;
 
     int* danhSachSo = new int[tongSo];
-
     int index = 0;
-    sinhSoNguyenTuDongDeQuy(low, high, danhSachSo, index);
+
+    int targetLevel = 0;
+    while (index < tongSo) {
+        int prevIndex = index;
+        sinhSoNguyenTuDongDeQuy(low, high, 0, targetLevel, danhSachSo, index);
+        if (index == prevIndex) break;
+        targetLevel++;
+    }
 
     return danhSachSo;
 }
 
-// 3. TỰ ĐỘNG TẠO MÃ THẺ CHƯA TỒN TẠI
+// 3. PHÁT SINH MÃ THẺ TỰ ĐỘNG CHƯA TỒN TẠI
 
 int taoMaTheTuDong(TreeDocGia root) {
     int minID = 1;
@@ -103,23 +126,14 @@ bool nhapVaoDocGia(TreeDocGia* pRoot, const char* ho, const char* ten, const cha
 
     TheDocGia dg;
     dg.maThe = maThe;
-    dg.dsMuonTra = nullptr; // Khởi tạo con trỏ mượn trả ban đầu rỗng
+    dg.dsMuonTra = nullptr;
 
-   
-    saoChepChuoi(dg.ho, ho, MAX_HO);
-    xoaKhoangTrangDauCuoi(dg.ho);
-    chuanHoaHoTen(dg.ho);
-
-   
-    saoChepChuoi(dg.ten, ten, MAX_TEN);
-    xoaKhoangTrangDauCuoi(dg.ten);
-    chuanHoaHoTen(dg.ten);
-
-    if (strlen(dg.ho) == 0 || strlen(dg.ten) == 0) {
-        return false; // Họ và Tên không được để rỗng
+    // Tách họ và tên
+    if (tachHoVaTen(ho, ten, dg.ho, MAX_HO, dg.ten, MAX_TEN) != TACH_TEN_OK) {
+        return false;
     }
 
-   
+    // Kiểm tra giới tính
     saoChepChuoi(dg.phai, phai, MAX_PHAI);
     xoaKhoangTrangDauCuoi(dg.phai);
     chuanHoaHoTen(dg.phai);
@@ -128,8 +142,8 @@ bool nhapVaoDocGia(TreeDocGia* pRoot, const char* ho, const char* ten, const cha
         return false;
     }
 
-   
-    dg.trangThai = THE_HOAT_DONG; // 1: Hoạt động (được mượn sách)
+    // Trạng thái thẻ mặc định
+    dg.trangThai = THE_HOAT_DONG;
 
     NodeDocGia* pNew = taoNodeDocGia(dg);
     if (pNew != nullptr && themDocGiaVaoCay(pRoot, pNew)) {
@@ -208,26 +222,16 @@ bool hieuChinhDocGia(TreeDocGia root, int maThe, const char* ho, const char* ten
 
     TheDocGia& dg = pNode->data;
 
-  
-    if (ho != nullptr) {
-        char tempHo[MAX_HO];
-        saoChepChuoi(tempHo, ho, MAX_HO);
-        xoaKhoangTrangDauCuoi(tempHo);
-        if (strlen(tempHo) > 0) {
-            chuanHoaHoTen(tempHo);
-            saoChepChuoi(dg.ho, tempHo, MAX_HO);
+    // Cập nhật họ và tên
+    if (ho != nullptr || ten != nullptr) {
+        char tempHo[MAX_HO], tempTen[MAX_TEN];
+        const char* inHo = (ho != nullptr && ho[0] != '\0') ? ho : dg.ho;
+        const char* inTen = (ten != nullptr && ten[0] != '\0') ? ten : dg.ten;
+        if (tachHoVaTen(inHo, inTen, tempHo, MAX_HO, tempTen, MAX_TEN) != TACH_TEN_OK) {
+            return false;
         }
-    }
-
-   
-    if (ten != nullptr) {
-        char tempTen[MAX_TEN];
-        saoChepChuoi(tempTen, ten, MAX_TEN);
-        xoaKhoangTrangDauCuoi(tempTen);
-        if (strlen(tempTen) > 0) {
-            chuanHoaHoTen(tempTen);
-            saoChepChuoi(dg.ten, tempTen, MAX_TEN);
-        }
+        saoChepChuoi(dg.ho, tempHo, MAX_HO);
+        saoChepChuoi(dg.ten, tempTen, MAX_TEN);
     }
 
    
@@ -260,6 +264,11 @@ void chuyenCaySangDanhSachTam(TreeDocGia root, DanhSachDocGiaTam* dsTam) {
     thuThapNodeSangMang(root, dsTam);
 }
 
+int demSoDocGia(TreeDocGia root) {
+    if (root == nullptr) return 0;
+    return 1 + demSoDocGia(root->pLeft) + demSoDocGia(root->pRight);
+}
+
 
 void sapXepDanhSachTamTheoTenHo(DanhSachDocGiaTam* dsTam) {
     if (dsTam == nullptr || dsTam->n <= 1) return;
@@ -280,7 +289,7 @@ void sapXepDanhSachTamTheoTenHo(DanhSachDocGiaTam* dsTam) {
             }
         }
         if (minIdx != i) {
-            const TheDocGia* temp = dsTam->nodes[i];
+            TheDocGia* temp = dsTam->nodes[i];
             dsTam->nodes[i] = dsTam->nodes[minIdx];
             dsTam->nodes[minIdx] = temp;
         }

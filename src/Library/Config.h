@@ -14,11 +14,11 @@ const int MAX_DAUSACH = 10000;
 const int MAX_DOCGIA = 10000;
 
 // Độ dài tối đa cho các chuỗi ký tự (đã tính ký tự kết thúc chuỗi '\0')
-const int MAX_ISBN     = 15;   // Chuẩn ISBN-10 hoặc ISBN-13
+const int MAX_ISBN     = 20;   // Chuẩn ISBN-10 hoặc ISBN-13 (13 chữ số + dấu gạch nối)
 const int MAX_TENSACH  = 100;  // Tên sách
 const int MAX_TACGIA   = 50;   // Tên tác giả
 const int MAX_THELOAI  = 35;   // Thể loại sách
-const int MAX_MASACH   = 25;   // Mã cuốn sách (được sinh tự động: ISBN + số thứ tự)
+const int MAX_MASACH   = 30;   // Mã cuốn sách (được sinh tự động: ISBN + số thứ tự)
 const int MAX_VITRI    = 50;   // Vị trí lưu trữ (kệ, ngăn, tủ)
 
 const int MAX_HO       = 40;   // Họ và tên đệm độc giả
@@ -61,25 +61,5 @@ const int MUON_LAM_MAT   = 2;
 // --- 6. ĐƯỜNG DẪN TẬP TIN DỮ LIỆU (FILE I/O) ---
 #define FILE_DATA_DAUSACH "data/dausach.txt"
 #define FILE_DATA_DOCGIA  "data/docgia.txt"
-
-// --- 7. MÃ PHÍM BÀN PHÍM (CONSOLE KEY CODES) ---
-const int KEY_ENTER     = 13;
-const int KEY_ESC       = 27;
-const int KEY_BACKSPACE = 8;
-const int KEY_TAB       = 9;
-const int KEY_SPACE     = 32;
-
-// Mã phím điều hướng mở rộng
-const int KEY_UP        = 72;
-const int KEY_DOWN      = 80;
-const int KEY_LEFT      = 75;
-const int KEY_RIGHT     = 77;
-const int KEY_F1        = 59;
-const int KEY_F2        = 60;
-const int KEY_F3        = 61;
-const int KEY_F4        = 62;
-const int KEY_PAGE_UP   = 73;
-const int KEY_PAGE_DOWN = 81;
-const int KEY_DELETE    = 83;
 
 #endif // CONFIG_H
