@@ -66,10 +66,8 @@ const int MUON_DANG_MUON = 0;
 const int MUON_DA_TRA    = 1;
 const int MUON_LAM_MAT   = 2;
 
-// --- 6. ĐƯỜNG DẪN TẬP TIN DỮ LIỆU (FILE I/O - 4 DANH SÁCH RIÊNG BIỆT) ---
+// --- 6. ĐƯỜNG DẪN TẬP TIN DỮ LIỆU ---
 #define FILE_DATA_DAUSACH     "data/dausach.txt"
-#define FILE_DATA_DANHMUCSACH "data/danhmucsach.txt"
 #define FILE_DATA_DOCGIA      "data/docgia.txt"
-#define FILE_DATA_MUONTRA     "data/muontra.txt"
 
 #endif // CONFIG_H

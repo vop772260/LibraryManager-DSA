@@ -1,92 +1,83 @@
 #include "DauSach.h"
 #include <fstream>
+#include <algorithm>
+#include <cctype>
 #include <sstream>
-
-// ============================================================================
-// ĐỌC / GHI DANH SÁCH ĐẦU SÁCH (TẬP TIN ĐỘC LẬP: dausach.txt)
-// Hàng 1: Tổng số đầu sách
-// Từ hàng 2: ISBN|Tên Sách|Số Trang|Tác Giả|Năm XB|Thể Loại|Số Lượt Mượn
-// ============================================================================
+#include <string>
+#include <unordered_set>
 
 bool docFileDauSach(DanhSachDauSach& ds, const char* fileName) {
     std::ifstream file(fileName);
     if (!file.is_open()) return false;
 
+    DauSach* dauSachHienTai = nullptr;
+    NodeDanhMucSach** cuonSachTiepTheo = nullptr;
+    std::unordered_set<std::string> isbnDaDoc;
+    for (int i = 0; i < ds.n; ++i) {
+        std::string isbn = ds.nodes[i]->ISBN;
+        std::transform(isbn.begin(), isbn.end(), isbn.begin(), [](unsigned char c) { return (char)std::tolower(c); });
+        isbnDaDoc.insert(isbn);
+    }
     std::string line;
-    bool isFirstLine = true;
     while (std::getline(file, line)) {
+        if (!line.empty() && line.back() == '\r') line.pop_back();
         if (line.empty()) continue;
-        if (!line.empty() && line.back() == '\r') {
-            line.pop_back();
-        }
-        if (line.empty()) continue;
-
-        if (isFirstLine) {
-            isFirstLine = false;
-            if (line.find('|') == std::string::npos) {
-                continue;
-            }
-        }
 
         std::stringstream ss(line);
-        std::string token;
-        std::string fields[7];
+        std::string loai, fields[7], token;
+        std::getline(ss, loai, '|');
         int idx = 0;
-        while (std::getline(ss, token, '|') && idx < 7) {
-            fields[idx++] = token;
+        while (std::getline(ss, token, '|') && idx < 7) fields[idx++] = token;
+
+        if (loai == "D") {
+            dauSachHienTai = nullptr;
+            cuonSachTiepTheo = nullptr;
         }
-
-        if (idx >= 6) {
-            char isbn[MAX_ISBN];
-            char ten[MAX_TENSACH];
-            char tg[MAX_TACGIA];
-            char tl[MAX_THELOAI];
-
-            saoChepChuoi(isbn, fields[0].c_str(), MAX_ISBN);
-            saoChepChuoi(ten, fields[1].c_str(), MAX_TENSACH);
-            int soTrang = std::atoi(fields[2].c_str());
-            saoChepChuoi(tg, fields[3].c_str(), MAX_TACGIA);
-            int nxb = std::atoi(fields[4].c_str());
-            saoChepChuoi(tl, fields[5].c_str(), MAX_THELOAI);
-
-            if (ds.n < MAX_DAUSACH) {
-                if (timDauSachTheoISBN(ds, isbn) != nullptr) {
-                    continue;
-                }
-
-                DauSach* pDS = taoDauSach(isbn, ten, soTrang, tg, nxb, tl);
-                if (pDS != nullptr) {
-                    if (idx >= 7) {
-                        pDS->soLuotMuon = std::atoi(fields[6].c_str());
-                    }
-                    pDS->dms = nullptr;
-                    themDauSachCoThuTu(ds, pDS);
-                }
+        if (loai == "D" && idx == 7 && ds.n < MAX_DAUSACH) {
+            DauSach* p = taoDauSach(fields[0].c_str(), fields[1].c_str(),
+                std::atoi(fields[2].c_str()), fields[3].c_str(),
+                std::atoi(fields[4].c_str()), fields[5].c_str());
+            if (p) {
+                std::string isbn = p->ISBN;
+                std::transform(isbn.begin(), isbn.end(), isbn.begin(), [](unsigned char c) { return (char)std::tolower(c); });
+                if (isbnDaDoc.insert(isbn).second) {
+                    p->soLuotMuon = std::atoi(fields[6].c_str());
+                    ds.nodes[ds.n++] = p;
+                    dauSachHienTai = p;
+                    cuonSachTiepTheo = &p->dms;
+                } else delete p;
             }
+        } else if (loai == "C" && idx == 3 && dauSachHienTai) {
+            NodeDanhMucSach* p = taoNodeDanhMucSach(fields[0].c_str(),
+                std::atoi(fields[1].c_str()), fields[2].c_str());
+            if (p) {
+                *cuonSachTiepTheo = p;
+                cuonSachTiepTheo = &p->pNext;
+            }
+        } else {
+            dauSachHienTai = nullptr;
         }
     }
-    file.close();
-    return true;
+    std::stable_sort(ds.nodes, ds.nodes + ds.n, [](const DauSach* a, const DauSach* b) {
+        return std::strcmp(a->tenSach, b->tenSach) < 0;
+    });
+    return !file.bad();
 }
 
 bool ghiFileDauSach(const DanhSachDauSach& ds, const char* fileName) {
     std::ofstream file(fileName);
     if (!file.is_open()) return false;
 
-    file << ds.n << "\n";
-
     for (int i = 0; i < ds.n; ++i) {
-        if (ds.nodes[i] != nullptr) {
-            const DauSach* p = ds.nodes[i];
-            file << p->ISBN << "|"
-                 << p->tenSach << "|"
-                 << p->soTrang << "|"
-                 << p->tacGia << "|"
-                 << p->namXuatBan << "|"
-                 << p->theLoai << "|"
-                 << p->soLuotMuon << "\n";
-        }
+        const DauSach* p = ds.nodes[i];
+        if (!p) continue;
+        file << "D|" << p->ISBN << "|" << p->tenSach << "|" << p->soTrang << "|"
+             << p->tacGia << "|" << p->namXuatBan << "|" << p->theLoai << "|"
+             << p->soLuotMuon << '\n';
+        for (NodeDanhMucSach* q = p->dms; q; q = q->pNext)
+            file << "C|" << q->data.maSach << "|" << q->data.trangThai << "|"
+                 << q->data.viTri << '\n';
     }
     file.close();
-    return true;
+    return file.good();
 }

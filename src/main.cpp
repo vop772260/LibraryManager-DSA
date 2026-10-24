@@ -16,24 +16,18 @@ int main() {
 
     std::filesystem::create_directories("data");
     if (!std::filesystem::exists(FILE_DATA_DAUSACH)) ghiFileDauSach(dsDauSach, FILE_DATA_DAUSACH);
-    if (!std::filesystem::exists(FILE_DATA_DANHMUCSACH)) ghiFileDanhMucSach(dsDauSach, FILE_DATA_DANHMUCSACH);
     if (!std::filesystem::exists(FILE_DATA_DOCGIA)) ghiFileDocGia(rootDocGia, FILE_DATA_DOCGIA);
-    if (!std::filesystem::exists(FILE_DATA_MUONTRA)) ghiFileMuonTra(rootDocGia, FILE_DATA_MUONTRA);
 
-    // 1. Nap du lieu tu 4 file rieng biet khi khoi dong chuong trinh
+    // Nạp dữ liệu từ hai file theo nhóm
     docFileDauSach(dsDauSach, FILE_DATA_DAUSACH);
-    docFileDanhMucSach(dsDauSach, FILE_DATA_DANHMUCSACH);
-    docFileDocGia(rootDocGia, FILE_DATA_DOCGIA);
-    docFileMuonTra(rootDocGia, dsDauSach, FILE_DATA_MUONTRA);
+    docFileDocGia(rootDocGia, dsDauSach, FILE_DATA_DOCGIA);
 
     // 2. Chay chuong trinh
     chayChuongTrinh(rootDocGia, dsDauSach);
 
-    // 3. Luu du lieu ra 4 file rieng biet khi thoat chuong trinh
+    // Lưu dữ liệu vào hai file theo nhóm
     ghiFileDauSach(dsDauSach, FILE_DATA_DAUSACH);
-    ghiFileDanhMucSach(dsDauSach, FILE_DATA_DANHMUCSACH);
     ghiFileDocGia(rootDocGia, FILE_DATA_DOCGIA);
-    ghiFileMuonTra(rootDocGia, FILE_DATA_MUONTRA);
 
     giaiPhongTreeDocGia(rootDocGia);
     giaiPhongDanhSachDauSach(dsDauSach);

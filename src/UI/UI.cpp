@@ -179,10 +179,8 @@ void chayChuongTrinh(TreeDocGia& rootDocGia, DanhSachDauSach& dsDauSach) {
             }
             if (ctrl && IsKeyPressed(KEY_S)) {
                 bool okDS = ghiFileDauSach(dsDauSach, FILE_DATA_DAUSACH);
-                bool okDMS = ghiFileDanhMucSach(dsDauSach, FILE_DATA_DANHMUCSACH);
                 bool okDG = ghiFileDocGia(rootDocGia, FILE_DATA_DOCGIA);
-                bool okMT = ghiFileMuonTra(rootDocGia, FILE_DATA_MUONTRA);
-                if (okDS && okDMS && okDG && okMT) {
+                if (okDS && okDG) {
                     showPopup(POPUP_SUCCESS, "Thành Công", "Đã lưu dữ liệu thành công!");
                 } else {
                     showPopup(POPUP_ERROR, "Lỗi",

@@ -63,13 +63,9 @@ void sapXepDanhSachTamTheoTenHo(DanhSachDocGiaTam* dsTam);
 // Đếm tổng số độc giả hiện có trên cây BST
 int demSoDocGia(TreeDocGia root);
 
-// Đọc và ghi danh sách độc giả từ/vào file
-bool docFileDocGia(TreeDocGia& root, const char* fileName);
+// Độc giả và lịch sử mượn trả được lưu chung theo nhóm
+bool docFileDocGia(TreeDocGia& root, DanhSachDauSach& dsDauSach, const char* fileName);
 bool ghiFileDocGia(TreeDocGia root, const char* fileName);
-
-// Đọc và ghi danh sách mượn trả từ/vào file (Tách riêng thành file độc lập)
-bool docFileMuonTra(TreeDocGia root, DanhSachDauSach& dsDauSach, const char* fileName);
-bool ghiFileMuonTra(TreeDocGia root, const char* fileName);
 
 #endif // DOCGIA_H
 

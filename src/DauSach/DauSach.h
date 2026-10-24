@@ -54,12 +54,8 @@ void sapXepTheoTheLoai(const DanhSachDauSach& ds, DauSach* out[]);
 // Thong ke top sach co luot muon nhieu nhat
 void layTopLuotMuon(const DanhSachDauSach& ds, DanhSachThongKeSach& out);
 
-// Doc va ghi file Dau Sach
+// Đầu sách và danh mục cuốn sách được lưu chung theo nhóm
 bool docFileDauSach(DanhSachDauSach& ds, const char* fileName);
 bool ghiFileDauSach(const DanhSachDauSach& ds, const char* fileName);
-
-// Doc va ghi file Danh Muc Sach (Tach rieng thanh file doc lap)
-bool docFileDanhMucSach(DanhSachDauSach& ds, const char* fileName);
-bool ghiFileDanhMucSach(const DanhSachDauSach& ds, const char* fileName);
 
 #endif // DAUSACH_H
