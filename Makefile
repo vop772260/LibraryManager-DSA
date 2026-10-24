@@ -51,7 +51,7 @@ endif
 
 ifeq ($(TARGET_OS),WINDOWS)
     EXT = .exe
-    LDLIBS = -L$(RAYLIB_SRC) -lraylib -lopengl32 -lgdi32 -lwinmm -luser32 -static -Wl,--stack,16777216
+    LDLIBS = -L$(RAYLIB_SRC) -lraylib -lopengl32 -lgdi32 -lwinmm -luser32 -static -Wl,--stack,16777216 -mwindows
 else ifeq ($(TARGET_OS),OSX)
     EXT =
     LDLIBS = -L$(RAYLIB_SRC) -lraylib -framework OpenGL -framework Cocoa -framework IOKit -framework CoreVideo
