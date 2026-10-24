@@ -3,6 +3,7 @@
 #include <cstring>
 #include <cctype>
 #include <cstdio>
+#include <string>
 #include "DateTime.h"
 
 // ============================================================================
@@ -252,25 +253,39 @@ inline int soSanhKhongPhanBietHoaThuong(const char* s1, const char* s2) {
 }
 
 // --- KIỂM TRA CHUỖI CON KHÔNG PHÂN BIỆT HOA THƯỜNG (SUBSTRING SEARCH) ---
+inline char kyTuTimKiemUTF8(int cp) {
+    if (cp >= 'A' && cp <= 'Z') return (char)(cp + ('a' - 'A'));
+    if ((cp >= 0x00C0 && cp <= 0x00C5) || (cp >= 0x00E0 && cp <= 0x00E5) || cp == 0x0102 || cp == 0x0103 || (cp >= 0x1EA0 && cp <= 0x1EB7)) return 'a';
+    if ((cp >= 0x00C8 && cp <= 0x00CB) || (cp >= 0x00E8 && cp <= 0x00EB) || (cp >= 0x1EB8 && cp <= 0x1EC7)) return 'e';
+    if ((cp >= 0x00CC && cp <= 0x00CF) || (cp >= 0x00EC && cp <= 0x00EF) || (cp >= 0x1EC8 && cp <= 0x1ECB)) return 'i';
+    if ((cp >= 0x00D2 && cp <= 0x00D6) || (cp >= 0x00F2 && cp <= 0x00F6) || cp == 0x01A0 || cp == 0x01A1 || (cp >= 0x1ECC && cp <= 0x1EE3)) return 'o';
+    if ((cp >= 0x00D9 && cp <= 0x00DC) || (cp >= 0x00F9 && cp <= 0x00FC) || cp == 0x01AF || cp == 0x01B0 || (cp >= 0x1EE4 && cp <= 0x1EF1)) return 'u';
+    if (cp == 0x00DD || cp == 0x00FD || cp == 0x0178 || cp == 0x00FF || (cp >= 0x1EF2 && cp <= 0x1EF9)) return 'y';
+    if (cp == 0x0110 || cp == 0x0111) return 'd';
+    return (cp < 0x80) ? (char)tolower((unsigned char)cp) : 0;
+}
+
+inline std::string chuanHoaTimKiem(const char* s) {
+    std::string ketQua;
+    if (s == nullptr) return ketQua;
+    int i = 0;
+    while (s[i]) {
+        int cp = layCodepointUTF8(s, i);
+        char c = kyTuTimKiemUTF8(cp);
+        if (c) ketQua += c;
+        else {
+            // Giữ nguyên ký tự UTF-8 không thuộc bảng chữ cái tiếng Việt.
+            int batDau = i;
+            int doDai = cp >= 0x10000 ? 4 : cp >= 0x800 ? 3 : 2;
+            ketQua.append(s + batDau - doDai, doDai);
+        }
+    }
+    return ketQua;
+}
+
 inline bool chuaChuoiConKhongPhanBietHoaThuong(const char* chuoiGoc, const char* tuKhoa) {
     if (chuoiGoc == nullptr || tuKhoa == nullptr) return false;
-    if (tuKhoa[0] == '\0') return true;
-
-    int lenGoc = (int)strlen(chuoiGoc);
-    int lenKhoa = (int)strlen(tuKhoa);
-    if (lenKhoa > lenGoc) return false;
-
-    for (int i = 0; i <= lenGoc - lenKhoa; ++i) {
-        bool khop = true;
-        for (int j = 0; j < lenKhoa; ++j) {
-            if (tolower((unsigned char)chuoiGoc[i + j]) != tolower((unsigned char)tuKhoa[j])) {
-                khop = false;
-                break;
-            }
-        }
-        if (khop) return true;
-    }
-    return false;
+    return chuanHoaTimKiem(chuoiGoc).find(chuanHoaTimKiem(tuKhoa)) != std::string::npos;
 }
 
 // --- KIỂM TRA CHUỖI CHỈ CHỨA TOÀN SỐ NGUYÊN ---
