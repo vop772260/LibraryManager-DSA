@@ -390,7 +390,7 @@ inline void renderTabDocGia(TreeDocGia& rootDocGia, StateDocGia& stDG, Rectangle
     // ========================================================================
     // DIEU HUONG BAN PHIM VA PHIM TAT CHO TAB DOC GIA
     // ========================================================================
-    if (!IsUIInputBlocked() && !g_popup.active && !stDG.isAdding) {
+    if (!IsUIInputBlocked() && !stDG.isAdding) {
         bool ctrl = IsKeyDown(KEY_LEFT_CONTROL) || IsKeyDown(KEY_RIGHT_CONTROL);
 
         if (stDG.editingMaThe != -1) {
@@ -517,7 +517,7 @@ inline void renderTabDocGia(TreeDocGia& rootDocGia, StateDocGia& stDG, Rectangle
             stDG.contextTargetField = cellField;
             stDG.selectedMaThe = curDG->maThe;
         }
-        if (!IsUIInputBlocked() && rowHovered && cellField >= 0 && !g_popup.active && !dropdownOpen && !isEditingThisRow &&
+        if (!IsUIInputBlocked() && rowHovered && cellField >= 0 && !dropdownOpen && !isEditingThisRow &&
             IsMouseButtonPressed(MOUSE_BUTTON_LEFT)) {
             bool doubleClick = IsDoubleClickTarget(1000000 + curDG->maThe * 8 + cellField);
             stDG.selectedMaThe = curDG->maThe;

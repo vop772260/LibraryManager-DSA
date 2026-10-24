@@ -205,7 +205,7 @@ inline void renderTabMuonTra(TreeDocGia& rootDocGia, DanhSachDauSach& dsDauSach,
     const int MAX_SUGGEST_DG = 6;
     SuggestDocGia listDG[MAX_SUGGEST_DG];
     int countDG = 0;
-    if (stMT.activeInputId == 40) {
+    if (stMT.activeInputId == 40 && !g_nativeDialogShownThisFrame) {
         timGoiYDocGia(rootDocGia, stMT.maThe, listDG, MAX_SUGGEST_DG, countDG);
     }
 
@@ -217,7 +217,7 @@ inline void renderTabMuonTra(TreeDocGia& rootDocGia, DanhSachDauSach& dsDauSach,
     Vector2 mousePos = GetMousePosition();
 
     // Bắt sự kiện click chọn gợi ý độc giả trước khi GuiTextInput unfocus
-    if (stMT.activeInputId == 40 && !g_popup.active) {
+    if (stMT.activeInputId == 40) {
         if (CheckCollisionPointRec(mousePos, dropRectDG)) {
             float relY = mousePos.y - (dropRectDG.y + 2.0f);
             if (relY >= 0) {
@@ -317,7 +317,7 @@ inline void renderTabMuonTra(TreeDocGia& rootDocGia, DanhSachDauSach& dsDauSach,
     bool hotkeyDoReturn = false;
     bool hotkeyDoReportLost = false;
 
-    if (!g_popup.active && stMT.activeInputId == -1) {
+    if (!g_nativeDialogShownThisFrame && stMT.activeInputId == -1) {
         bool ctrl = IsKeyDown(KEY_LEFT_CONTROL) || IsKeyDown(KEY_RIGHT_CONTROL);
 
         // 1. Ctrl + F: Focus nhanh vao o nhap Ma the
@@ -411,7 +411,7 @@ inline void renderTabMuonTra(TreeDocGia& rootDocGia, DanhSachDauSach& dsDauSach,
 
                 bool overlayHovered = (stMT.activeInputId == 40 && CheckCollisionPointRec(mousePos, dropRectDG)) ||
                                       (stMT.activeInputId == 41 && CheckCollisionPointRec(mousePos, dropRectSach));
-                if (CheckCollisionPointRec(mousePos, rRect) && !g_popup.active && !overlayHovered) {
+                if (CheckCollisionPointRec(mousePos, rRect) && !g_nativeDialogShownThisFrame && !overlayHovered) {
                     if (!IsUIInputBlocked() && IsMouseButtonPressed(MOUSE_BUTTON_LEFT)) {
                         saoChepChuoi(stMT.selectedMaSachTra, p->data.maSach, MAX_MASACH);
                     }
@@ -472,7 +472,7 @@ inline void renderTabMuonTra(TreeDocGia& rootDocGia, DanhSachDauSach& dsDauSach,
         float maSachInputW = std::max(160.0f, halfW * 0.55f);
         Rectangle rectMaSach = { leftOpX, actY + 52, maSachInputW, 34 };
 
-        if (stMT.activeInputId == 41) {
+        if (stMT.activeInputId == 41 && !g_nativeDialogShownThisFrame) {
             timGoiYSach(dsDauSach, stMT.maSachMuon, listSach, MAX_SUGGEST_SACH, countSach);
         }
 
@@ -481,7 +481,7 @@ inline void renderTabMuonTra(TreeDocGia& rootDocGia, DanhSachDauSach& dsDauSach,
         float dropYSach = rectMaSach.y - dropHSach - 4.0f;
         dropRectSach = { rectMaSach.x, dropYSach, dropWSach, dropHSach };
 
-        if (stMT.activeInputId == 41 && !g_popup.active) {
+        if (stMT.activeInputId == 41) {
             if (CheckCollisionPointRec(mousePos, dropRectSach)) {
                 float relY = mousePos.y - (dropRectSach.y + 2.0f);
                 if (relY >= 0) {
@@ -669,10 +669,10 @@ inline void renderTabMuonTra(TreeDocGia& rootDocGia, DanhSachDauSach& dsDauSach,
     // ========================================================================
     // VẼ OVERLAY GỢI Ý (Được vẽ cuối cùng để hiển thị nổi trên cùng)
     // ========================================================================
-    if (stMT.activeInputId == 40 && !g_popup.active) {
+    if (stMT.activeInputId == 40 && !g_nativeDialogShownThisFrame) {
         veOverlayGoiYDocGia(dropRectDG, itemHDG, listDG, countDG, stMT.suggestHoverIdx);
     }
-    if (stMT.activeInputId == 41 && !g_popup.active) {
+    if (stMT.activeInputId == 41 && !g_nativeDialogShownThisFrame) {
         veOverlayGoiYSach(dropRectSach, itemHSach, listSach, countSach, stMT.suggestHoverIdx);
     }
 }

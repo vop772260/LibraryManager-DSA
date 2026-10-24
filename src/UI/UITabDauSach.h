@@ -473,7 +473,7 @@ inline void renderTabDauSach(DanhSachDauSach& dsDauSach, StateDauSach& stDS, Rec
     // ========================================================================
     // DIEU HUONG BAN PHIM VA PHIM TAT CHO TAB DAU SACH
     // ========================================================================
-    if (!IsUIInputBlocked() && !g_popup.active && !stDS.isAdding && !stDS.showDMSModal) {
+    if (!IsUIInputBlocked() && !stDS.isAdding && !stDS.showDMSModal) {
         bool ctrl = IsKeyDown(KEY_LEFT_CONTROL) || IsKeyDown(KEY_RIGHT_CONTROL);
 
         if (stDS.editingISBN[0] != '\0') {
@@ -603,7 +603,7 @@ inline void renderTabDauSach(DanhSachDauSach& dsDauSach, StateDauSach& stDS, Rec
             stDS.contextTargetField = cellField;
             stDS.selectedIdx = i;
         }
-        if (!IsUIInputBlocked() && rowHovered && cellField >= 0 && !g_popup.active && !dropdownOpen && !isEditingThisRow &&
+        if (!IsUIInputBlocked() && rowHovered && cellField >= 0 && !dropdownOpen && !isEditingThisRow &&
             IsMouseButtonPressed(MOUSE_BUTTON_LEFT)) {
             bool doubleClick = IsDoubleClickTarget(2000000 + i * 8 + cellField);
             stDS.selectedIdx = i;

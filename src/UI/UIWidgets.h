@@ -132,115 +132,9 @@ inline void ShowNativeMsgDialog(PopupType type, const char* title, const char* m
 #endif
 }
 
-// Ngat dong van ban theo chieu rong toi da, ghi vao out[], tra ve so dong
-inline int wrapTextToLines(const char* text, Font font, float fontSize, float maxW,
-                           char out[][512], int maxLines) {
-    if (!text || text[0] == '\0') {
-        if (maxLines > 0) out[0][0] = '\0';
-        return (maxLines > 0) ? 1 : 0;
-    }
-
-    int lineCount = 0;
-
-    const char* paraStart = text;
-    bool done = false;
-
-    while (!done && lineCount < maxLines) {
-        // Tim ket thuc doan hien tai
-        const char* paraEnd = paraStart;
-        while (*paraEnd && *paraEnd != '\n') paraEnd++;
-        done = (*paraEnd == '\0');
-
-        // Xu ly doan nay: ngat dong theo maxW
-        // curWord: con tro dau tu, curLine: buffer dong hien tai
-        char curLine[512];
-        curLine[0] = '\0';
-        int curLineLen = 0;
-
-        const char* p = paraStart;
-        while (p < paraEnd && lineCount < maxLines) {
-            // Bo qua khoang trang truoc tu
-            while (p < paraEnd && (*p == ' ' || *p == '\t')) p++;
-            if (p >= paraEnd) break;
-
-            // Tim ket thuc tu
-            const char* wordEnd = p;
-            while (wordEnd < paraEnd && *wordEnd != ' ' && *wordEnd != '\t') wordEnd++;
-            int wordLen = (int)(wordEnd - p);
-
-            // Thu them tu vao dong hien tai
-            char testLine[512];
-            if (curLineLen == 0) {
-                // Dong trong: lay nhanh tu
-                if (wordLen < (int)sizeof(testLine) - 1) {
-                    memcpy(testLine, p, wordLen);
-                    testLine[wordLen] = '\0';
-                } else {
-                    memcpy(testLine, p, sizeof(testLine) - 1);
-                    testLine[sizeof(testLine) - 1] = '\0';
-                }
-            } else {
-                // Noi voi khoang trang
-                int totalLen = curLineLen + 1 + wordLen;
-                if (totalLen < (int)sizeof(testLine) - 1) {
-                    memcpy(testLine, curLine, curLineLen);
-                    testLine[curLineLen] = ' ';
-                    memcpy(testLine + curLineLen + 1, p, wordLen);
-                    testLine[totalLen] = '\0';
-                } else {
-                    memcpy(testLine, curLine, curLineLen);
-                    testLine[curLineLen] = '\0';
-                }
-            }
-
-            Vector2 sz = MeasureTextEx(font, testLine, fontSize, 1.0f);
-            if (sz.x <= maxW || curLineLen == 0) {
-                // Vua vao dong: cap nhat dong hien tai
-                int copyLen = (int)strlen(testLine);
-                if (copyLen >= (int)sizeof(curLine)) copyLen = (int)sizeof(curLine) - 1;
-                memcpy(curLine, testLine, copyLen);
-                curLine[copyLen] = '\0';
-                curLineLen = copyLen;
-                p = wordEnd;
-            } else {
-                // Khong vua: luu dong hien tai, bat dau dong moi
-                if (lineCount < maxLines) {
-                    memcpy(out[lineCount], curLine, curLineLen + 1);
-                    lineCount++;
-                }
-                curLine[0] = '\0';
-                curLineLen = 0;
-                // Khong tang p, xu ly lai tu nay
-            }
-        }
-
-        // Luu dong cuoi cua doan
-        if (lineCount < maxLines) {
-            memcpy(out[lineCount], curLine, curLineLen + 1);
-            lineCount++;
-        }
-
-        paraStart = paraEnd + 1; // Qua '\n'
-    }
-
-    return (lineCount > 0) ? lineCount : 1;
-}
-
 inline void showPopup(PopupType type, const char* title, const char* message) {
-#ifndef _WIN32
+    g_nativeDialogShownThisFrame = true;
     ShowNativeMsgDialog(type, title, message);
-#else
-    g_popup.active = true;
-    g_popup.type = type;
-    g_popup.isConfirm = false;
-    const char* useTitle = (title && title[0] != '\0') ? title : layTieuDeMacDinh(type);
-    saoChepChuoi(g_popup.title, useTitle, sizeof(g_popup.title));
-    saoChepChuoi(g_popup.message, message ? message : "", sizeof(g_popup.message));
-    saoChepChuoi(g_popup.confirmBtnText, "Đóng", sizeof(g_popup.confirmBtnText));
-    g_popup.cancelBtnText[0] = '\0';
-    g_popup.onConfirm = nullptr;
-    g_popup.onCancel = nullptr;
-#endif
 }
 
 inline void showPopup(PopupType type, const char* message) {
@@ -252,24 +146,12 @@ inline void showConfirmDanger(const char* title, const char* message,
                               const char* confirmBtnText = "Xác Nhận",
                               const char* cancelBtnText = "Hủy Bỏ",
                               std::function<void()> onCancel = nullptr) {
-#ifndef _WIN32
+    g_nativeDialogShownThisFrame = true;
     if (ShowNativeConfirmDialog(title, message, confirmBtnText, cancelBtnText)) {
         if (onConfirm) onConfirm();
     } else if (onCancel) {
         onCancel();
     }
-#else
-    g_popup.active = true;
-    g_popup.type = POPUP_CONFIRM_DANGER;
-    g_popup.isConfirm = true;
-    const char* useTitle = (title && title[0] != '\0') ? title : "Cảnh Báo";
-    saoChepChuoi(g_popup.title, useTitle, sizeof(g_popup.title));
-    saoChepChuoi(g_popup.message, message ? message : "", sizeof(g_popup.message));
-    saoChepChuoi(g_popup.confirmBtnText, (confirmBtnText && confirmBtnText[0] != '\0') ? confirmBtnText : "Xác Nhận", sizeof(g_popup.confirmBtnText));
-    saoChepChuoi(g_popup.cancelBtnText, (cancelBtnText && cancelBtnText[0] != '\0') ? cancelBtnText : "Hủy Bỏ", sizeof(g_popup.cancelBtnText));
-    g_popup.onConfirm = onConfirm;
-    g_popup.onCancel = onCancel;
-#endif
 }
 
 // Kiem tra nhan phim Enter
@@ -296,16 +178,6 @@ inline bool GuiButton(Rectangle rect, const char* text, Color bg, Color fg, floa
             DrawRectangleRoundedLinesEx(rect, roundness, 8, 1.0f, Color{ 48, 52, 70, 150 });
             fg = { 90, 95, 115, 255 };
         }
-        Font useFont = (bold && g_fontBold.texture.id > 0) ? g_fontBold : g_fontReg;
-        Vector2 size = MeasureTextEx(useFont, text, fontSize, 1.0f);
-        Vector2 pos = { rect.x + (rect.width - size.x) / 2.0f, rect.y + (rect.height - size.y) / 2.0f };
-        DrawTextEx(useFont, text, pos, fontSize, 1.0f, fg);
-        return false;
-    }
-
-    if (g_popup.active) {
-        DrawRectangleRounded(rect, roundness, 8, bg);
-        DrawRectangleRoundedLinesEx(rect, roundness, 8, 1.0f, C_PANEL_BORDER);
         Font useFont = (bold && g_fontBold.texture.id > 0) ? g_fontBold : g_fontReg;
         Vector2 size = MeasureTextEx(useFont, text, fontSize, 1.0f);
         Vector2 pos = { rect.x + (rect.width - size.x) / 2.0f, rect.y + (rect.height - size.y) / 2.0f };
@@ -528,7 +400,7 @@ inline void GuiTextInput(Rectangle rect, char* buffer, int maxLen, int inputId, 
     Vector2 mousePos = GetMousePosition();
     int len = (int)strlen(buffer);
     float fontSize = 14.5f;
-    bool overlayActive = (g_popup.active || g_datePicker.active || IsUIInputBlocked());
+    bool overlayActive = (g_datePicker.active || IsUIInputBlocked());
 
     if (!overlayActive) {
         if (IsMouseButtonPressed(MOUSE_BUTTON_LEFT)) {
@@ -1016,151 +888,6 @@ inline void GuiPanel(Rectangle rect, const char* title = nullptr) {
         Font f = (g_fontBold.texture.id > 0) ? g_fontBold : g_fontReg;
         DrawTextEx(f, title, { rect.x + 18.0f, rect.y + 14.0f }, 17.0f, 1.0f, C_TEXT);
         DrawLine((int)rect.x, (int)rect.y + 44, (int)rect.x + (int)rect.width, (int)rect.y + 44, C_PANEL_BORDER);
-    }
-}
-
-// Modal Popup Dialog thong bao / xac nhan tich hop truc tiep trong Raylib (0ms delay, giao dien dong bo)
-inline void RenderModalPopup() {
-    if (!g_popup.active) return;
-    ModalInputScope modalInputScope;
-
-    int screenW = GetScreenWidth();
-    int screenH = GetScreenHeight();
-    if (screenW < 800) screenW = SCREEN_W;
-    if (screenH < 600) screenH = SCREEN_H;
-
-    // Lop nen toi phu toan bo man hinh
-    DrawRectangle(0, 0, screenW, screenH, Color{ 0, 0, 0, 190 });
-
-    Font fBold = (g_fontBold.texture.id > 0) ? g_fontBold : g_fontReg;
-    Font fReg  = (g_fontReg.texture.id > 0) ? g_fontReg : g_fontBold;
-
-    Color accentCol = C_PRIMARY;
-    const char* badgeText = "THÔNG BÁO";
-    if (g_popup.type == POPUP_SUCCESS) {
-        accentCol = C_SUCCESS;
-        badgeText = "THÀNH CÔNG";
-    } else if (g_popup.type == POPUP_ERROR) {
-        accentCol = C_DANGER;
-        badgeText = "LỖI";
-    } else if (g_popup.type == POPUP_WARNING) {
-        accentCol = C_WARNING;
-        badgeText = "CẢNH BÁO";
-    } else if (g_popup.type == POPUP_CONFIRM_DANGER) {
-        accentCol = C_DANGER;
-        badgeText = "XÁC NHẬN";
-    }
-
-    float dialogW = std::min(530.0f, (float)screenW - 40.0f);
-    float availTextW = dialogW - 56.0f;
-    float fontSize = 14.5f;
-    float lineH = 23.0f;
-
-    static char wrappedLines[32][512];
-    int numLines = wrapTextToLines(g_popup.message, fReg, fontSize, availTextW, wrappedLines, 32);
-    float textH = (float)numLines * lineH;
-    float contentH = std::max(48.0f, textH + 16.0f);
-    float headerH = 50.0f;
-    float footerH = 60.0f;
-    float dialogH = headerH + contentH + footerH;
-
-    float dialogX = ((float)screenW - dialogW) / 2.0f;
-    float dialogY = ((float)screenH - dialogH) / 2.0f;
-    Rectangle dialogRect = { dialogX, dialogY, dialogW, dialogH };
-
-    // Bong do sau & Khung hop thoai
-    DrawRectangleRounded({ dialogRect.x - 4.0f, dialogRect.y - 2.0f, dialogRect.width + 8.0f, dialogRect.height + 8.0f }, 0.08f, 8, Color{ 0, 0, 0, 180 });
-    DrawRectangleRounded(dialogRect, 0.08f, 8, C_PANEL);
-    DrawRectangleRoundedLinesEx(dialogRect, 0.08f, 8, 2.0f, accentCol);
-
-    // Header bar
-    DrawRectangleRounded({ dialogRect.x + 2.0f, dialogRect.y + 2.0f, dialogRect.width - 4.0f, headerH - 2.0f }, 0.16f, 6, C_PANEL_ALT);
-    DrawLine((int)dialogRect.x, (int)(dialogRect.y + headerH), (int)(dialogRect.x + dialogRect.width), (int)(dialogRect.y + headerH), C_PANEL_BORDER);
-
-    // Badge loai thong bao
-    Vector2 bSz = MeasureTextEx(fBold, badgeText, 11.5f, 1.0f);
-    float bW = bSz.x + 16.0f;
-    float bH = 24.0f;
-    Rectangle badgeRect = { dialogRect.x + 16.0f, dialogRect.y + (headerH - bH) / 2.0f, bW, bH };
-    DrawRectangleRounded(badgeRect, 0.35f, 4, Color{ 20, 22, 34, 255 });
-    DrawRectangleRoundedLinesEx(badgeRect, 0.35f, 4, 1.0f, accentCol);
-    DrawTextEx(fBold, badgeText, { badgeRect.x + 8.0f, badgeRect.y + 5.0f }, 11.5f, 1.0f, accentCol);
-
-    // Tieu de
-    const char* displayTitle = (g_popup.title[0] != '\0') ? g_popup.title : layTieuDeMacDinh(g_popup.type);
-    DrawTextEx(fBold, displayTitle, { dialogRect.x + 24.0f + bW, dialogRect.y + 16.0f }, 16.0f, 1.0f, C_TEXT);
-
-    // Phan cach footer
-    DrawLine((int)dialogRect.x, (int)(dialogRect.y + dialogH - footerH), (int)(dialogRect.x + dialogRect.width), (int)(dialogRect.y + dialogH - footerH), C_PANEL_BORDER);
-
-    // Noi dung thong bao
-    float textStartY = dialogRect.y + headerH + 16.0f;
-    for (int i = 0; i < numLines; ++i) {
-        DrawTextEx(fReg, wrappedLines[i], { dialogRect.x + 28.0f, textStartY + (float)i * lineH }, fontSize, 1.0f, C_TEXT);
-    }
-
-    // Helper ve nut modal
-    Vector2 mousePos = GetMousePosition();
-    auto modalBtn = [&](Rectangle btnRect, const char* text, Color bg, Color fg) -> bool {
-        bool hovered = CheckCollisionPointRec(mousePos, btnRect);
-        Color drawBg = bg;
-        if (hovered) {
-            drawBg.r = (unsigned char)std::min(255, bg.r + 25);
-            drawBg.g = (unsigned char)std::min(255, bg.g + 25);
-            drawBg.b = (unsigned char)std::min(255, bg.b + 25);
-        }
-        DrawRectangleRounded(btnRect, 0.35f, 8, drawBg);
-        DrawRectangleRoundedLinesEx(btnRect, 0.35f, 8, 1.0f, hovered ? accentCol : C_PANEL_BORDER);
-        Vector2 sz = MeasureTextEx(fBold, text, 13.5f, 1.0f);
-        Vector2 pos = { btnRect.x + (btnRect.width - sz.x) / 2.0f, btnRect.y + (btnRect.height - sz.y) / 2.0f };
-        DrawTextEx(fBold, text, pos, 13.5f, 1.0f, fg);
-        return hovered && IsMouseButtonPressed(MOUSE_BUTTON_LEFT);
-    };
-
-    // Nut bam & Phim tat
-    if (g_popup.isConfirm) {
-        float btnW = 145.0f;
-        float btnH = 36.0f;
-        float gap = 16.0f;
-        float btnY = dialogRect.y + dialogH - footerH + (footerH - btnH) / 2.0f;
-        float totalBtnW = btnW * 2.0f + gap;
-        float startX = dialogRect.x + (dialogW - totalBtnW) / 2.0f;
-
-        Rectangle cancelRect = { startX, btnY, btnW, btnH };
-        Rectangle confirmRect = { startX + btnW + gap, btnY, btnW, btnH };
-
-        char cancelLabel[96];
-        snprintf(cancelLabel, sizeof(cancelLabel), "%s (ESC)", (g_popup.cancelBtnText[0] != '\0') ? g_popup.cancelBtnText : "Hủy Bỏ");
-        char confirmLabel[96];
-        snprintf(confirmLabel, sizeof(confirmLabel), "%s (Enter)", (g_popup.confirmBtnText[0] != '\0') ? g_popup.confirmBtnText : "Xác Nhận");
-
-        bool doConfirm = IsEnterPressed() || modalBtn(confirmRect, confirmLabel, accentCol, WHITE);
-        bool doCancel  = IsKeyPressed(KEY_ESCAPE) || modalBtn(cancelRect, cancelLabel, C_PANEL_ALT, C_TEXT);
-
-        if (doConfirm) {
-            auto cb = g_popup.onConfirm;
-            g_popup.active = false;
-            if (cb) cb();
-        } else if (doCancel) {
-            auto cb = g_popup.onCancel;
-            g_popup.active = false;
-            if (cb) cb();
-        }
-    } else {
-        float btnW = 180.0f;
-        float btnH = 36.0f;
-        float btnY = dialogRect.y + dialogH - footerH + (footerH - btnH) / 2.0f;
-        Rectangle btnRect = { dialogRect.x + (dialogW - btnW) / 2.0f, btnY, btnW, btnH };
-
-        char closeLabel[96];
-        snprintf(closeLabel, sizeof(closeLabel), "%s (ESC / Enter)", (g_popup.confirmBtnText[0] != '\0') ? g_popup.confirmBtnText : "Đóng");
-
-        bool doClose = IsEnterPressed() || IsKeyPressed(KEY_ESCAPE) || IsKeyPressed(KEY_SPACE) || modalBtn(btnRect, closeLabel, accentCol, WHITE);
-        if (doClose) {
-            auto cb = g_popup.onConfirm;
-            g_popup.active = false;
-            if (cb) cb();
-        }
     }
 }
 

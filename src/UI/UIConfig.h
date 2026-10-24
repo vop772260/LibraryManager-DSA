@@ -3,7 +3,6 @@
 #define UI_CONFIG_H
 
 #include "raylib.h"
-#include <functional>
 
 // ============================================================================
 // File: UIConfig.h - Cau hinh kich thuoc, mau sac giao dien va kieu du lieu UI
@@ -32,6 +31,7 @@ const int SIDEBAR_W = 230;
 inline bool g_lightTheme = false;
 inline bool g_modalInputLock = false;
 inline bool g_modalControlsEnabled = false;
+inline bool g_nativeDialogShownThisFrame = false;
 inline bool g_contextMenuControlsEnabled = false;
 struct ContextMenuState {
     bool open = false;
@@ -92,26 +92,11 @@ extern Font g_fontBold;
 
 // Hop thoai thong bao & xac nhan
 enum PopupType {
-    POPUP_NONE = 0,
-    POPUP_SUCCESS,
+    POPUP_SUCCESS = 0,
     POPUP_ERROR,
     POPUP_WARNING,
-    POPUP_INFO,
-    POPUP_CONFIRM_DANGER
+    POPUP_INFO
 };
-
-struct ModalPopup {
-    bool active = false;
-    PopupType type = POPUP_NONE;
-    char title[128] = "";
-    char message[1024] = "";
-    char confirmBtnText[64] = "Đóng";
-    char cancelBtnText[64] = "";
-    bool isConfirm = false;
-    std::function<void()> onConfirm = nullptr;
-    std::function<void()> onCancel = nullptr;
-};
-extern ModalPopup g_popup;
 
 struct DatePickerState {
     bool active = false;
@@ -125,8 +110,9 @@ struct DatePickerState {
 extern DatePickerState g_datePicker;
 
 inline bool IsUIInputBlocked() {
+    if (g_nativeDialogShownThisFrame) return true;
     if (g_contextMenu.open) return !g_contextMenuControlsEnabled;
-    return !g_modalControlsEnabled && (g_modalInputLock || g_popup.active || g_datePicker.active);
+    return !g_modalControlsEnabled && (g_modalInputLock || g_datePicker.active);
 }
 
 struct ModalInputScope {

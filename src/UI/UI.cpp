@@ -19,7 +19,6 @@ extern "C" {
 // Dinh nghia cac bien toan cuc phong chu va hop thoai
 Font g_fontReg = {};
 Font g_fontBold = {};
-ModalPopup g_popup;
 DatePickerState g_datePicker;
 
 #ifdef __linux__
@@ -83,6 +82,7 @@ void chayChuongTrinh(TreeDocGia& rootDocGia, DanhSachDauSach& dsDauSach) {
            && !g_sigintRequested
 #endif
     ) {
+        g_nativeDialogShownThisFrame = false;
         g_modalInputLock = showHotkeyHelp || stOV.showFullOverdueModal || stDS.showDMSModal || g_contextMenu.open;
         BeginGuiInputFrame();
         int screenW = GetScreenWidth();
@@ -94,24 +94,14 @@ void chayChuongTrinh(TreeDocGia& rootDocGia, DanhSachDauSach& dsDauSach) {
 
         // Phim tat F1 hoac ? (Shift + /) de mo / dong Huong dan phim tat
         bool noInputActive = (stDG.activeInputId == -1 && stDS.activeInputId == -1 && stMT.activeInputId == -1);
-        if (!g_popup.active && !g_datePicker.active && !stOV.showFullOverdueModal && !stDS.showDMSModal &&
+        if (!g_nativeDialogShownThisFrame && !g_datePicker.active && !stOV.showFullOverdueModal && !stDS.showDMSModal &&
             (IsKeyPressed(KEY_F1) || (noInputActive && IsKeyDown(KEY_LEFT_SHIFT) && IsKeyPressed(KEY_SLASH)))) {
             showHotkeyHelp = !showHotkeyHelp;
             g_modalInputLock = showHotkeyHelp;
         }
 
         if (IsKeyPressed(KEY_ESCAPE)) {
-            if (g_popup.active) {
-                if (g_popup.isConfirm) {
-                    auto cb = g_popup.onCancel;
-                    g_popup.active = false;
-                    if (cb) cb();
-                } else {
-                    auto cb = g_popup.onConfirm;
-                    g_popup.active = false;
-                    if (cb) cb();
-                }
-            } else if (showHotkeyHelp) {
+            if (showHotkeyHelp) {
                 showHotkeyHelp = false;
             } else if (g_contextMenu.open) {
                 g_contextMenu.open = false;
@@ -179,7 +169,7 @@ void chayChuongTrinh(TreeDocGia& rootDocGia, DanhSachDauSach& dsDauSach) {
 
         // Phim tat chuyen tab nhanh Ctrl+1..4 va Ctrl+S de luu du lieu
         bool ctrl = IsKeyDown(KEY_LEFT_CONTROL) || IsKeyDown(KEY_RIGHT_CONTROL);
-        if (!g_popup.active && !g_datePicker.active && !showHotkeyHelp && !stOV.showFullOverdueModal && !stDS.showDMSModal) {
+        if (!g_nativeDialogShownThisFrame && !g_datePicker.active && !showHotkeyHelp && !stOV.showFullOverdueModal && !stDS.showDMSModal) {
             if (ctrl && IsKeyPressed(KEY_ONE))   currentTab = TAB_TONG_QUAN;
             if (ctrl && IsKeyPressed(KEY_TWO))   currentTab = TAB_DOC_GIA;
             if (ctrl && IsKeyPressed(KEY_THREE)) currentTab = TAB_DAU_SACH;
@@ -260,10 +250,9 @@ void chayChuongTrinh(TreeDocGia& rootDocGia, DanhSachDauSach& dsDauSach) {
         }
 
         // ====================================================================
-        // 4. RENDER DATE PICKER OVERLAY & MODAL POPUP DIALOG & HOTKEY HELP
+        // 4. RENDER DATE PICKER OVERLAY & HOTKEY HELP
         // ====================================================================
         GuiDatePickerOverlay();
-        RenderModalPopup();
         RenderHotkeyHelpModal(showHotkeyHelp, screenW, screenH);
 
         EndDrawing();
