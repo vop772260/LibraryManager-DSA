@@ -42,9 +42,7 @@ int main() {
 }
 
 #ifdef _WIN32
-#include <windows.h>
-
-int WINAPI WinMain(HINSTANCE, HINSTANCE, LPSTR, int) {
+extern "C" int __stdcall WinMain(void*, void*, char*, int) {
     return main();
 }
 #endif
