@@ -10,8 +10,6 @@ bool docFileDauSach(DanhSachDauSach& ds, const char* fileName) {
     std::ifstream file(fileName);
     if (!file.is_open()) return false;
 
-    DauSach* dauSachHienTai = nullptr;
-    NodeDanhMucSach** cuonSachTiepTheo = nullptr;
     std::unordered_set<std::string> isbnDaDoc;
     for (int i = 0; i < ds.n; ++i) {
         std::string isbn = ds.nodes[i]->ISBN;
@@ -19,43 +17,58 @@ bool docFileDauSach(DanhSachDauSach& ds, const char* fileName) {
         isbnDaDoc.insert(isbn);
     }
     std::string line;
-    while (std::getline(file, line)) {
+    if (!std::getline(file, line)) return file.eof();
+    int soDauSach = std::atoi(line.c_str());
+    if (soDauSach < 0) return false;
+
+    for (int i = 0; i < soDauSach; ++i) {
+        if (!std::getline(file, line)) return false;
         if (!line.empty() && line.back() == '\r') line.pop_back();
-        if (line.empty()) continue;
 
         std::stringstream ss(line);
-        std::string loai, fields[7], token;
-        std::getline(ss, loai, '|');
+        std::string fields[8], token;
         int idx = 0;
-        while (std::getline(ss, token, '|') && idx < 7) fields[idx++] = token;
+        while (std::getline(ss, token, '|') && idx < 8) fields[idx++] = token;
+        if (idx != 8) return false;
 
-        if (loai == "D") {
-            dauSachHienTai = nullptr;
-            cuonSachTiepTheo = nullptr;
-        }
-        if (loai == "D" && idx == 7 && ds.n < MAX_DAUSACH) {
-            DauSach* p = taoDauSach(fields[0].c_str(), fields[1].c_str(),
+        int soCuon = std::atoi(fields[7].c_str());
+        if (soCuon < 0) return false;
+        DauSach* pDS = nullptr;
+        if (ds.n < MAX_DAUSACH) {
+            pDS = taoDauSach(fields[0].c_str(), fields[1].c_str(),
                 std::atoi(fields[2].c_str()), fields[3].c_str(),
                 std::atoi(fields[4].c_str()), fields[5].c_str());
-            if (p) {
-                std::string isbn = p->ISBN;
+            if (pDS) {
+                std::string isbn = pDS->ISBN;
                 std::transform(isbn.begin(), isbn.end(), isbn.begin(), [](unsigned char c) { return (char)std::tolower(c); });
                 if (isbnDaDoc.insert(isbn).second) {
-                    p->soLuotMuon = std::atoi(fields[6].c_str());
-                    ds.nodes[ds.n++] = p;
-                    dauSachHienTai = p;
-                    cuonSachTiepTheo = &p->dms;
-                } else delete p;
+                    pDS->soLuotMuon = std::atoi(fields[6].c_str());
+                    ds.nodes[ds.n++] = pDS;
+                } else {
+                    delete pDS;
+                    pDS = nullptr;
+                }
             }
-        } else if (loai == "C" && idx == 3 && dauSachHienTai) {
-            NodeDanhMucSach* p = taoNodeDanhMucSach(fields[0].c_str(),
-                std::atoi(fields[1].c_str()), fields[2].c_str());
-            if (p) {
-                *cuonSachTiepTheo = p;
-                cuonSachTiepTheo = &p->pNext;
+        }
+
+        NodeDanhMucSach** cuonTiepTheo = pDS ? &pDS->dms : nullptr;
+        for (int j = 0; j < soCuon; ++j) {
+            if (!std::getline(file, line)) return false;
+            if (!line.empty() && line.back() == '\r') line.pop_back();
+            if (!cuonTiepTheo) continue;
+
+            std::stringstream cuonStream(line);
+            std::string cuonFields[3];
+            idx = 0;
+            while (std::getline(cuonStream, token, '|') && idx < 3) cuonFields[idx++] = token;
+            if (idx == 3) {
+                NodeDanhMucSach* p = taoNodeDanhMucSach(cuonFields[0].c_str(),
+                    std::atoi(cuonFields[1].c_str()), cuonFields[2].c_str());
+                if (p) {
+                    *cuonTiepTheo = p;
+                    cuonTiepTheo = &p->pNext;
+                }
             }
-        } else {
-            dauSachHienTai = nullptr;
         }
     }
     std::stable_sort(ds.nodes, ds.nodes + ds.n, [](const DauSach* a, const DauSach* b) {
@@ -68,14 +81,15 @@ bool ghiFileDauSach(const DanhSachDauSach& ds, const char* fileName) {
     std::ofstream file(fileName);
     if (!file.is_open()) return false;
 
+    file << ds.n << '\n';
     for (int i = 0; i < ds.n; ++i) {
         const DauSach* p = ds.nodes[i];
         if (!p) continue;
-        file << "D|" << p->ISBN << "|" << p->tenSach << "|" << p->soTrang << "|"
+        file << p->ISBN << "|" << p->tenSach << "|" << p->soTrang << "|"
              << p->tacGia << "|" << p->namXuatBan << "|" << p->theLoai << "|"
-             << p->soLuotMuon << '\n';
+             << p->soLuotMuon << "|" << demSoLuongDMS(p->dms) << '\n';
         for (NodeDanhMucSach* q = p->dms; q; q = q->pNext)
-            file << "C|" << q->data.maSach << "|" << q->data.trangThai << "|"
+            file << q->data.maSach << "|" << q->data.trangThai << "|"
                  << q->data.viTri << '\n';
     }
     file.close();
