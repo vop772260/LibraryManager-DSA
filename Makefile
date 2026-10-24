@@ -23,6 +23,12 @@ ifeq ($(origin AR),default)
     endif
 endif
 
+ifeq ($(findstring g++,$(CXX)),g++)
+    LD = $(subst g++,ld,$(CXX))
+else
+    LD = ld
+endif
+
 TARGET_MACHINE := $(shell $(CXX) -dumpmachine 2>/dev/null)
 
 ifndef TARGET_OS
@@ -61,13 +67,27 @@ OBJS = $(SRCS:.cpp=.o)
 TARGET_NAME = QuanLyThuVien
 TARGET = $(TARGET_NAME)$(EXT)
 
+# Embedded fonts (ld -r -b binary)
+# Symbols: _binary_Roboto_{Regular,Bold}_ttf_{start,end,size}
+FONT_REG  = assets/fonts/Roboto-Regular.ttf
+FONT_BOLD = assets/fonts/Roboto-Bold.ttf
+FONT_OBJS = src/font_regular.o src/font_bold.o
+
+src/font_regular.o: $(FONT_REG)
+	cd assets/fonts && $(LD) -r -b binary -o ../../$@ Roboto-Regular.ttf
+
+src/font_bold.o: $(FONT_BOLD)
+	cd assets/fonts && $(LD) -r -b binary -o ../../$@ Roboto-Bold.ttf
+
+ALL_OBJS = $(OBJS) $(FONT_OBJS)
+
 all: $(RAYLIB_LIB) $(TARGET)
 
 $(RAYLIB_LIB):
 	$(MAKE) -C $(RAYLIB_SRC) PLATFORM=PLATFORM_DESKTOP PLATFORM_OS=$(TARGET_OS) CC="$(CC)" AR="$(AR)"
 
-$(TARGET): $(OBJS) $(RAYLIB_LIB)
-	$(CXX) $(CXXFLAGS) -o $@ $(OBJS) $(LDLIBS)
+$(TARGET): $(ALL_OBJS) $(RAYLIB_LIB)
+	$(CXX) $(CXXFLAGS) -o $@ $(ALL_OBJS) $(LDLIBS)
 
 %.o: %.cpp
 	$(CXX) $(CXXFLAGS) -c $< -o $@
@@ -78,14 +98,14 @@ linux:
 
 windows:
 	$(MAKE) clean-all
-	$(MAKE) CXX=x86_64-w64-mingw32-g++
+	$(MAKE) all CXX=x86_64-w64-mingw32-g++
 
 clean:
-	rm -f $(OBJS) QuanLyThuVien QuanLyThuVien.exe QuanLyThuVien-linux
+	rm -f $(ALL_OBJS) QuanLyThuVien QuanLyThuVien.exe QuanLyThuVien-linux
 	$(MAKE) clean-objects
 
 clean-objects:
-	rm -f $(OBJS)
+	rm -f $(ALL_OBJS)
 	$(MAKE) -C $(RAYLIB_SRC) clean
 
 clean-raylib:
@@ -97,4 +117,3 @@ run: all
 	./$(TARGET)
 
 .PHONY: all windows both clean clean-objects clean-raylib clean-all run
-

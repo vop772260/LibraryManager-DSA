@@ -9,6 +9,13 @@
 #include <csignal>
 #endif
 
+extern "C" {
+    extern const unsigned char _binary_Roboto_Regular_ttf_start[];
+    extern const unsigned char _binary_Roboto_Regular_ttf_end[];
+    extern const unsigned char _binary_Roboto_Bold_ttf_start[];
+    extern const unsigned char _binary_Roboto_Bold_ttf_end[];
+}
+
 // Dinh nghia cac bien toan cuc phong chu va hop thoai
 Font g_fontReg = {};
 Font g_fontBold = {};
@@ -49,8 +56,10 @@ void chayChuongTrinh(TreeDocGia& rootDocGia, DanhSachDauSach& dsDauSach) {
     for (int i = 0x1EA0; i <= 0x1EF9; ++i) codepoints[numCodepoints++] = i;
     for (int i = 0x2000; i <= 0x206F; ++i) codepoints[numCodepoints++] = i; // General Punctuation (Bullet •, dashes)
 
-    g_fontReg  = LoadFontEx("assets/fonts/Roboto-Regular.ttf", 28, codepoints, numCodepoints);
-    g_fontBold = LoadFontEx("assets/fonts/Roboto-Bold.ttf", 32, codepoints, numCodepoints);
+    int regSize  = (int)(_binary_Roboto_Regular_ttf_end - _binary_Roboto_Regular_ttf_start);
+    int boldSize = (int)(_binary_Roboto_Bold_ttf_end   - _binary_Roboto_Bold_ttf_start);
+    g_fontReg  = LoadFontFromMemory(".ttf", _binary_Roboto_Regular_ttf_start, regSize,  28, codepoints, numCodepoints);
+    g_fontBold = LoadFontFromMemory(".ttf", _binary_Roboto_Bold_ttf_start,    boldSize, 32, codepoints, numCodepoints);
 
     if (g_fontReg.texture.id > 0) SetTextureFilter(g_fontReg.texture, TEXTURE_FILTER_BILINEAR);
     if (g_fontBold.texture.id > 0) SetTextureFilter(g_fontBold.texture, TEXTURE_FILTER_BILINEAR);
