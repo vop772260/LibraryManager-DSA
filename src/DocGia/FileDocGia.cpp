@@ -6,16 +6,65 @@
 
 bool docFileDocGia(TreeDocGia& root, DanhSachDauSach& dsDauSach, const char* fileName) {
     std::ifstream file(fileName);
-    if (!file.is_open()) return false;
+    if (!file.is_open()) {
+        khoiTaoDanhSachMaThe();
+        return false;
+    }
 
     std::string line;
-    if (!std::getline(file, line)) return file.eof();
+    if (!std::getline(file, line)) {
+        khoiTaoDanhSachMaThe();
+        return file.eof();
+    }
     int soDocGia = std::atoi(line.c_str());
-    if (soDocGia < 0) return false;
+    if (soDocGia < 0) {
+        khoiTaoDanhSachMaThe();
+        return false;
+    }
+
+    // Đọc hàng thứ 2: số đầu tiên là con trỏ, sau đó là toàn bộ mảng mã thẻ
+    bool daDocHang2 = false;
+    std::string lineDauTienDocGia = "";
+    bool coLineDauTienDocGia = false;
+
+    std::string line2;
+    if (std::getline(file, line2)) {
+        if (!line2.empty() && line2.back() == '\r') line2.pop_back();
+
+        // Kiểm tra nếu file kiểu cũ không có hàng 2 mà là dòng thông tin độc giả (chứa '|')
+        if (line2.find('|') != std::string::npos) {
+            lineDauTienDocGia = line2;
+            coLineDauTienDocGia = true;
+        } else {
+            std::stringstream ss(line2);
+            int conTro = 0;
+            if (ss >> conTro) {
+                int count = 0;
+                int val;
+                while (count < MAX_DOCGIA && (ss >> val)) {
+                    dsMaTheTrungVi[count++] = val;
+                }
+                if (count == MAX_DOCGIA) {
+                    conTroMaThe = (conTro >= 0 && conTro <= MAX_DOCGIA) ? conTro : 0;
+                    daKhoiTaoDsMaThe = true;
+                    daDocHang2 = true;
+                }
+            }
+        }
+    }
+
+    if (!daDocHang2) {
+        khoiTaoDanhSachMaThe();
+    }
 
     for (int i = 0; i < soDocGia; ++i) {
-        if (!std::getline(file, line)) return false;
-        if (!line.empty() && line.back() == '\r') line.pop_back();
+        if (coLineDauTienDocGia) {
+            line = lineDauTienDocGia;
+            coLineDauTienDocGia = false;
+        } else {
+            if (!std::getline(file, line)) return false;
+            if (!line.empty() && line.back() == '\r') line.pop_back();
+        }
 
         std::stringstream ss(line);
         std::string fields[6], token;
@@ -68,6 +117,7 @@ bool docFileDocGia(TreeDocGia& root, DanhSachDauSach& dsDauSach, const char* fil
             }
         }
     }
+    khoiTaoScapegoat(root);
     return !file.bad();
 }
 
@@ -92,7 +142,19 @@ static void ghiCayDocGiaNLR(TreeDocGia root, std::ofstream& file) {
 bool ghiFileDocGia(TreeDocGia root, const char* fileName) {
     std::ofstream file(fileName);
     if (!file.is_open()) return false;
+
+    khoiTaoDanhSachMaThe();
+
+    // Hàng 1: Số lượng độc giả
     file << demSoDocGia(root) << '\n';
+
+    // Hàng 2: Số đầu tiên là con trỏ, sau đó là toàn bộ mảng mã thẻ trung vị
+    file << conTroMaThe;
+    for (int i = 0; i < MAX_DOCGIA; ++i) {
+        file << ' ' << dsMaTheTrungVi[i];
+    }
+    file << '\n';
+
     ghiCayDocGiaNLR(root, file);
     file.close();
     return file.good();

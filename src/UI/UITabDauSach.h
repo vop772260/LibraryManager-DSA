@@ -248,17 +248,21 @@ inline void renderTabDauSach(DanhSachDauSach& dsDauSach, StateDauSach& stDS, Rec
     float rightX_DS = panelRect.x + panelRect.width - 20.0f - totalRightW_DS;
 
     if (GuiButton({ rightX_DS, barY, rW_AddDS, 32.0f }, "+ Thêm Sách", C_PRIMARY, C_TEXT, 13.5f, true, 0.35f)) {
-        stDS.isAdding = true;
-        stDS.editingISBN[0] = '\0';
-        stDS.addISBN[0] = '\0';
-        stDS.addTenSach[0] = '\0';
-        stDS.addTacGia[0] = '\0';
-        stDS.addTheLoai[0] = '\0';
-        stDS.addSoTrang[0] = '\0';
-        stDS.addNamXB[0] = '\0';
-        saoChepChuoi(stDS.addSoLuong, "0", sizeof(stDS.addSoLuong));
-        saoChepChuoi(stDS.addViTri, "A-01", sizeof(stDS.addViTri));
-        stDS.activeInputId = 301;
+        if (dsDauSach.n >= MAX_DAUSACH) {
+            showPopup(POPUP_ERROR, "Lỗi", "Hệ thống đã đạt giới hạn tối đa đầu sách (10.000 đầu sách)!\nKhông thể thêm mới sách.");
+        } else {
+            stDS.isAdding = true;
+            stDS.editingISBN[0] = '\0';
+            stDS.addISBN[0] = '\0';
+            stDS.addTenSach[0] = '\0';
+            stDS.addTacGia[0] = '\0';
+            stDS.addTheLoai[0] = '\0';
+            stDS.addSoTrang[0] = '\0';
+            stDS.addNamXB[0] = '\0';
+            saoChepChuoi(stDS.addSoLuong, "0", sizeof(stDS.addSoLuong));
+            saoChepChuoi(stDS.addViTri, "A-01", sizeof(stDS.addViTri));
+            stDS.activeInputId = 301;
+        }
     }
 
     if (GuiButton({ rightX_DS + rW_AddDS + rGapDS, barY, rW_EditDS, 32.0f }, "Sửa (F2)", C_WARNING, C_TEXT, 13.5f, true, 0.35f)) {
@@ -549,15 +553,19 @@ inline void renderTabDauSach(DanhSachDauSach& dsDauSach, StateDauSach& stDS, Rec
 
             // 5. Ctrl + N hoac Insert: Them moi dau sach
             if ((ctrl && IsKeyPressed(KEY_N)) || IsKeyPressed(KEY_INSERT)) {
-                stDS.isAdding = true;
-                stDS.editingISBN[0] = '\0';
-                stDS.addISBN[0] = '\0';
-                stDS.addTenSach[0] = '\0';
-                stDS.addSoTrang[0] = '\0';
-                stDS.addTacGia[0] = '\0';
-                stDS.addNamXB[0] = '\0';
-                stDS.addTheLoai[0] = '\0';
-                stDS.activeInputId = 301;
+                if (dsDauSach.n >= MAX_DAUSACH) {
+                    showPopup(POPUP_ERROR, "Lỗi", "Hệ thống đã đạt giới hạn tối đa đầu sách (10.000 đầu sách)!\nKhông thể thêm mới sách.");
+                } else {
+                    stDS.isAdding = true;
+                    stDS.editingISBN[0] = '\0';
+                    stDS.addISBN[0] = '\0';
+                    stDS.addTenSach[0] = '\0';
+                    stDS.addSoTrang[0] = '\0';
+                    stDS.addTacGia[0] = '\0';
+                    stDS.addNamXB[0] = '\0';
+                    stDS.addTheLoai[0] = '\0';
+                    stDS.activeInputId = 301;
+                }
             }
 
             // 6. Ctrl + F: Focus nhanh vao bo loc

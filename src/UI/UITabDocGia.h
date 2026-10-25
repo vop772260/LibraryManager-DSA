@@ -166,15 +166,19 @@ inline void renderTabDocGia(TreeDocGia& rootDocGia, StateDocGia& stDG, Rectangle
     float rightX = panelRect.x + panelRect.width - 20.0f - totalRightW;
 
     if (GuiButton({ rightX, barY, rW_Add, 32.0f }, "+ Thêm Độc Giả", C_PRIMARY, C_TEXT, 13.5f, true, 0.35f)) {
-        stDG.isAdding = true;
-        stDG.editingMaThe = -1;
-        stDG.editHo[0] = '\0';
-        stDG.editTen[0] = '\0';
-        stDG.editPhai = 0;
-        stDG.editTrangThai = 1;
-        stDG.phaiDropdownOpen = false;
-        stDG.trangThaiDropdownOpen = false;
-        stDG.activeInputId = 101;
+        if (conTroMaThe >= MAX_DOCGIA) {
+            showPopup(POPUP_ERROR, "Lỗi", "Hệ thống đã hết mã thẻ khả dụng (con trỏ cấp mã thẻ đã đạt giới hạn tối đa 10.000)!\nKhông thể thêm mới độc giả.");
+        } else {
+            stDG.isAdding = true;
+            stDG.editingMaThe = -1;
+            stDG.editHo[0] = '\0';
+            stDG.editTen[0] = '\0';
+            stDG.editPhai = 0;
+            stDG.editTrangThai = 1;
+            stDG.phaiDropdownOpen = false;
+            stDG.trangThaiDropdownOpen = false;
+            stDG.activeInputId = 101;
+        }
     }
 
     if (GuiButton({ rightX + rW_Add + rGap, barY, rW_Edit, 32.0f }, "Sửa (F2)", C_WARNING, C_TEXT, 13.5f, true, 0.35f)) {
@@ -345,9 +349,10 @@ inline void renderTabDocGia(TreeDocGia& rootDocGia, StateDocGia& stDG, Rectangle
                 return;
             }
 
+            char thongBaoLoi[256] = "";
             int maTheMoi = -1;
             const char* phaiStr = (stDG.editPhai == 0) ? "Nam" : "Nu";
-            if (nhapVaoDocGia(&rootDocGia, hoChuan, tenChuan, phaiStr, &maTheMoi)) {
+            if (nhapVaoDocGia(&rootDocGia, hoChuan, tenChuan, phaiStr, &maTheMoi, thongBaoLoi, sizeof(thongBaoLoi))) {
                 if (stDG.editTrangThai != THE_HOAT_DONG) {
                     hieuChinhDocGia(rootDocGia, maTheMoi, "", "", "", stDG.editTrangThai);
                 }
@@ -360,7 +365,11 @@ inline void renderTabDocGia(TreeDocGia& rootDocGia, StateDocGia& stDG, Rectangle
                 stDG.phaiDropdownOpen = false;
                 stDG.trangThaiDropdownOpen = false;
             } else {
-                showPopup(POPUP_ERROR, "Lỗi", "Không thể thêm độc giả! Vui lòng kiểm tra lại dữ liệu.");
+                if (thongBaoLoi[0] != '\0') {
+                    showPopup(POPUP_ERROR, "Lỗi", thongBaoLoi);
+                } else {
+                    showPopup(POPUP_ERROR, "Lỗi", "Không thể thêm độc giả! Vui lòng kiểm tra lại dữ liệu.");
+                }
             }
         };
 
@@ -466,13 +475,17 @@ inline void renderTabDocGia(TreeDocGia& rootDocGia, StateDocGia& stDG, Rectangle
 
             // 4. Ctrl + N hoac Insert: Mo form them moi doc gia
             if ((ctrl && IsKeyPressed(KEY_N)) || IsKeyPressed(KEY_INSERT)) {
-                stDG.isAdding = true;
-                stDG.editingMaThe = -1;
-                stDG.editHo[0] = '\0';
-                stDG.editTen[0] = '\0';
-                stDG.editPhai = 0;
-                stDG.editTrangThai = 1;
-                stDG.activeInputId = 101;
+                if (conTroMaThe >= MAX_DOCGIA) {
+                    showPopup(POPUP_ERROR, "Lỗi", "Hệ thống đã hết mã thẻ khả dụng (con trỏ cấp mã thẻ đã đạt giới hạn tối đa 10.000)!\nKhông thể thêm mới độc giả.");
+                } else {
+                    stDG.isAdding = true;
+                    stDG.editingMaThe = -1;
+                    stDG.editHo[0] = '\0';
+                    stDG.editTen[0] = '\0';
+                    stDG.editPhai = 0;
+                    stDG.editTrangThai = 1;
+                    stDG.activeInputId = 101;
+                }
             }
 
             // 5. Ctrl + F: Focus nhanh vao bo loc

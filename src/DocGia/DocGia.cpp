@@ -1,5 +1,6 @@
 #include "DocGia.h"
 #include "../Library/Config.h"
+#include <cmath>
 #include "../Library/StringUtil.h"
 #include <cstring>
 
@@ -17,119 +18,210 @@ NodeDocGia* timKiemDocGia(TreeDocGia root, int maThe) {
 }
 
 
-// 2. PHÁT SINH SỐ NGUYÊN THEO THỨ TỰ TẦNG (LEVEL-ORDER)
+// 2. PHÁT SINH SỐ NGUYÊN THEO TRUNG VỊ TỪNG TẦNG TỪ TRÁI SANG PHẢI (LEVEL-ORDER)
 
-// Duyệt cây theo tầng và ghi nhận giá trị tại targetLevel
-void sinhSoNguyenTuDongDeQuy(int low, int high, int curLevel, int targetLevel, int* danhSachSo, int& index) {
-    if (low > high) {
-        return;
-    }
-
-    int mid = low + (high - low) / 2;
-    if (curLevel == targetLevel) {
-        danhSachSo[index++] = mid;
-        return;
-    }
-
-    sinhSoNguyenTuDongDeQuy(low, mid - 1, curLevel + 1, targetLevel, danhSachSo, index);
-    sinhSoNguyenTuDongDeQuy(mid + 1, high, curLevel + 1, targetLevel, danhSachSo, index);
-}
-
-// Duyệt tiền thứ tự (Pre-order DFS)
-void sinhSoNguyenTuDongDeQuy(int low, int high, int* danhSachSo, int& index) {
-    if (low > high) {
-        return;
-    }
-
-    int mid = low + (high - low) / 2;
-    danhSachSo[index++] = mid;
-
-    sinhSoNguyenTuDongDeQuy(low, mid - 1, danhSachSo, index);
-    sinhSoNguyenTuDongDeQuy(mid + 1, high, danhSachSo, index);
-}
+// Cấu trúc lưu khoảng giá trị phục vụ sinh số theo trung vị từng tầng (BFS dùng Queue)
+struct KhoangGiaTri {
+    int low;
+    int high;
+};
 
 int* sinhSoNguyenTuDong(int low, int high) {
     int tongSo = high - low + 1;
     if (tongSo <= 0) return nullptr;
 
     int* danhSachSo = new int[tongSo];
+    KhoangGiaTri* queue = new KhoangGiaTri[tongSo];
+    int front = 0;
+    int rear = 0;
     int index = 0;
 
-    int targetLevel = 0;
-    while (index < tongSo) {
-        int prevIndex = index;
-        sinhSoNguyenTuDongDeQuy(low, high, 0, targetLevel, danhSachSo, index);
-        if (index == prevIndex) break;
-        targetLevel++;
-    }
+    // Đưa khoảng ban đầu vào hàng đợi
+    queue[rear++] = {low, high};
 
-    return danhSachSo;
-}
+    // Duyệt theo thứ tự tầng (Level-order / BFS) từ trái sang phải
+    while (front < rear) {
+        KhoangGiaTri curr = queue[front++];
+        int mid = curr.low + (curr.high - curr.low) / 2;
+        danhSachSo[index++] = mid;
 
-// 3. PHÁT SINH MÃ THẺ TỰ ĐỘNG CHƯA TỒN TẠI
-
-int taoMaTheTuDong(TreeDocGia root) {
-    int minID = 1;
-    int maxID = MAX_DOCGIA;
-    int tongSo = maxID - minID + 1;
-
-    int* dsSo = sinhSoNguyenTuDong(minID, maxID);
-    if (dsSo == nullptr) return -1;
-
-    int maTheMoi = -1;
-
-    for (int i = 0; i < tongSo; ++i) {
-        int candidate = dsSo[i];
-        if (timKiemDocGia(root, candidate) == nullptr) {
-            maTheMoi = candidate;
-            break;
+        // Nhánh con bên trái (thêm vào trước để duyệt từ trái sang phải)
+        if (curr.low <= mid - 1) {
+            queue[rear++] = {curr.low, mid - 1};
+        }
+        // Nhánh con bên phải
+        if (mid + 1 <= curr.high) {
+            queue[rear++] = {mid + 1, curr.high};
         }
     }
 
-    delete[] dsSo;
-    return maTheMoi;
+    delete[] queue;
+    return danhSachSo;
 }
 
-// 4. THÊM NODE ĐỘC GIẢ VÀO CÂY BST
+// 3. QUẢN LÝ MẢNG MÃ THẺ VÀ PHÁT SINH MÃ THẺ TỰ ĐỘNG THEO TRUNG VỊ
+
+int dsMaTheTrungVi[MAX_DOCGIA] = {0};
+int conTroMaThe = 0;
+bool daKhoiTaoDsMaThe = false;
+
+void khoiTaoDanhSachMaThe() {
+    if (daKhoiTaoDsMaThe) return;
+    int* ds = sinhSoNguyenTuDong(1, MAX_DOCGIA);
+    if (ds != nullptr) {
+        for (int i = 0; i < MAX_DOCGIA; ++i) {
+            dsMaTheTrungVi[i] = ds[i];
+        }
+        delete[] ds;
+    }
+    conTroMaThe = 0;
+    daKhoiTaoDsMaThe = true;
+}
+
+int taoMaTheTuDong(TreeDocGia root) {
+    khoiTaoDanhSachMaThe();
+    if (conTroMaThe >= MAX_DOCGIA) {
+        return -1;
+    }
+
+    while (conTroMaThe < MAX_DOCGIA) {
+        int candidate = dsMaTheTrungVi[conTroMaThe++];
+        if (timKiemDocGia(root, candidate) == nullptr) {
+            return candidate;
+        }
+    }
+
+    return -1;
+}
+
+// -----------------------------------------------------------------------------
+// THUẬT TOÁN SCAPEGOAT TREE (CÂN BẰNG TỰ ĐỘNG)
+// -----------------------------------------------------------------------------
+
+const float SCAPEGOAT_ALPHA = 0.70f;
+static int g_scapegoatN = -1;
+static int g_scapegoatQ = -1;
+
+void khoiTaoScapegoat(TreeDocGia root) {
+    g_scapegoatN = demSoDocGia(root);
+    g_scapegoatQ = g_scapegoatN;
+}
+
+static void trichNodeDocGiaLNR(NodeDocGia* root, NodeDocGia** list, int& count) {
+    if (root == nullptr) return;
+    trichNodeDocGiaLNR(root->pLeft, list, count);
+    list[count++] = root;
+    trichNodeDocGiaLNR(root->pRight, list, count);
+}
+
+static NodeDocGia* dungLaiCayCanBang(NodeDocGia** list, int low, int high) {
+    if (low > high) return nullptr;
+    int mid = low + (high - low) / 2;
+    NodeDocGia* root = list[mid];
+    root->pLeft = dungLaiCayCanBang(list, low, mid - 1);
+    root->pRight = dungLaiCayCanBang(list, mid + 1, high);
+    return root;
+}
+
+static void canBangCayCon(TreeDocGia* pRoot) {
+    if (pRoot == nullptr || *pRoot == nullptr) return;
+    int k = demSoDocGia(*pRoot);
+    if (k <= 2) return;
+
+    NodeDocGia** list = new (std::nothrow) NodeDocGia*[k];
+    if (list == nullptr) return;
+
+    int count = 0;
+    trichNodeDocGiaLNR(*pRoot, list, count);
+    *pRoot = dungLaiCayCanBang(list, 0, count - 1);
+    delete[] list;
+}
+
+void canBangLaiCayDocGia(TreeDocGia& root) {
+    canBangCayCon(&root);
+    g_scapegoatN = demSoDocGia(root);
+    g_scapegoatQ = g_scapegoatN;
+}
+
+static int tinhChieuSauToiDaChoPhep(int n) {
+    if (n <= 1) return 1;
+    return static_cast<int>(std::floor(std::log(n) / std::log(1.0f / SCAPEGOAT_ALPHA)));
+}
+
+// 4. THÊM NODE ĐỘC GIẢ VÀO CÂY BST (SCAPEGOAT TREE INSERT)
 
 bool themDocGiaVaoCay(TreeDocGia* pRoot, NodeDocGia* p) {
-    if (p == nullptr) return false;
+    if (p == nullptr || pRoot == nullptr) return false;
 
-    // Nếu cây rỗng, gán node mới làm gốc
-    if (*pRoot == nullptr) {
-        *pRoot = p;
-        return true;
+    if (g_scapegoatN < 0) {
+        khoiTaoScapegoat(*pRoot);
     }
 
-    // So sánh mã thẻ để chèn vào cây con trái hoặc phải
-    if (p->data.maThe < (*pRoot)->data.maThe) {
-        return themDocGiaVaoCay(&((*pRoot)->pLeft), p);
-    } else if (p->data.maThe > (*pRoot)->data.maThe) {
-        return themDocGiaVaoCay(&((*pRoot)->pRight), p);
+    TreeDocGia* path[64];
+    int depth = 0;
+
+    TreeDocGia* curr = pRoot;
+    while (*curr != nullptr) {
+        if (depth < 64) {
+            path[depth++] = curr;
+        }
+        if (p->data.maThe < (*curr)->data.maThe) {
+            curr = &((*curr)->pLeft);
+        } else if (p->data.maThe > (*curr)->data.maThe) {
+            curr = &((*curr)->pRight);
+        } else {
+            return false;
+        }
     }
 
-    return false; // Trùng mã thẻ (không cho chèn)
+    *curr = p;
+    g_scapegoatN++;
+    if (g_scapegoatN > g_scapegoatQ) {
+        g_scapegoatQ = g_scapegoatN;
+    }
+
+    int hMax = tinhChieuSauToiDaChoPhep(g_scapegoatN);
+    if (depth > hMax) {
+        int sChild = 1;
+        for (int i = depth - 1; i >= 0; --i) {
+            TreeDocGia* pAncestor = path[i];
+            int sParent = demSoDocGia(*pAncestor);
+            if (static_cast<float>(sChild) > SCAPEGOAT_ALPHA * static_cast<float>(sParent)) {
+                canBangCayCon(pAncestor);
+                break;
+            }
+            sChild = sParent;
+        }
+    }
+
+    return true;
 }
 
 // CHỨC NĂNG A: THÊM / XÓA / HIỆU CHỈNH ĐỘC GIẢ
 
 // 1. Hàm thêm mới độc giả (dữ liệu được truyền vào qua tham số)
 
-bool nhapVaoDocGia(TreeDocGia* pRoot, const char* ho, const char* ten, const char* phai, int* maTheOut) {
-    if (ho == nullptr || ten == nullptr || phai == nullptr) return false;
+bool nhapVaoDocGia(TreeDocGia* pRoot, const char* ho, const char* ten, const char* phai, int* maTheOut, char* thongBaoLoi, int maxLen) {
+    auto setErr = [&](const char* msg) {
+        if (thongBaoLoi && maxLen > 0) saoChepChuoi(thongBaoLoi, msg, maxLen);
+    };
 
-  
-    int maThe = taoMaTheTuDong(*pRoot);
-    if (maThe == -1) {
-        return false; // Hết mã thẻ khả dụng
+    if (pRoot == nullptr) {
+        setErr("Cây độc giả không hợp lệ!");
+        return false;
+    }
+
+    if (ho == nullptr || ten == nullptr || phai == nullptr) {
+        setErr("Dữ liệu độc giả không được để trống!");
+        return false;
     }
 
     TheDocGia dg;
-    dg.maThe = maThe;
     dg.dsMuonTra = nullptr;
 
     // Tách họ và tên
     if (tachHoVaTen(ho, ten, dg.ho, MAX_HO, dg.ten, MAX_TEN) != TACH_TEN_OK) {
+        setErr("Họ và tên độc giả không hợp lệ!");
         return false;
     }
 
@@ -139,8 +231,16 @@ bool nhapVaoDocGia(TreeDocGia* pRoot, const char* ho, const char* ten, const cha
     chuanHoaHoTen(dg.phai);
 
     if (strcmp(dg.phai, "Nam") != 0 && strcmp(dg.phai, "Nu") != 0) {
+        setErr("Phái phải là 'Nam' hoặc 'Nu'!");
         return false;
     }
+
+    int maThe = taoMaTheTuDong(*pRoot);
+    if (maThe == -1) {
+        setErr("Hệ thống đã hết mã thẻ khả dụng (con trỏ cấp mã thẻ đã đạt giới hạn tối đa 10.000)!");
+        return false;
+    }
+    dg.maThe = maThe;
 
     // Trạng thái thẻ mặc định
     dg.trangThai = THE_HOAT_DONG;
@@ -150,6 +250,8 @@ bool nhapVaoDocGia(TreeDocGia* pRoot, const char* ho, const char* ten, const cha
         if (maTheOut != nullptr) *maTheOut = maThe;
         return true;
     }
+    if (pNew != nullptr) delete pNew;
+    setErr("Không thể thêm độc giả vào cây BST!");
     return false;
 }
 
@@ -164,26 +266,23 @@ void timNodeTheMang(NodeDocGia** p, NodeDocGia** q) {
     }
 }
 
-// 3. Xóa độc giả theo Mã thẻ
-bool xoaDocGiaTheoMa(TreeDocGia* pRoot, int maThe) {
+// 3. Xóa độc giả theo Mã thẻ (Scapegoat Tree Delete)
+
+static bool xoaDocGiaDeQuy(TreeDocGia* pRoot, int maThe) {
     if (*pRoot == nullptr) return false;
 
     if (maThe < (*pRoot)->data.maThe) {
-        return xoaDocGiaTheoMa(&((*pRoot)->pLeft), maThe);
+        return xoaDocGiaDeQuy(&((*pRoot)->pLeft), maThe);
     } else if (maThe > (*pRoot)->data.maThe) {
-        return xoaDocGiaTheoMa(&((*pRoot)->pRight), maThe);
+        return xoaDocGiaDeQuy(&((*pRoot)->pRight), maThe);
     } else {
-     
         NodeDocGia* pDel = *pRoot;
-
-       
         for (NodeMuonTra* pMT = pDel->data.dsMuonTra; pMT != nullptr; pMT = pMT->pNext) {
             if (pMT->data.trangThai == MUON_DANG_MUON) {
                 return false;
             }
         }
 
-        
         if ((*pRoot)->pLeft == nullptr) {
             *pRoot = (*pRoot)->pRight;
         } else if ((*pRoot)->pRight == nullptr) {
@@ -197,6 +296,24 @@ bool xoaDocGiaTheoMa(TreeDocGia* pRoot, int maThe) {
         delete pDel;
         return true;
     }
+}
+
+bool xoaDocGiaTheoMa(TreeDocGia* pRoot, int maThe) {
+    if (pRoot == nullptr || *pRoot == nullptr) return false;
+
+    if (g_scapegoatN < 0) {
+        khoiTaoScapegoat(*pRoot);
+    }
+
+    bool thanhCong = xoaDocGiaDeQuy(pRoot, maThe);
+    if (thanhCong) {
+        g_scapegoatN--;
+        // Điều kiện tái cân bằng Scapegoat sau khi xóa: n < alpha * q
+        if (g_scapegoatN < static_cast<int>(SCAPEGOAT_ALPHA * static_cast<float>(g_scapegoatQ))) {
+            canBangLaiCayDocGia(*pRoot);
+        }
+    }
+    return thanhCong;
 }
 
 // 4. Hiệu chỉnh thông tin độc giả (Không cho sửa Mã thẻ)
