@@ -117,7 +117,6 @@ bool docFileDocGia(TreeDocGia& root, DanhSachDauSach& dsDauSach, const char* fil
             }
         }
     }
-    khoiTaoScapegoat(root);
     return !file.bad();
 }
 

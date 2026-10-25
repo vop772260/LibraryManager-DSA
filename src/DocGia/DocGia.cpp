@@ -1,6 +1,5 @@
 #include "DocGia.h"
 #include "../Library/Config.h"
-#include <cmath>
 #include "../Library/StringUtil.h"
 #include <cstring>
 
@@ -95,105 +94,106 @@ int taoMaTheTuDong(TreeDocGia root) {
 }
 
 // -----------------------------------------------------------------------------
-// THUẬT TOÁN SCAPEGOAT TREE (CÂN BẰNG TỰ ĐỘNG)
+// THUẬT TOÁN SCAPEGOAT TREE (CÂY DÊ THẾ TỘI)
 // -----------------------------------------------------------------------------
 
-const float SCAPEGOAT_ALPHA = 0.70f;
-static int g_scapegoatN = -1;
-static int g_scapegoatQ = -1;
+// Hai biến quản lý số lượng node theo chuẩn Scapegoat Tree
+int nDocGia = 0; // Số node hiện có
+int qDocGia = 0; // Số node mốc tối đa kể từ lần cân bằng toàn bộ gần nhất
 
-void khoiTaoScapegoat(TreeDocGia root) {
-    g_scapegoatN = demSoDocGia(root);
-    g_scapegoatQ = g_scapegoatN;
-}
-
-static void trichNodeDocGiaLNR(NodeDocGia* root, NodeDocGia** list, int& count) {
+// Duyệt LNR đưa cây sang mảng con trỏ
+void caySangMang(TreeDocGia root, NodeDocGia* arr[], int& n) {
     if (root == nullptr) return;
-    trichNodeDocGiaLNR(root->pLeft, list, count);
-    list[count++] = root;
-    trichNodeDocGiaLNR(root->pRight, list, count);
+    caySangMang(root->pLeft, arr, n);
+    arr[n++] = root;
+    caySangMang(root->pRight, arr, n);
 }
 
-static NodeDocGia* dungLaiCayCanBang(NodeDocGia** list, int low, int high) {
+// Dựng lại cây BST cân bằng từ mảng con trỏ
+NodeDocGia* mangSangCay(NodeDocGia* arr[], int low, int high) {
     if (low > high) return nullptr;
-    int mid = low + (high - low) / 2;
-    NodeDocGia* root = list[mid];
-    root->pLeft = dungLaiCayCanBang(list, low, mid - 1);
-    root->pRight = dungLaiCayCanBang(list, mid + 1, high);
+    int mid = (low + high) / 2;
+    NodeDocGia* root = arr[mid];
+    root->pLeft = mangSangCay(arr, low, mid - 1);
+    root->pRight = mangSangCay(arr, mid + 1, high);
     return root;
 }
 
-static void canBangCayCon(TreeDocGia* pRoot) {
-    if (pRoot == nullptr || *pRoot == nullptr) return;
-    int k = demSoDocGia(*pRoot);
-    if (k <= 2) return;
-
-    NodeDocGia** list = new (std::nothrow) NodeDocGia*[k];
-    if (list == nullptr) return;
-
-    int count = 0;
-    trichNodeDocGiaLNR(*pRoot, list, count);
-    *pRoot = dungLaiCayCanBang(list, 0, count - 1);
-    delete[] list;
+// Cân bằng lại cây (hoặc cây con)
+void canBangCay(TreeDocGia& root) {
+    if (root == nullptr) return;
+    NodeDocGia* arr[MAX_DOCGIA];
+    int n = 0;
+    caySangMang(root, arr, n);
+    root = mangSangCay(arr, 0, n - 1);
 }
 
-void canBangLaiCayDocGia(TreeDocGia& root) {
-    canBangCayCon(&root);
-    g_scapegoatN = demSoDocGia(root);
-    g_scapegoatQ = g_scapegoatN;
+// Chiều cao tối đa cho phép theo số lượng q (với alpha = 2/3: hMax ~ floor(log_{1.5}(q)))
+int tinhChieuCaoToiDa(int q) {
+    if (q <= 1) return 1;
+    int log2q = 0;
+    for (int t = q; t > 1; t >>= 1) log2q++;
+    return (log2q * 17) / 10 + 2;
 }
 
-static int tinhChieuSauToiDaChoPhep(int n) {
-    if (n <= 1) return 1;
-    return static_cast<int>(std::floor(std::log(n) / std::log(1.0f / SCAPEGOAT_ALPHA)));
+// Chèn đệ quy vào BST và tìm nút Dê thế tội khi độ sâu vượt ngưỡng
+// depth: độ sâu tính từ gốc (gốc có depth = 0)
+// insDepth: độ sâu thực tế nơi nút mới được chèn
+// daCanBang: cờ chặn, đảm bảo chỉ cân bằng đúng 1 nút dê thế tội đầu tiên
+static bool chenScapegoatDeQuy(TreeDocGia& root, NodeDocGia* p, int depth, int hMax, int& insDepth, bool& daCanBang) {
+    if (root == nullptr) {
+        root = p;
+        insDepth = depth;
+        return true;
+    }
+
+    bool ok = false;
+    if (p->data.maThe < root->data.maThe) {
+        ok = chenScapegoatDeQuy(root->pLeft, p, depth + 1, hMax, insDepth, daCanBang);
+    } else if (p->data.maThe > root->data.maThe) {
+        ok = chenScapegoatDeQuy(root->pRight, p, depth + 1, hMax, insDepth, daCanBang);
+    } else {
+        return false; // Trùng mã thẻ
+    }
+
+    if (!ok) return false;
+
+    // Khi quay lui: Nếu độ sâu chèn vượt hMax và chưa có tổ tiên nào nhận làm Dê thế tội
+    if (insDepth > hMax && !daCanBang) {
+        int sLeft = demSoDocGia(root->pLeft);
+        int sRight = demSoDocGia(root->pRight);
+        int sTotal = sLeft + sRight + 1;
+        // Tiêu chuẩn mất cân bằng tỉ lệ 2/3: 3 * con > 2 * tổng
+        if (3 * sLeft > 2 * sTotal || 3 * sRight > 2 * sTotal) {
+            canBangCay(root);
+            daCanBang = true; // Đã cân bằng xong cây con tại Dê thế tội
+        }
+    }
+
+    return true;
 }
 
 // 4. THÊM NODE ĐỘC GIẢ VÀO CÂY BST (SCAPEGOAT TREE INSERT)
-
 bool themDocGiaVaoCay(TreeDocGia* pRoot, NodeDocGia* p) {
-    if (p == nullptr || pRoot == nullptr) return false;
+    if (pRoot == nullptr || p == nullptr) return false;
 
-    if (g_scapegoatN < 0) {
-        khoiTaoScapegoat(*pRoot);
+    if (qDocGia <= 0 && *pRoot != nullptr) {
+        nDocGia = demSoDocGia(*pRoot);
+        qDocGia = nDocGia;
     }
 
-    TreeDocGia* path[64];
-    int depth = 0;
+    int hMax = tinhChieuCaoToiDa(qDocGia + 1);
+    int insDepth = 0;
+    bool daCanBang = false;
 
-    TreeDocGia* curr = pRoot;
-    while (*curr != nullptr) {
-        if (depth < 64) {
-            path[depth++] = curr;
-        }
-        if (p->data.maThe < (*curr)->data.maThe) {
-            curr = &((*curr)->pLeft);
-        } else if (p->data.maThe > (*curr)->data.maThe) {
-            curr = &((*curr)->pRight);
-        } else {
-            return false;
-        }
+    if (!chenScapegoatDeQuy(*pRoot, p, 0, hMax, insDepth, daCanBang)) {
+        return false;
     }
 
-    *curr = p;
-    g_scapegoatN++;
-    if (g_scapegoatN > g_scapegoatQ) {
-        g_scapegoatQ = g_scapegoatN;
+    nDocGia++;
+    if (nDocGia > qDocGia) {
+        qDocGia = nDocGia;
     }
-
-    int hMax = tinhChieuSauToiDaChoPhep(g_scapegoatN);
-    if (depth > hMax) {
-        int sChild = 1;
-        for (int i = depth - 1; i >= 0; --i) {
-            TreeDocGia* pAncestor = path[i];
-            int sParent = demSoDocGia(*pAncestor);
-            if (static_cast<float>(sChild) > SCAPEGOAT_ALPHA * static_cast<float>(sParent)) {
-                canBangCayCon(pAncestor);
-                break;
-            }
-            sChild = sParent;
-        }
-    }
-
     return true;
 }
 
@@ -269,7 +269,7 @@ void timNodeTheMang(NodeDocGia** p, NodeDocGia** q) {
 // 3. Xóa độc giả theo Mã thẻ (Scapegoat Tree Delete)
 
 static bool xoaDocGiaDeQuy(TreeDocGia* pRoot, int maThe) {
-    if (*pRoot == nullptr) return false;
+    if (pRoot == nullptr || *pRoot == nullptr) return false;
 
     if (maThe < (*pRoot)->data.maThe) {
         return xoaDocGiaDeQuy(&((*pRoot)->pLeft), maThe);
@@ -279,7 +279,7 @@ static bool xoaDocGiaDeQuy(TreeDocGia* pRoot, int maThe) {
         NodeDocGia* pDel = *pRoot;
         for (NodeMuonTra* pMT = pDel->data.dsMuonTra; pMT != nullptr; pMT = pMT->pNext) {
             if (pMT->data.trangThai == MUON_DANG_MUON) {
-                return false;
+                return false; // Còn sách đang mượn, không cho xóa
             }
         }
 
@@ -301,19 +301,22 @@ static bool xoaDocGiaDeQuy(TreeDocGia* pRoot, int maThe) {
 bool xoaDocGiaTheoMa(TreeDocGia* pRoot, int maThe) {
     if (pRoot == nullptr || *pRoot == nullptr) return false;
 
-    if (g_scapegoatN < 0) {
-        khoiTaoScapegoat(*pRoot);
+    if (qDocGia <= 0) {
+        nDocGia = demSoDocGia(*pRoot);
+        qDocGia = nDocGia;
     }
 
-    bool thanhCong = xoaDocGiaDeQuy(pRoot, maThe);
-    if (thanhCong) {
-        g_scapegoatN--;
-        // Điều kiện tái cân bằng Scapegoat sau khi xóa: n < alpha * q
-        if (g_scapegoatN < static_cast<int>(SCAPEGOAT_ALPHA * static_cast<float>(g_scapegoatQ))) {
-            canBangLaiCayDocGia(*pRoot);
+    bool ok = xoaDocGiaDeQuy(pRoot, maThe);
+    if (ok) {
+        nDocGia--;
+        // Chuẩn Scapegoat Tree: nếu n < 2/3 * q thì cân bằng lại toàn bộ cây
+        if (3 * nDocGia < 2 * qDocGia) {
+            canBangCay(*pRoot);
+            qDocGia = nDocGia;
         }
     }
-    return thanhCong;
+
+    return ok;
 }
 
 // 4. Hiệu chỉnh thông tin độc giả (Không cho sửa Mã thẻ)

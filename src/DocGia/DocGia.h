@@ -67,11 +67,8 @@ void sapXepDanhSachTamTheoTenHo(DanhSachDocGiaTam* dsTam);
 // Đếm tổng số độc giả hiện có trên cây BST
 int demSoDocGia(TreeDocGia root);
 
-// Thuật toán Scapegoat Tree: Cân bằng lại toàn bộ cây độc giả
-void canBangLaiCayDocGia(TreeDocGia& root);
-
-// Khởi tạo / đồng bộ trạng thái Scapegoat Tree
-void khoiTaoScapegoat(TreeDocGia root);
+// Thuật toán Scapegoat Tree: Cân bằng lại cây độc giả
+void canBangCay(TreeDocGia& root);
 
 // Độc giả và lịch sử mượn trả được lưu chung theo nhóm
 bool docFileDocGia(TreeDocGia& root, DanhSachDauSach& dsDauSach, const char* fileName);
