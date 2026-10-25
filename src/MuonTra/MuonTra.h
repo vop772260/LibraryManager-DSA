@@ -14,8 +14,8 @@
 // Tim luot muon dang muon (trangThai == 0) theo ma sach
 NodeMuonTra* timMuonTraDangMuon(NodeMuonTra* pHead, const char* maSach);
 
-// Them luot muon vao cuoi danh sach lien ket
-void themMuonTraVaoCuoi(NodeMuonTra*& pHead, const MuonTra& mt);
+// Them luot muon vao dau danh sach lien ket
+void themMuonTraVaoDau(NodeMuonTra*& pHead, const MuonTra& mt);
 
 // Kiem tra dieu kien muon sach cua doc gia
 bool kiemTraDieuKienMuon(const TheDocGia& dg, const Date& ngayHienTai, char* lyDoLoi = nullptr, int maxLen = 0);

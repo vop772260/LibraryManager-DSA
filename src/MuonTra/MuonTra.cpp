@@ -11,21 +11,12 @@ NodeMuonTra* timMuonTraDangMuon(NodeMuonTra* pHead, const char* maSach) {
     return nullptr;
 }
 
-// Them luot muon vao cuoi danh sach lien ket
-void themMuonTraVaoCuoi(NodeMuonTra*& pHead, const MuonTra& mt) {
+// Them luot muon vao dau danh sach lien ket
+void themMuonTraVaoDau(NodeMuonTra*& pHead, const MuonTra& mt) {
     NodeMuonTra* pNew = taoNodeMuonTra(mt);
     if (pNew == nullptr) return;
-
-    if (pHead == nullptr) {
-        pHead = pNew;
-        return;
-    }
-
-    NodeMuonTra* p = pHead;
-    while (p->pNext != nullptr) {
-        p = p->pNext;
-    }
-    p->pNext = pNew;
+    pNew->pNext = pHead;
+    pHead = pNew;
 }
 
 // Kiem tra dieu kien muon sach cua doc gia
@@ -54,26 +45,34 @@ bool kiemTraDieuKienMuon(const TheDocGia& dg, const Date& ngayHienTai, char* lyD
     return true;
 }
 
-// Thu thap doc gia muon sach qua han tu cay BST
+// Thu thap doc gia muon sach qua han tu cay BST (moi doc gia chi ghi nhan 1 lan voi so ngay qua han lon nhat)
 void thuThapDocGiaQuaHan(TreeDocGia root, const DanhSachDauSach& dsDauSach, const Date& ngayHT, DanhSachQuaHan& dsQuaHan) {
     if (root == nullptr) return;
 
     thuThapDocGiaQuaHan(root->pLeft, dsDauSach, ngayHT, dsQuaHan);
 
+    NodeMuonTra* pMaxQuaHan = nullptr;
+    int maxQuaHan = 0;
+
     for (NodeMuonTra* p = root->data.dsMuonTra; p != nullptr; p = p->pNext) {
         if (p->data.trangThai == MUON_DANG_MUON) {
             int quaHan = tinhSoNgayQuaHan(p->data.ngayMuon, ngayHT);
-            if (quaHan > 0 && dsQuaHan.n < MAX_DOCGIA) {
-                DocGiaQuaHan& item = dsQuaHan.nodes[dsQuaHan.n++];
-                item.maThe = root->data.maThe;
-                snprintf(item.hoTen, sizeof(item.hoTen), "%s %s", root->data.ho, root->data.ten);
-                saoChepChuoi(item.phai, root->data.phai, MAX_PHAI);
-                saoChepChuoi(item.maSach, p->data.maSach, MAX_MASACH);
-                layTenSachTheoMa(dsDauSach, p->data.maSach, item.tenSach, MAX_TENSACH);
-                item.ngayMuon = p->data.ngayMuon;
-                item.soNgayQuaHan = quaHan;
+            if (quaHan > 0 && quaHan > maxQuaHan) {
+                maxQuaHan = quaHan;
+                pMaxQuaHan = p;
             }
         }
+    }
+
+    if (pMaxQuaHan != nullptr && dsQuaHan.n < MAX_DOCGIA) {
+        DocGiaQuaHan& item = dsQuaHan.nodes[dsQuaHan.n++];
+        item.maThe = root->data.maThe;
+        snprintf(item.hoTen, sizeof(item.hoTen), "%s %s", root->data.ho, root->data.ten);
+        saoChepChuoi(item.phai, root->data.phai, MAX_PHAI);
+        saoChepChuoi(item.maSach, pMaxQuaHan->data.maSach, MAX_MASACH);
+        layTenSachTheoMa(dsDauSach, pMaxQuaHan->data.maSach, item.tenSach, MAX_TENSACH);
+        item.ngayMuon = pMaxQuaHan->data.ngayMuon;
+        item.soNgayQuaHan = maxQuaHan;
     }
 
     thuThapDocGiaQuaHan(root->pRight, dsDauSach, ngayHT, dsQuaHan);
@@ -172,14 +171,14 @@ bool thucHienMuonSach(TreeDocGia rootDocGia, DanhSachDauSach& dsDauSach, int maT
         }
     }
 
-    // Ghi nhan muon sach vao danh sach
+    // Ghi nhan muon sach vao danh sach (them vao dau)
     MuonTra mt;
     saoChepChuoi(mt.maSach, pDMS->data.maSach, MAX_MASACH);
     mt.ngayMuon = ngayMuon;
     mt.ngayTra = Date(0, 0, 0);
     mt.trangThai = MUON_DANG_MUON;
 
-    themMuonTraVaoCuoi(dg.dsMuonTra, mt);
+    themMuonTraVaoDau(dg.dsMuonTra, mt);
     pDMS->data.trangThai = SACH_DA_MUON;
     pDauSach->soLuotMuon++;
 
