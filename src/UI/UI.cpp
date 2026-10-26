@@ -159,8 +159,8 @@ void chayChuongTrinh(TreeDocGia& rootDocGia, DanhSachDauSach& dsDauSach) {
         for (int i = 0; i < TOTAL_TABS; ++i) {
             Rectangle tabRect = { 14.0f, (float)(95 + i * 54), (float)(SIDEBAR_W - 28), 44.0f };
             bool isCurrent = (currentTab == (AppTab)i);
-            Color bg = isCurrent ? C_PRIMARY : C_PANEL;
-            Color fg = isCurrent ? C_TEXT : C_MUTED;
+            Color bg = isCurrent ? C_PRIMARY : (g_lightTheme ? Color{ 255, 255, 255, 255 } : C_PANEL);
+            Color fg = isCurrent ? WHITE : (g_lightTheme ? Color{ 51, 65, 85, 255 } : C_MUTED);
             if (GuiButton(tabRect, TAB_NAMES[i], bg, fg, 15, isCurrent, 0.35f)) {
                 if (!stOV.showFullOverdueModal && !stDS.showDMSModal) {
                     currentTab = (AppTab)i;

@@ -6,10 +6,10 @@
 #include "DateTime.h"
 
 // ============================================================================
-// File: StringUtil.h - Các tiện ích xử lý chuỗi ký tự
+// File: StringUtil.h - Cac tien ich xu ly chuoi ky tu
 // ============================================================================
 
-// --- SAO CHÉP CHUỖI AN TOÀN TRÁNH TRÀN BỘ ĐỆM VÀ KHÔNG RÁCH UTF-8 ---
+// Sao chep chuoi UTF-8 co gioi han do dai
 inline void saoChepChuoi(char* dest, const char* src, int maxLen) {
     if (dest == nullptr || maxLen <= 0) return;
     if (src == nullptr) {
@@ -34,7 +34,7 @@ inline void saoChepChuoi(char* dest, const char* src, int maxLen) {
     dest[i] = '\0';
 }
 
-// --- GÁN VÀ KHỞI TẠO THÔNG BÁO LỖI AN TOÀN ---
+// Gan va khoi tao thong bao loi
 inline void ganThongBaoLoi(char* thongBaoLoi, int doDaiLoiToiDa, const char* thongDiepLoi) {
     if (thongBaoLoi != nullptr && doDaiLoiToiDa > 0) {
         saoChepChuoi(thongBaoLoi, thongDiepLoi != nullptr ? thongDiepLoi : "", doDaiLoiToiDa);
@@ -47,7 +47,7 @@ inline void khoiTaoThongBaoLoi(char* thongBaoLoi, int doDaiLoiToiDa) {
     }
 }
 
-// --- LOẠI BỎ KÝ TỰ PHÂN TÁCH TỆP TIN (|) ĐỂ CHỐNG DELIMITER INJECTION ---
+// Thay the ky tu phan tach (|)
 inline void loaiBoKyTuPhanTach(char* s) {
     if (s == nullptr) return;
     for (int i = 0; s[i] != '\0'; ++i) {
@@ -60,24 +60,24 @@ inline bool chuaKyTuPhanTach(const char* s) {
     return strchr(s, '|') != nullptr;
 }
 
-// --- XÓA KHOẢNG TRẮNG ĐẦU VÀ CUỐI CHUỖI ---
+// --- XOA KHOANG TRANG DAU VA CUOI CHUOI ---
 inline void xoaKhoangTrangDauCuoi(char* s) {
     if (s == nullptr || s[0] == '\0') return;
 
     int len = (int)strlen(s);
-    // Xóa khoảng trắng ở cuối
+    // Xoa khoang trang o cuoi
     while (len > 0 && isspace((unsigned char)s[len - 1])) {
         s[len - 1] = '\0';
         len--;
     }
 
-    // Tìm vị trí ký tự đầu tiên không phải khoảng trắng
+    // Tim vi tri ky tu dau tien khong phai khoang trang
     int start = 0;
     while (start < len && isspace((unsigned char)s[start])) {
         start++;
     }
 
-    // Dịch chuỗi về đầu nếu có khoảng trắng phía trước
+    // Dich chuoi ve dau neu co khoang trang phia truoc
     if (start > 0) {
         int i = 0;
         while (start + i <= len) {
@@ -87,7 +87,7 @@ inline void xoaKhoangTrangDauCuoi(char* s) {
     }
 }
 
-// --- XÓA KHOẢNG TRẮNG THỪA (ĐẦU, CUỐI VÀ KHOẢNG TRẮNG KÉP GIỮA CÁC TỪ) ---
+// --- XOA KHOANG TRANG THUA (DAU, CUOI VA KHOANG TRANG KEP GIUA CAC TU) ---
 inline void xoaKhoangTrangThua(char* s) {
     if (s == nullptr || s[0] == '\0') return;
 
@@ -112,7 +112,7 @@ inline void xoaKhoangTrangThua(char* s) {
     s[j] = '\0';
 }
 
-// --- CHUYỂN CHUỖI THÀNH IN HOA ---
+// --- CHUYEN CHUOI THANH IN HOA ---
 inline void inHoaChuoi(char* s) {
     if (s == nullptr) return;
     for (int i = 0; s[i] != '\0'; ++i) {
@@ -120,7 +120,7 @@ inline void inHoaChuoi(char* s) {
     }
 }
 
-// --- CHUYỂN CHUỖI THÀNH IN THƯỜNG ---
+// --- CHUYEN CHUOI THANH IN THUONG ---
 inline void inThuongChuoi(char* s) {
     if (s == nullptr) return;
     for (int i = 0; s[i] != '\0'; ++i) {
@@ -128,15 +128,15 @@ inline void inThuongChuoi(char* s) {
     }
 }
 
-// --- KIỂM TRA KÝ TỰ CHỮ CÁI (LATIN VÀ TIẾNG VIỆT CÓ DẤU) ---
+// --- KIEM TRA KY TU CHU CAI (LATIN VA TIENG VIET CO DAU) ---
 inline bool laKyTuChu(int cp) {
     if ((cp >= 'a' && cp <= 'z') || (cp >= 'A' && cp <= 'Z') || cp == ' ') return true;
-    if (cp >= 0x00C0 && cp <= 0x024F) return true; // Latin-1 Supp, Latin Ext-A & B (đ, Đ, ă, Ă, ơ, Ư...)
-    if (cp >= 0x1EA0 && cp <= 0x1EF9) return true; // Latin Extended Additional (ạ, ả, ấ, ầ, ậ...)
+    if (cp >= 0x00C0 && cp <= 0x024F) return true; // Latin-1 Supp, Latin Ext-A & B (d, D, a, A, o, U...)
+    if (cp >= 0x1EA0 && cp <= 0x1EF9) return true; // Latin Extended Additional (a, a, a, a, a...)
     return false;
 }
 
-// --- ĐỌC 1 CODEPOINT UTF-8 TỪ CHUỖI ---
+// --- DOC 1 CODEPOINT UTF-8 TU CHUOI ---
 inline int layCodepointUTF8(const char* s, int& i) {
     unsigned char c = (unsigned char)s[i];
     if (c < 0x80) {
@@ -159,7 +159,7 @@ inline int layCodepointUTF8(const char* s, int& i) {
     return c;
 }
 
-// --- KIỂM TRA CHUỖI CHỈ CHỨA CHỮ CÁI VÀ KHOẢNG TRẮNG ---
+// --- KIEM TRA CHUOI CHI CHUA CHU CAI VA KHOANG TRANG ---
 inline bool laChuoiChiChuaChu(const char* s) {
     if (s == nullptr || s[0] == '\0') return false;
     int i = 0;
@@ -170,7 +170,7 @@ inline bool laChuoiChiChuaChu(const char* s) {
     return true;
 }
 
-// --- GHI 1 CODEPOINT UTF-8 VÀO CHUỖI ---
+// --- GHI 1 CODEPOINT UTF-8 VAO CHUOI ---
 inline void ghiCodepointUTF8(char* dest, int& pos, int maxLen, int cp) {
     if (cp < 0x80) {
         if (pos + 1 < maxLen) dest[pos++] = (char)cp;
@@ -195,7 +195,7 @@ inline void ghiCodepointUTF8(char* dest, int& pos, int maxLen, int cp) {
     }
 }
 
-// --- TRÍCH XUẤT THÔNG TIN TRỌNG SỐ VÀ IN HOA/THƯỜNG CHO KÝ TỰ TIẾNG VIỆT ---
+// --- TRICH XUAT THONG TIN TRONG SO VA IN HOA/THUONG CHO KY TU TIENG VIET ---
 inline void layThongTinKyTuTiengViet(int cp, int& baseRank, int& toneRank, bool& isUpper, int& lowerCp, int& upperCp) {
     baseRank = 999;
     toneRank = 0;
@@ -330,8 +330,8 @@ inline void layThongTinKyTuTiengViet(int cp, int& baseRank, int& toneRank, bool&
     #undef SET_VN
 }
 
-// --- SO SÁNH CHUỖI THEO BẢNG CHỮ CÁI TIẾNG VIỆT (VIETNAMESE COLLATION) ---
-// Trả về: < 0 nếu s1 < s2, 0 nếu s1 == s2, > 0 nếu s1 > s2
+// So sanh chuoi theo thu tu tieng Viet
+// Tra ve: < 0 neu s1 < s2, 0 neu s1 == s2, > 0 neu s1 > s2
 inline int soSanhTiengViet(const char* s1, const char* s2, bool khongPhanBietHoaThuong = true) {
     if (s1 == nullptr && s2 == nullptr) return 0;
     if (s1 == nullptr) return -1;
@@ -358,7 +358,7 @@ inline int soSanhTiengViet(const char* s1, const char* s2, bool khongPhanBietHoa
     return (s1[i1] == '\0') ? -1 : 1;
 }
 
-// --- CHUẨN HÓA HỌ TÊN (VIẾT HOA CHỮ ĐẦU MỖI TỪ, XÓA SPACE THỪA, BẢO TOÀN ĐẦY ĐỦ UTF-8) ---
+// Chuan hoa ho ten
 inline void chuanHoaHoTen(char* s) {
     if (s == nullptr || s[0] == '\0') return;
 
@@ -392,9 +392,9 @@ inline void chuanHoaHoTen(char* s) {
 
 enum TachTenError {
     TACH_TEN_OK = 0,
-    TACH_TEN_EMPTY,         // Trống
-    TACH_TEN_INVALID_CHAR,  // Chứa số hoặc ký tự đặc biệt
-    TACH_TEN_TOO_FEW_WORDS  // Chỉ có 1 từ, thiếu họ hoặc tên
+    TACH_TEN_EMPTY,         // Trong
+    TACH_TEN_INVALID_CHAR,  // Chua so hoac ky tu dac biet
+    TACH_TEN_TOO_FEW_WORDS  // Chi co 1 tu, thieu ho hoac ten
 };
 
 static inline void noiChuoiVaoBuffer(char* dest, int& viTri, int doDaiToiDa, const char* src) {
@@ -404,7 +404,7 @@ static inline void noiChuoiVaoBuffer(char* dest, int& viTri, int doDaiToiDa, con
     }
 }
 
-// --- TÁCH HỌ VÀ TÊN ---
+// Tach ho va ten
 inline TachTenError tachHoVaTen(const char* hoVao, const char* tenVao,
                                char* hoRa, int maxHo,
                                char* tenRa, int maxTen) {
@@ -456,11 +456,11 @@ inline const char* layThongBaoLoiTachTen(TachTenError err) {
     }
 }
 
-// --- CHUẨN HÓA MÃ (VIẾT HOA TOÀN BỘ, KHÔNG DẤU CÁCH) ---
+// Chuan hoa ma
 inline void chuanHoaMa(char* s) {
     if (s == nullptr || s[0] == '\0') return;
     xoaKhoangTrangDauCuoi(s);
-    // Bỏ mọi khoảng trắng bên trong nếu có
+    // Bo moi khoang trang ben trong neu co
     int len = (int)strlen(s);
     int j = 0;
     for (int i = 0; i < len; ++i) {
@@ -471,7 +471,7 @@ inline void chuanHoaMa(char* s) {
     s[j] = '\0';
 }
 
-// --- CHUẨN HÓA VÀ SAO CHÉP MÃ AN TOÀN ---
+// Chuan hoa va sao chep ma
 inline void chuanHoaVaSaoChepMa(char* dest, const char* src, int maxLen) {
     if (dest == nullptr || maxLen <= 0) return;
     saoChepChuoi(dest, src, maxLen);
@@ -479,13 +479,13 @@ inline void chuanHoaVaSaoChepMa(char* dest, const char* src, int maxLen) {
     chuanHoaMa(dest);
 }
 
-// --- SO SÁNH CHUỖI KHÔNG PHÂN BIỆT CHỮ HOA / CHỮ THƯỜNG (SỬ DỤNG VIETNAMESE COLLATION) ---
-// Trả về: < 0 nếu s1 < s2, 0 nếu s1 == s2, > 0 nếu s1 > s2
+// So sanh chuoi khong phan biet hoa thuong
+// Tra ve: < 0 neu s1 < s2, 0 neu s1 == s2, > 0 neu s1 > s2
 inline int soSanhKhongPhanBietHoaThuong(const char* s1, const char* s2) {
     return soSanhTiengViet(s1, s2, true);
 }
 
-// --- KIỂM TRA CHUỖI CON KHÔNG PHÂN BIỆT HOA THƯỜNG (SUBSTRING SEARCH) ---
+// Chuyen ky tu UTF-8 ve chu thuong khong dau de tim kiem
 inline char kyTuTimKiemUTF8(int cp) {
     if (cp >= 'A' && cp <= 'Z') return (char)(cp + ('a' - 'A'));
     if ((cp >= 0x00C0 && cp <= 0x00C5) || (cp >= 0x00E0 && cp <= 0x00E5) || cp == 0x0102 || cp == 0x0103 || (cp >= 0x1EA0 && cp <= 0x1EB7)) return 'a';
@@ -511,7 +511,7 @@ inline void chuanHoaTimKiem(const char* s, char* dest, int maxLen) {
         if (c != 0) {
             dest[outLen++] = c;
         } else {
-            // Giữ nguyên ký tự UTF-8 không thuộc bảng chữ cái tiếng Việt.
+            // Giu nguyen ky tu UTF-8 khong thuoc bang chu cai tieng Viet.
             int doDai = i - batDau;
             if (outLen + doDai < maxLen) {
                 for (int k = 0; k < doDai; ++k) {
@@ -523,7 +523,7 @@ inline void chuanHoaTimKiem(const char* s, char* dest, int maxLen) {
     dest[outLen] = '\0';
 }
 
-// Thuật toán tìm kiếm chuỗi con (Substring Search) thuần túy mảng ký tự
+// Tim kiem chuoi con
 inline const char* timChuoiCon(const char* vanBan, const char* mau) {
     if (vanBan == nullptr || mau == nullptr) return nullptr;
     if (mau[0] == '\0') return vanBan;
@@ -552,7 +552,7 @@ inline bool chuaChuoiConKhongPhanBietHoaThuong(const char* chuoiGoc, const char*
     return timChuoiCon(gocChuan, khoaChuan) != nullptr;
 }
 
-// --- KIỂM TRA CHUỖI CHỈ CHỨA TOÀN SỐ NGUYÊN ---
+// Kiem tra chuoi chi chua so
 inline bool laChuoiSo(const char* chuoi) {
     if (chuoi == nullptr || chuoi[0] == '\0') return false;
     for (int i = 0; chuoi[i] != '\0'; ++i) {
@@ -561,7 +561,7 @@ inline bool laChuoiSo(const char* chuoi) {
     return true;
 }
 
-// --- CHUYỂN CHUỖI SANG SỐ NGUYÊN AN TOÀN ---
+// Chuyen chuoi sang so nguyen
 inline int chuyenChuoiSangSo(const char* chuoi, int macDinh = 0) {
     if (chuoi == nullptr || chuoi[0] == '\0') return macDinh;
     int ketQua = 0;
@@ -580,7 +580,7 @@ inline int chuyenChuoiSangSo(const char* chuoi, int macDinh = 0) {
     return ketQua * dau;
 }
 
-// --- KIỂM TRA ĐỊNH DẠNG TÊN TÁC GIẢ ---
+// Kiem tra dinh dang ten tac gia
 inline bool laTenTacGiaHopLe(const char* chuoi) {
     if (chuoi == nullptr || chuoi[0] == '\0') return false;
     char boDem[128];
@@ -604,7 +604,7 @@ inline bool laTenTacGiaHopLe(const char* chuoi) {
     return coChu;
 }
 
-// --- KIỂM TRA ĐỊNH DẠNG NĂM XUẤT BẢN ---
+// Kiem tra dinh dang nam xuat ban
 inline bool laNamXBHopLe(const char* chuoi, int& namKetQua) {
     namKetQua = 0;
     if (chuoi == nullptr || chuoi[0] == '\0') return false;
@@ -625,7 +625,7 @@ inline bool laNamXBHopLe(const char* chuoi, int& namKetQua) {
     return true;
 }
 
-// --- KIỂM TRA ĐỊNH DẠNG SỐ TRANG ---
+// Kiem tra dinh dang so trang
 inline bool laSoTrangHopLe(const char* chuoi, int& soTrangKetQua) {
     soTrangKetQua = 0;
     if (chuoi == nullptr || chuoi[0] == '\0') return false;
@@ -645,7 +645,7 @@ inline bool laSoTrangHopLe(const char* chuoi, int& soTrangKetQua) {
     return true;
 }
 
-// --- KIỂM TRA SỐ LƯỢNG BẢN SAO ---
+// Kiem tra so luong ban sao
 inline bool laSoLuongSachHopLe(const char* chuoi, int& soLuongKetQua) {
     soLuongKetQua = 0;
     if (chuoi == nullptr || chuoi[0] == '\0') return false;
@@ -684,7 +684,7 @@ inline bool laSoLuongKhoiTaoHopLe(const char* chuoi, int& soLuongKetQua) {
     return true;
 }
 
-// --- KIỂM TRA ĐỊNH DẠNG MÃ ISBN ---
+// Kiem tra dinh dang ma ISBN
 inline bool laISBNHopLe(const char* chuoi) {
     if (chuoi == nullptr || chuoi[0] == '\0') return false;
     char boDem[64];

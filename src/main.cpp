@@ -22,7 +22,7 @@ int main() {
     if (!std::filesystem::exists(FILE_DATA_DAUSACH)) ghiFileDauSach(dsDauSach, FILE_DATA_DAUSACH);
     if (!std::filesystem::exists(FILE_DATA_DOCGIA)) ghiFileDocGia(rootDocGia, FILE_DATA_DOCGIA);
 
-    // Nạp dữ liệu hệ thống từ file
+    // Nap du lieu he thong tu file
     docFileDauSach(dsDauSach, FILE_DATA_DAUSACH);
     docFileDocGia(rootDocGia, FILE_DATA_DOCGIA);
     doiSoatDuLieuHeThong(rootDocGia, dsDauSach);
@@ -30,7 +30,7 @@ int main() {
     // Chay chuong trinh
     chayChuongTrinh(rootDocGia, dsDauSach);
 
-    // Lưu dữ liệu hệ thống vào file
+    // Luu du lieu he thong vao file
     ghiFileDauSach(dsDauSach, FILE_DATA_DAUSACH);
     ghiFileDocGia(rootDocGia, FILE_DATA_DOCGIA);
 

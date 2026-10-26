@@ -19,87 +19,136 @@
 // File: UITabMuonTra.h - Giao dien muon, tra va bao mat sach
 // ============================================================================
 
-// --- VẼ OVERLAY GỢI Ý MÃ THẺ ĐỘC GIẢ (ĐỒNG BỘ VỚI GUIDROPDOWNOVERLAY) ---
+// Overlay goi y ma the doc gia
 inline void veOverlayGoiYDocGia(Rectangle dropRect, float itemH, const SuggestDocGia* list, int count, int selIdx) {
     Vector2 mousePos = GetMousePosition();
 
-    // Bóng đổ sâu & Khung đồng bộ chuẩn GuiDropdownOverlay
-    DrawRectangleRounded({ dropRect.x - 3.0f, dropRect.y - 1.0f, dropRect.width + 6.0f, dropRect.height + 6.0f }, 0.08f, 6, { 0, 0, 0, 160 });
-    DrawRectangleRounded(dropRect, 0.08f, 6, C_SIDEBAR);
-    DrawRectangleRoundedLinesEx(dropRect, 0.08f, 6, 1.5f, C_PRIMARY);
+    // Do bong overlay
+    for (int s = 0; s < 3; ++s) {
+        float spread = (float)(3 - s) * 2.5f;
+        float offsetY = (float)(s + 1) * 2.0f;
+        unsigned char shadowAlpha = (unsigned char)(g_lightTheme ? (8 + s * 6) : (12 + s * 8));
+        DrawRectangleRounded(
+            { dropRect.x - spread, dropRect.y - spread + offsetY, dropRect.width + spread * 2.0f, dropRect.height + spread * 2.0f },
+            0.10f, 6, Color{ 0, 0, 0, shadowAlpha }
+        );
+    }
+
+    Color bg = g_lightTheme ? Color{ 255, 255, 255, 255 } : Color{ 30, 32, 48, 255 };
+    DrawRectangleRounded(dropRect, 0.10f, 6, bg);
+    DrawRectangleRoundedLinesEx(dropRect, 0.10f, 6, 1.2f, C_PANEL_BORDER);
 
     Font fBold = (g_fontBold.texture.id > 0) ? g_fontBold : g_fontReg;
+    Font fReg  = (g_fontReg.texture.id > 0)  ? g_fontReg  : g_fontBold;
 
     if (count == 0) {
-        DrawTextEx(fBold, "Không tìm thấy độc giả phù hợp.", { dropRect.x + 12.0f, dropRect.y + 8.0f }, 13.0f, 1.0f, C_MUTED);
+        DrawTextEx(fReg, "Không tìm thấy độc giả phù hợp.", { dropRect.x + 14.0f, dropRect.y + 11.0f }, 13.0f, 1.0f, C_MUTED);
         return;
     }
 
     for (int i = 0; i < count; ++i) {
-        Rectangle itemRect = { dropRect.x + 2.0f, dropRect.y + 2.0f + i * itemH, dropRect.width - 4.0f, itemH - 3.0f };
+        Rectangle itemRect = { dropRect.x + 4.0f, dropRect.y + 4.0f + i * itemH, dropRect.width - 8.0f, itemH - 2.0f };
         bool itemHovered = CheckCollisionPointRec(mousePos, itemRect);
         bool isSel = (i == selIdx);
 
-        if (itemHovered || isSel) {
-            DrawRectangleRounded(itemRect, 0.08f, 6, isSel ? C_PRIMARY : C_PANEL_ALT);
+        if (isSel) {
+            DrawRectangleRounded(itemRect, 0.16f, 4, C_SELECTED_BG);
+            DrawRectangleRoundedLinesEx(itemRect, 0.16f, 4, 1.0f, C_SELECTED_BORDER);
+        } else if (itemHovered) {
+            Color hoverBg = g_lightTheme ? Color{ 241, 245, 249, 255 } : Color{ 38, 40, 58, 255 };
+            DrawRectangleRounded(itemRect, 0.16f, 4, hoverBg);
         }
 
         float textY = itemRect.y + (itemRect.height - 14.0f) / 2.0f;
 
+        // Ma the dang tag #1234
         char sMa[16];
-        snprintf(sMa, sizeof(sMa), "[%d]", list[i].maThe);
-        DrawTextEx(fBold, sMa, { itemRect.x + 10.0f, textY }, 13.5f, 1.0f, isSel ? WHITE : C_PRIMARY);
+        snprintf(sMa, sizeof(sMa), "#%d", list[i].maThe);
+        DrawTextEx(fBold, sMa, { itemRect.x + 10.0f, textY }, 13.5f, 1.0f, C_PRIMARY);
 
+        // Ho ten doc gia
+        float nameMaxW = dropRect.width - 200.0f;
         char shortTen[64];
-        catNganChuoiUTF8(list[i].hoTen, shortTen, sizeof(shortTen), fBold, 13.0f, 150.0f);
-        DrawTextEx(fBold, shortTen, { itemRect.x + 72.0f, textY }, 13.0f, 1.0f, isSel ? WHITE : C_TEXT);
+        catNganChuoiUTF8(list[i].hoTen, shortTen, sizeof(shortTen), fBold, 13.0f, nameMaxW);
+        DrawTextEx(fBold, shortTen, { itemRect.x + 65.0f, textY }, 13.0f, 1.0f, C_TEXT);
 
-        char sTT[64];
+        // Huy hieu trang thai the & so sach muon
         bool hoatDong = (list[i].trangThai == THE_HOAT_DONG);
+        char sTT[64];
         snprintf(sTT, sizeof(sTT), "%s (%d/3)", hoatDong ? "Hoạt động" : "Bị khóa", list[i].soSachMuon);
-        Color ttCol = isSel ? (hoatDong ? (g_lightTheme ? Color{ 220, 255, 230, 255 } : Color{ 20, 83, 45, 255 })
-                                         : (g_lightTheme ? Color{ 255, 210, 210, 255 } : Color{ 127, 29, 29, 255 }))
-                            : (hoatDong ? C_SUCCESS : C_DANGER);
-        DrawTextEx(fBold, sTT, { itemRect.x + dropRect.width - 110.0f, textY }, 12.0f, 1.0f, ttCol);
+
+        float pillW = 100.0f;
+        float pillH = 20.0f;
+        float pillX = itemRect.x + itemRect.width - pillW - 6.0f;
+        float pillY = itemRect.y + (itemRect.height - pillH) / 2.0f;
+        Rectangle pillRect = { pillX, pillY, pillW, pillH };
+
+        Color badgeColor = hoatDong ? C_SUCCESS : C_DANGER;
+        Color badgeBg = badgeColor;
+        badgeBg.a = g_lightTheme ? 28 : 36;
+
+        DrawRectangleRounded(pillRect, 0.35f, 4, badgeBg);
+        Vector2 ttSz = MeasureTextEx(fBold, sTT, 11.5f, 1.0f);
+        DrawTextEx(fBold, sTT, { pillX + (pillW - ttSz.x) / 2.0f, pillY + (pillH - 12.0f) / 2.0f }, 11.5f, 1.0f, badgeColor);
     }
 }
 
-// --- VẼ OVERLAY GỢI Ý MÃ SÁCH (ĐỒNG BỘ VỚI GUIDROPDOWNOVERLAY) ---
+// Overlay goi y ma sach
 inline void veOverlayGoiYSach(Rectangle dropRect, float itemH, const SuggestSach* list, int count, int selIdx) {
     Vector2 mousePos = GetMousePosition();
 
-    // Bóng đổ sâu & Khung đồng bộ chuẩn GuiDropdownOverlay
-    DrawRectangleRounded({ dropRect.x - 3.0f, dropRect.y - 1.0f, dropRect.width + 6.0f, dropRect.height + 6.0f }, 0.08f, 6, { 0, 0, 0, 160 });
-    DrawRectangleRounded(dropRect, 0.08f, 6, C_SIDEBAR);
-    DrawRectangleRoundedLinesEx(dropRect, 0.08f, 6, 1.5f, C_PRIMARY);
+    // Do bong overlay
+    for (int s = 0; s < 3; ++s) {
+        float spread = (float)(3 - s) * 2.5f;
+        float offsetY = (float)(s + 1) * 2.0f;
+        unsigned char shadowAlpha = (unsigned char)(g_lightTheme ? (8 + s * 6) : (12 + s * 8));
+        DrawRectangleRounded(
+            { dropRect.x - spread, dropRect.y - spread + offsetY, dropRect.width + spread * 2.0f, dropRect.height + spread * 2.0f },
+            0.10f, 6, Color{ 0, 0, 0, shadowAlpha }
+        );
+    }
+
+    Color bg = g_lightTheme ? Color{ 255, 255, 255, 255 } : Color{ 30, 32, 48, 255 };
+    DrawRectangleRounded(dropRect, 0.10f, 6, bg);
+    DrawRectangleRoundedLinesEx(dropRect, 0.10f, 6, 1.2f, C_PANEL_BORDER);
 
     Font fBold = (g_fontBold.texture.id > 0) ? g_fontBold : g_fontReg;
+    Font fReg  = (g_fontReg.texture.id > 0)  ? g_fontReg  : g_fontBold;
 
     if (count == 0) {
-        DrawTextEx(fBold, "Không có cuốn sách nào phù hợp sẵn sàng cho mượn.", { dropRect.x + 12.0f, dropRect.y + 8.0f }, 13.0f, 1.0f, C_MUTED);
+        DrawTextEx(fReg, "Không có cuốn sách nào phù hợp sẵn sàng cho mượn.", { dropRect.x + 14.0f, dropRect.y + 11.0f }, 13.0f, 1.0f, C_MUTED);
         return;
     }
 
     for (int i = 0; i < count; ++i) {
-        Rectangle itemRect = { dropRect.x + 2.0f, dropRect.y + 2.0f + i * itemH, dropRect.width - 4.0f, itemH - 3.0f };
+        Rectangle itemRect = { dropRect.x + 4.0f, dropRect.y + 4.0f + i * itemH, dropRect.width - 8.0f, itemH - 2.0f };
         bool itemHovered = CheckCollisionPointRec(mousePos, itemRect);
         bool isSel = (i == selIdx);
 
-        if (itemHovered || isSel) {
-            DrawRectangleRounded(itemRect, 0.08f, 6, isSel ? C_PRIMARY : C_PANEL_ALT);
+        if (isSel) {
+            DrawRectangleRounded(itemRect, 0.16f, 4, C_SELECTED_BG);
+            DrawRectangleRoundedLinesEx(itemRect, 0.16f, 4, 1.0f, C_SELECTED_BORDER);
+        } else if (itemHovered) {
+            Color hoverBg = g_lightTheme ? Color{ 241, 245, 249, 255 } : Color{ 38, 40, 58, 255 };
+            DrawRectangleRounded(itemRect, 0.16f, 4, hoverBg);
         }
 
         float textY = itemRect.y + (itemRect.height - 14.0f) / 2.0f;
 
-        DrawTextEx(fBold, list[i].maSach, { itemRect.x + 10.0f, textY }, 13.0f, 1.0f, isSel ? WHITE : C_PRIMARY);
+        // Ma sach (ban sao)
+        DrawTextEx(fBold, list[i].maSach, { itemRect.x + 10.0f, textY }, 13.0f, 1.0f, C_PRIMARY);
 
-        float maxTenW = dropRect.width - 180.0f - 95.0f;
+        // Ten dau sach
+        float maxTenW = dropRect.width - 165.0f - 130.0f;
         char shortTen[MAX_TENSACH];
         catNganChuoiUTF8(list[i].tenSach, shortTen, sizeof(shortTen), fBold, 13.0f, maxTenW);
-        DrawTextEx(fBold, shortTen, { itemRect.x + 180.0f, textY }, 13.0f, 1.0f, isSel ? WHITE : C_TEXT);
+        DrawTextEx(fBold, shortTen, { itemRect.x + 160.0f, textY }, 13.0f, 1.0f, C_TEXT);
 
-        Color viTriCol = isSel ? C_TEXT : C_MUTED;
-        DrawTextEx(fBold, list[i].viTri, { itemRect.x + dropRect.width - 90.0f, textY }, 12.0f, 1.0f, viTriCol);
+        // Vi tri dat sach tren gia
+        char sViTri[64];
+        snprintf(sViTri, sizeof(sViTri), "Vị trí: %s", list[i].viTri);
+        Vector2 vtSz = MeasureTextEx(fReg, sViTri, 12.0f, 1.0f);
+        DrawTextEx(fReg, sViTri, { itemRect.x + itemRect.width - vtSz.x - 8.0f, textY + 1.0f }, 12.0f, 1.0f, C_MUTED);
     }
 }
 
@@ -153,7 +202,7 @@ inline void renderTabMuonTra(TreeDocGia& rootDocGia, DanhSachDauSach& dsDauSach,
     }
 
     // ------------------------------------------------------------------------
-    // 1. Ô NHẬP MÃ THẺ ĐỘC GIẢ & XỬ LÝ GỢI Ý
+    // 1. O NHAP MA THE DOC GIA & XU LY GOI Y
     // ------------------------------------------------------------------------
     DrawTextEx(g_fontBold, "Nhập Mã thẻ độc giả:", { panelRect.x + 24, panelRect.y + 55 }, 15, 1.0f, C_TEXT);
     Rectangle rectMaThe = { panelRect.x + 24, panelRect.y + 79, 200, 36 };
@@ -165,17 +214,17 @@ inline void renderTabMuonTra(TreeDocGia& rootDocGia, DanhSachDauSach& dsDauSach,
         timGoiYDocGia(rootDocGia, stMT.maThe, listDG, MAX_SUGGEST_DG, countDG);
     }
 
-    float chieuRongMenuGoiYDG = 360.0f;
-    float chieuCaoHangGoiYDG = 30.0f;
-    float chieuCaoMenuGoiYDG = (countDG > 0 ? countDG * chieuCaoHangGoiYDG : 30.0f) + 4.0f;
-    Rectangle vungMenuGoiYDG = { rectMaThe.x, rectMaThe.y + rectMaThe.height + 3.0f, chieuRongMenuGoiYDG, chieuCaoMenuGoiYDG };
+    float chieuRongMenuGoiYDG = 380.0f;
+    float chieuCaoHangGoiYDG = 34.0f;
+    float chieuCaoMenuGoiYDG = (countDG > 0 ? (float)countDG * chieuCaoHangGoiYDG + 8.0f : 38.0f);
+    Rectangle vungMenuGoiYDG = { rectMaThe.x, rectMaThe.y + rectMaThe.height + 4.0f, chieuRongMenuGoiYDG, chieuCaoMenuGoiYDG };
 
     Vector2 mousePos = GetMousePosition();
 
-    // Bắt sự kiện click chọn gợi ý độc giả trước khi GuiTextInput unfocus
+    // Bat su kien click chon goi y doc gia truoc khi GuiTextInput unfocus
     if (stMT.activeInputId == 40) {
         if (CheckCollisionPointRec(mousePos, vungMenuGoiYDG)) {
-            float toaDoYTuongDoi = mousePos.y - (vungMenuGoiYDG.y + 2.0f);
+            float toaDoYTuongDoi = mousePos.y - (vungMenuGoiYDG.y + 4.0f);
             if (toaDoYTuongDoi >= 0) {
                 int chiMucHover = (int)(toaDoYTuongDoi / chieuCaoHangGoiYDG);
                 if (chiMucHover >= 0 && chiMucHover < countDG) {
@@ -432,14 +481,15 @@ inline void renderTabMuonTra(TreeDocGia& rootDocGia, DanhSachDauSach& dsDauSach,
             timGoiYSach(dsDauSach, stMT.maSachMuon, listSach, MAX_SUGGEST_SACH, countSach);
         }
 
-        float chieuRongMenuGoiYSach = timMax(maSachInputW, 460.0f);
-        float chieuCaoMenuGoiYSach = (countSach > 0 ? countSach * chieuCaoHangGoiYSach : 30.0f) + 4.0f;
+        float chieuRongMenuGoiYSach = timMax(maSachInputW, 480.0f);
+        float chieuCaoHangGoiYSach = 34.0f;
+        float chieuCaoMenuGoiYSach = (countSach > 0 ? (float)countSach * chieuCaoHangGoiYSach + 8.0f : 38.0f);
         float toaDoYMenuGoiYSach = rectMaSach.y - chieuCaoMenuGoiYSach - 4.0f;
         vungMenuGoiYSach = { rectMaSach.x, toaDoYMenuGoiYSach, chieuRongMenuGoiYSach, chieuCaoMenuGoiYSach };
 
         if (stMT.activeInputId == 41) {
             if (CheckCollisionPointRec(mousePos, vungMenuGoiYSach)) {
-                float toaDoYTuongDoi = mousePos.y - (vungMenuGoiYSach.y + 2.0f);
+                float toaDoYTuongDoi = mousePos.y - (vungMenuGoiYSach.y + 4.0f);
                 if (toaDoYTuongDoi >= 0) {
                     int chiMucHover = (int)(toaDoYTuongDoi / chieuCaoHangGoiYSach);
                     if (chiMucHover >= 0 && chiMucHover < countSach) {
@@ -628,7 +678,7 @@ inline void renderTabMuonTra(TreeDocGia& rootDocGia, DanhSachDauSach& dsDauSach,
     }
 
     // ========================================================================
-    // VẼ OVERLAY GỢI Ý (Được vẽ cuối cùng để hiển thị nổi trên cùng)
+    // VE OVERLAY GOI Y (Duoc ve cuoi cung de hien thi noi tren cung)
     // ========================================================================
     if (stMT.activeInputId == 40 && !g_nativeDialogShownThisFrame) {
         veOverlayGoiYDocGia(vungMenuGoiYDG, chieuCaoHangGoiYDG, listDG, countDG, stMT.suggestHoverIdx);

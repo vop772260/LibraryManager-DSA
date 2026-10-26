@@ -1,7 +1,7 @@
 #include "DocGia.h"
 #include "../Library/SortUtil.h"
 
-// 1. TÌM KIẾM ĐỘC GIẢ THEO MÃ THẺ TRÊN CÂY BST
+// 1. TIM KIEM DOC GIA THEO MA THE TREN CAY BST
 
 NodeDocGia* timKiemDocGia(TreeDocGia nutGoc, int maTheCanTim) {
     if (nutGoc == nullptr) return nullptr;
@@ -14,7 +14,7 @@ NodeDocGia* timKiemDocGia(TreeDocGia nutGoc, int maTheCanTim) {
     }
 }
 
-// 2. PHÁT SINH SỐ NGUYÊN THEO TRUNG VỊ TỪNG TẦNG (LEVEL-ORDER)
+// 2. PHAT SINH SO NGUYEN THEO TRUNG VI TUNG TANG (LEVEL-ORDER)
 struct KhoangGiaTri {
     int giaTriDau;
     int giaTriCuoi;
@@ -49,7 +49,7 @@ int* sinhSoNguyenTuDong(int giaTriNhoNhat, int giaTriLonNhat) {
     return danhSachSo;
 }
 
-// 3. QUẢN LÝ MẢNG MÃ THẺ VÀ PHÁT SINH MÃ THẺ TỰ ĐỘNG
+// 3. QUAN LY MANG MA THE VA PHAT SINH MA THE TU DONG
 int dsMaTheTrungVi[MAX_DOCGIA] = {0};
 int conTroMaThe = 0;
 bool daKhoiTaoDsMaThe = false;
@@ -89,7 +89,7 @@ int taoMaTheTuDong(TreeDocGia nutGoc) {
 }
 
 // -----------------------------------------------------------------------------
-// CÁC THUẬT TOÁN TRÊN CÂY NHỊ PHÂN TÌM KIẾM (BST)
+// CAC THUAT TOAN TREN CAY NHI PHAN TIM KIEM (BST)
 // -----------------------------------------------------------------------------
 
 void caySangMang(TreeDocGia nutGoc, NodeDocGia* mangDocGia[], int& soLuong) {
@@ -118,7 +118,7 @@ void canBangCay(TreeDocGia& nutGoc) {
     delete[] mangDocGia;
 }
 
-// Chiều cao tối đa cho phép theo số lượng nút (với alpha = 2/3: hMax ~ floor(log_{1.5}(N)))
+// Chieu cao toi da cho phep theo so luong nut (voi alpha = 2/3: hMax ~ floor(log_{1.5}(N)))
 static int tinhChieuCaoToiDaChoPhep(int tongSoNut) {
     if (tongSoNut <= 1) return 1;
     int log2N = 0;
@@ -127,11 +127,11 @@ static int tinhChieuCaoToiDaChoPhep(int tongSoNut) {
         tam /= 2;
         log2N++;
     }
-    // Với alpha = 2/3, chiều cao tối đa cho phép ~ 1.7 * log2(N) + 2
+    // Voi alpha = 2/3, chieu cao toi da cho phep ~ 1.7 * log2(N) + 2
     return (log2N * 17) / 10 + 2;
 }
 
-// Chèn đệ quy vào BST và tự động tìm nút Dê thế tội (Scapegoat) để tái cân bằng nhánh khi độ sâu vượt ngưỡng
+// Chen de quy vao BST va tai can bang nhanh neu do sau vuot nguong (Scapegoat Tree)
 static bool chenScapegoatDeQuy(TreeDocGia& nutGoc, NodeDocGia* nutDocGiaMoi, int doSauHienTai, int chieuCaoToiDa, int& doSauNutMoi, bool& daCanBang) {
     if (nutGoc == nullptr) {
         nutGoc = nutDocGiaMoi;
@@ -145,21 +145,21 @@ static bool chenScapegoatDeQuy(TreeDocGia& nutGoc, NodeDocGia* nutDocGiaMoi, int
     } else if (nutDocGiaMoi->data.maThe > nutGoc->data.maThe) {
         chenThanhCong = chenScapegoatDeQuy(nutGoc->pRight, nutDocGiaMoi, doSauHienTai + 1, chieuCaoToiDa, doSauNutMoi, daCanBang);
     } else {
-        return false; // Trùng mã thẻ độc giả
+        return false; // Trung ma the doc gia
     }
 
     if (!chenThanhCong) return false;
 
-    // Khi quay lui: Nếu độ sâu chèn vượt ngưỡng và chưa có tổ tiên nào nhận làm Dê thế tội
+    // Khi quay lui: Tim nut mat can bang de tai can bang
     if (doSauNutMoi > chieuCaoToiDa && !daCanBang) {
         int soNutConTrai = demSoLuongDocGia(nutGoc->pLeft);
         int soNutConPhai = demSoLuongDocGia(nutGoc->pRight);
         int tongSoNutCayCon = soNutConTrai + soNutConPhai + 1;
 
-        // Tiêu chuẩn mất cân bằng tỉ lệ 2/3 (Scapegoat property): một nhánh con chiếm > 2/3 tổng số nút
+        // Tieu chuan mat can bang ti le 2/3 (Scapegoat property): mot nhanh con chiem > 2/3 tong so nut
         if (3 * soNutConTrai > 2 * tongSoNutCayCon || 3 * soNutConPhai > 2 * tongSoNutCayCon) {
             canBangCay(nutGoc);
-            daCanBang = true; // Đã cân bằng xong cây con tại nút Dê thế tội
+            daCanBang = true; // Da can bang xong
         }
     }
 
@@ -178,7 +178,7 @@ bool themDocGiaVaoCay(TreeDocGia* conTroGoc, NodeDocGia* nutDocGiaMoi) {
     return chenScapegoatDeQuy(*conTroGoc, nutDocGiaMoi, 0, chieuCaoToiDa, doSauNutMoi, daCanBang);
 }
 
-// QUẢN LÝ THẺ ĐỘC GIẢ (THÊM / XÓA / HIỆU CHỈNH)
+// QUAN LY THE DOC GIA (THEM / XOA / HIEU CHINH)
 
 bool nhapVaoDocGia(TreeDocGia* conTroGoc, const char* hoDocGia, const char* tenDocGia, const char* phaiDocGia, int trangThai, int* maTheKetQua, char* thongBaoLoi, int doDaiLoiToiDa) {
     khoiTaoThongBaoLoi(thongBaoLoi, doDaiLoiToiDa);
@@ -243,7 +243,7 @@ static bool xoaDocGiaDeQuy(TreeDocGia* conTroGoc, int maTheCanXoa) {
         return xoaDocGiaDeQuy(&((*conTroGoc)->pRight), maTheCanXoa);
     } else {
         NodeDocGia* nutCanXoa = *conTroGoc;
-        // Không cho phép xóa thẻ độc giả đã có lịch sử mượn trả (dsMuonTra != nullptr)
+        // Khong cho phep xoa the doc gia da co lich su muon tra (dsMuonTra != nullptr)
         if (nutCanXoa->data.dsMuonTra != nullptr) {
             return false;
         }
@@ -370,7 +370,7 @@ bool hieuChinhDocGia(TreeDocGia nutGoc, int maTheCanSua, const char* hoMoi, cons
     return true;
 }
 
-// TRUY XUẤT VÀ SẮP XẾP DANH SÁCH ĐỘC GIẢ
+// TRUY XUAT VA SAP XEP DANH SACH DOC GIA
 
 static void thuThapNodeSangMang(TreeDocGia nutGoc, DanhSachDocGiaTam* danhSachTam) {
     if (nutGoc == nullptr) return;

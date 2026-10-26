@@ -93,15 +93,24 @@ inline void GuiDatePickerOverlay() {
         }
     }
 
-    // Shadow & Window Frame
-    DrawRectangleRounded({ pX - 3.0f, pY - 1.0f, pW + 6.0f, pH + 6.0f }, 0.10f, 6, { 0, 0, 0, 160 });
-    DrawRectangleRounded(panel, 0.05f, 6, C_PANEL_ALT);
-    DrawRectangleRoundedLinesEx(panel, 0.05f, 6, 1.5f, C_PRIMARY);
+    // Do bong va khung DatePicker
+    for (int s = 0; s < 4; ++s) {
+        float spread = (float)(4 - s) * 3.0f;
+        float offsetY = (float)(s + 1) * 2.5f;
+        unsigned char shadowAlpha = (unsigned char)(g_lightTheme ? (7 + s * 6) : (10 + s * 8));
+        DrawRectangleRounded(
+            { pX - spread, pY - spread + offsetY, pW + spread * 2.0f, pH + spread * 2.0f },
+            0.06f, 8, Color{ 0, 0, 0, shadowAlpha }
+        );
+    }
+    Color dpBg = g_lightTheme ? Color{ 255, 255, 255, 255 } : Color{ 30, 31, 48, 255 };
+    DrawRectangleRounded(panel, 0.05f, 6, dpBg);
+    DrawRectangleRoundedLinesEx(panel, 0.05f, 6, 1.2f, C_PANEL_BORDER);
 
     // ========================================================================
     // HANG 1: DIEU HUONG NAM
     // ========================================================================
-    if (GuiButton({ pX + 12.0f, pY + 10.0f, 34.0f, 28.0f }, "<", C_PANEL, C_TEXT, 13, true, 0.10f)) {
+    if (GuiButton({ pX + 12.0f, pY + 10.0f, 34.0f, 28.0f }, "<", C_PANEL, C_TEXT, 13, true, 0.35f)) {
         g_datePicker.viewYear--;
     }
 
@@ -111,7 +120,7 @@ inline void GuiDatePickerOverlay() {
     DrawTextEx(g_fontBold, yearStr, { pX + (pW - ySize.x) / 2.0f, pY + 15.0f }, 15.0f, 1.0f, C_PRIMARY_HOVER);
 
     bool nextYearDisabled = (g_datePicker.viewYear >= curToday.nam);
-    if (GuiButton({ pX + pW - 46.0f, pY + 10.0f, 34.0f, 28.0f }, ">", C_PANEL, C_TEXT, 13, true, 0.10f, nextYearDisabled)) {
+    if (GuiButton({ pX + pW - 46.0f, pY + 10.0f, 34.0f, 28.0f }, ">", C_PANEL, C_TEXT, 13, true, 0.35f, nextYearDisabled)) {
         g_datePicker.viewYear++;
         if (g_datePicker.viewYear == curToday.nam && g_datePicker.viewMonth > curToday.thang) {
             g_datePicker.viewMonth = curToday.thang;
@@ -121,7 +130,7 @@ inline void GuiDatePickerOverlay() {
     // ========================================================================
     // HANG 2: DIEU HUONG THANG
     // ========================================================================
-    if (GuiButton({ pX + 12.0f, pY + 44.0f, 34.0f, 28.0f }, "<", C_PANEL, C_TEXT, 13, true, 0.10f)) {
+    if (GuiButton({ pX + 12.0f, pY + 44.0f, 34.0f, 28.0f }, "<", C_PANEL, C_TEXT, 13, true, 0.35f)) {
         g_datePicker.viewMonth--;
         if (g_datePicker.viewMonth < 1) {
             g_datePicker.viewMonth = 12;
@@ -136,7 +145,7 @@ inline void GuiDatePickerOverlay() {
 
     bool nextMonthDisabled = (g_datePicker.viewYear > curToday.nam) ||
                              (g_datePicker.viewYear == curToday.nam && g_datePicker.viewMonth >= curToday.thang);
-    if (GuiButton({ pX + pW - 46.0f, pY + 44.0f, 34.0f, 28.0f }, ">", C_PANEL, C_TEXT, 13, true, 0.10f, nextMonthDisabled)) {
+    if (GuiButton({ pX + pW - 46.0f, pY + 44.0f, 34.0f, 28.0f }, ">", C_PANEL, C_TEXT, 13, true, 0.35f, nextMonthDisabled)) {
         g_datePicker.viewMonth++;
         if (g_datePicker.viewMonth > 12) {
             g_datePicker.viewMonth = 1;
@@ -147,7 +156,7 @@ inline void GuiDatePickerOverlay() {
         }
     }
 
-    // Duong ke ngan cach nhe
+    // Duong ke ngan cach
     DrawLine((int)(pX + 12.0f), (int)(pY + 79.0f), (int)(pX + pW - 12.0f), (int)(pY + 79.0f), C_PANEL_BORDER);
 
     // ========================================================================
@@ -159,11 +168,19 @@ inline void GuiDatePickerOverlay() {
     for (int c = 0; c < 7; ++c) {
         float hX = pX + 12.0f + c * colW;
         Vector2 hSize = MeasureTextEx(g_fontBold, dayHeaders[c], 13.5f, 1.0f);
-        DrawTextEx(g_fontBold, dayHeaders[c], { hX + (colW - hSize.x) / 2.0f, dayHeaderY }, 13.5f, 1.0f, c >= 5 ? C_WARNING : C_TEXT);
+        Color hCol;
+        if (c == 6) {
+            hCol = g_lightTheme ? Color{ 220, 38, 38, 255 } : Color{ 248, 113, 113, 255 }; // Chu nhat (CN)
+        } else if (c == 5) {
+            hCol = C_WARNING; // Thu 7 (T7)
+        } else {
+            hCol = C_TEXT;    // Thu 2 - Thu 6
+        }
+        DrawTextEx(g_fontBold, dayHeaders[c], { hX + (colW - hSize.x) / 2.0f, dayHeaderY }, 13.5f, 1.0f, hCol);
     }
 
     // ========================================================================
-    // HANG 4: LUOI CAC NUT CHON NGAY (KICH THUOC RO RANG, DE BAM)
+    // HANG 4: LUOI CHON NGAY
     // ========================================================================
     struct tm t = {};
     t.tm_mday = 1;
@@ -204,17 +221,23 @@ inline void GuiDatePickerOverlay() {
             cellFg = WHITE;
         } else if (cellHovered) {
             cellBg = C_SELECTED_BG;
-            cellFg = C_TEXT;
+            cellFg = (col == 6) ? (g_lightTheme ? Color{ 220, 38, 38, 255 } : Color{ 248, 113, 113, 255 }) : C_PRIMARY;
         } else {
-            cellBg = C_PANEL;
-            cellFg = C_TEXT;
+            cellBg = g_lightTheme ? Color{ 248, 250, 252, 255 } : C_PANEL;
+            if (col == 6) {
+                cellFg = g_lightTheme ? Color{ 220, 38, 38, 255 } : Color{ 248, 113, 113, 255 }; // Chu nhat
+            } else {
+                cellFg = C_TEXT;
+            }
         }
 
-        DrawRectangleRounded(cellRect, 0.08f, 4, cellBg);
+        DrawRectangleRounded(cellRect, 0.25f, 6, cellBg);
         if (isSelected) {
-            DrawRectangleRoundedLinesEx(cellRect, 0.08f, 4, 1.5f, C_PRIMARY_HOVER);
+            DrawRectangleRoundedLinesEx(cellRect, 0.25f, 6, 1.5f, C_PRIMARY_HOVER);
         } else if (cellHovered) {
-            DrawRectangleRoundedLinesEx(cellRect, 0.08f, 4, 1.0f, C_PRIMARY);
+            DrawRectangleRoundedLinesEx(cellRect, 0.25f, 6, 1.0f, C_PRIMARY);
+        } else if (g_lightTheme) {
+            DrawRectangleRoundedLinesEx(cellRect, 0.25f, 6, 1.0f, Color{ 235, 239, 245, 255 });
         }
 
         char dStr[16];
@@ -236,7 +259,7 @@ inline void GuiDatePickerOverlay() {
     char todayStr[32];
     snprintf(todayStr, sizeof(todayStr), "Hôm nay: %02d/%02d/%04d", curToday.ngay, curToday.thang, curToday.nam);
     float todayY = pY + pH - 38.0f;
-    if (GuiButton({ pX + 12.0f, todayY, pW - 24.0f, 28.0f }, todayStr, C_PANEL, C_PRIMARY, 13.5f, true, 0.10f)) {
+    if (GuiButton({ pX + 12.0f, todayY, pW - 24.0f, 28.0f }, todayStr, C_PANEL_ALT, C_PRIMARY, 13.0f, true, 0.35f)) {
         snprintf(g_datePicker.targetBuffer, 20, "%02d/%02d/%04d", curToday.ngay, curToday.thang, curToday.nam);
         g_datePicker.active = false;
     }

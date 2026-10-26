@@ -61,14 +61,14 @@ bool docFileDocGia(TreeDocGia& nutGoc, const char* tenTepTin) {
         return false;
     }
 
-    // Đọc hàng thứ 2: số đầu tiên là con trỏ, sau đó là toàn bộ mảng mã thẻ
+    // Doc hang thu 2: so dau tien la con tro, sau do la toan bo mang ma the
     bool daDocHang2 = false;
     char lineDauTienDocGia[1024] = {0};
     bool coLineDauTienDocGia = false;
 
     char* line2 = new (std::nothrow) char[131072];
     if (line2 && docDongTepTin(file, line2, 131072)) {
-        // Kiểm tra nếu file kiểu cũ không có hàng 2 mà là dòng thông tin độc giả (chứa '|')
+        // Kiem tra neu file kieu cu khong co hang 2 ma la dong thong tin doc gia (chua '|')
         if (strchr(line2, '|') != nullptr) {
             saoChepChuoi(lineDauTienDocGia, line2, sizeof(lineDauTienDocGia));
             coLineDauTienDocGia = true;
@@ -197,10 +197,10 @@ bool ghiFileDocGia(TreeDocGia nutGoc, const char* tenTepTin) {
 
     khoiTaoDanhSachMaThe();
 
-    // Hàng 1: Số lượng độc giả
+    // Hang 1: So luong doc gia
     fprintf(file, "%d\n", demSoLuongDocGia(nutGoc));
 
-    // Hàng 2: Số đầu tiên là con trỏ, sau đó là toàn bộ mảng mã thẻ trung vị
+    // Hang 2: So dau tien la con tro, sau do la toan bo mang ma the trung vi
     fprintf(file, "%d", conTroMaThe);
     for (int i = 0; i < MAX_DOCGIA; ++i) {
         fprintf(file, " %d", dsMaTheTrungVi[i]);

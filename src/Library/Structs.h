@@ -8,13 +8,13 @@
 #include "StringUtil.h"
 
 // ============================================================================
-// File: Structs.h - Định nghĩa các cấu trúc dữ liệu chính cho hệ thống quản lý thư viện
+// File: Structs.h - Dinh nghia cac cau truc du lieu chinh cho he thong quan ly thu vien
 // ============================================================================
 
 struct DanhMucSach {
-    char maSach[MAX_MASACH];  // Mã sách duy nhất
-    int trangThai;            // 0: Cho mượn được, 1: Đã cho mượn, 2: Đã thanh lý
-    char viTri[MAX_VITRI];    // Vị trí trên kệ
+    char maSach[MAX_MASACH];  // Ma sach duy nhat
+    int trangThai;            // 0: Cho muon duoc, 1: Da cho muon, 2: Da thanh ly
+    char viTri[MAX_VITRI];    // Vi tri tren ke
 
     DanhMucSach() {
         maSach[0] = '\0';
@@ -32,7 +32,7 @@ struct NodeDanhMucSach {
 
 typedef NodeDanhMucSach* DanhSachDanhMucSach;
 
-// Tạo Node Danh mục sách mới
+// Tao Node Danh muc sach moi
 inline NodeDanhMucSach* taoNodeDanhMucSach(const DanhMucSach& dms) {
     NodeDanhMucSach* nutMoi = new (std::nothrow) NodeDanhMucSach;
     if (nutMoi != nullptr) {
@@ -53,7 +53,7 @@ inline NodeDanhMucSach* taoNodeDanhMucSach(const char* maSach, int trangThai, co
     return nutMoi;
 }
 
-// Giải phóng toàn bộ danh sách liên kết đơn Danh mục sách
+// Giai phong toan bo danh sach lien ket don Danh muc sach
 inline void giaiPhongDMS(NodeDanhMucSach*& conTroDau) {
     while (conTroDau != nullptr) {
         NodeDanhMucSach* nutTam = conTroDau;
@@ -63,7 +63,7 @@ inline void giaiPhongDMS(NodeDanhMucSach*& conTroDau) {
     conTroDau = nullptr;
 }
 
-// Đếm tổng số cuốn sách thuộc 1 đầu sách
+// Dem tong so cuon sach thuoc 1 dau sach
 inline int demSoLuongDMS(NodeDanhMucSach* conTroDau) {
     int soLuong = 0;
     for (NodeDanhMucSach* nutHienTai = conTroDau; nutHienTai != nullptr; nutHienTai = nutHienTai->pNext) {
@@ -72,7 +72,7 @@ inline int demSoLuongDMS(NodeDanhMucSach* conTroDau) {
     return soLuong;
 }
 
-// Đếm số lượng cuốn sách hiện có thể cho mượn (trangThai == 0)
+// Dem so luong cuon sach hien co the cho muon (trangThai == 0)
 inline int demSoLuongCoTheMuon(NodeDanhMucSach* conTroDau) {
     int soLuong = 0;
     for (NodeDanhMucSach* nutHienTai = conTroDau; nutHienTai != nullptr; nutHienTai = nutHienTai->pNext) {
@@ -85,14 +85,14 @@ inline int demSoLuongCoTheMuon(NodeDanhMucSach* conTroDau) {
 
 
 // ============================================================================
-// 2. DANH SÁCH MƯỢN TRẢ (MUONTRA)
+// 2. DANH SACH MUON TRA (MUONTRA)
 // ============================================================================
 
 struct MuonTra {
-    char maSach[MAX_MASACH];  // Mã sách mà độc giả đã mượn
-    Date ngayMuon;            // Ngày mượn
-    Date ngayTra;             // Ngày trả (rỗng nếu chưa trả)
-    int trangThai;            // 0: Đang mượn, 1: Đã trả, 2: Làm mất sách
+    char maSach[MAX_MASACH];  // Ma sach ma doc gia da muon
+    Date ngayMuon;            // Ngay muon
+    Date ngayTra;             // Ngay tra (rong neu chua tra)
+    int trangThai;            // 0: Dang muon, 1: Da tra, 2: Lam mat sach
 
     MuonTra() {
         maSach[0] = '\0';
@@ -109,7 +109,7 @@ struct NodeMuonTra {
 
 typedef NodeMuonTra* DanhSachMuonTra;
 
-// Tạo Node Mượn Trả mới
+// Tao Node Muon Tra moi
 inline NodeMuonTra* taoNodeMuonTra(const MuonTra& thongTinMuonTra) {
     NodeMuonTra* nutMoi = new (std::nothrow) NodeMuonTra;
     if (nutMoi != nullptr) {
@@ -119,7 +119,7 @@ inline NodeMuonTra* taoNodeMuonTra(const MuonTra& thongTinMuonTra) {
     return nutMoi;
 }
 
-// Giải phóng danh sách liên kết đơn Mượn Trả
+// Giai phong danh sach lien ket don Muon Tra
 inline void giaiPhongMuonTra(NodeMuonTra*& conTroDau) {
     while (conTroDau != nullptr) {
         NodeMuonTra* nutTam = conTroDau;
@@ -129,7 +129,7 @@ inline void giaiPhongMuonTra(NodeMuonTra*& conTroDau) {
     conTroDau = nullptr;
 }
 
-// Đếm số lượng sách độc giả hiện đang mượn (trạng thái = 0)
+// Dem so luong sach doc gia hien dang muon (trang thai = 0)
 inline int demSachDangMuon(NodeMuonTra* conTroDau) {
     int soLuong = 0;
     for (NodeMuonTra* nutHienTai = conTroDau; nutHienTai != nullptr; nutHienTai = nutHienTai->pNext) {
@@ -140,7 +140,7 @@ inline int demSachDangMuon(NodeMuonTra* conTroDau) {
     return soLuong;
 }
 
-// Kiểm tra độc giả có sách nào đang mượn bị quá hạn (> 7 ngày) không
+// Kiem tra doc gia co sach nao dang muon bi qua han (> 7 ngay) khong
 inline bool coSachQuaHan(NodeMuonTra* conTroDau, const Date& ngayHienTai) {
     for (NodeMuonTra* nutHienTai = conTroDau; nutHienTai != nullptr; nutHienTai = nutHienTai->pNext) {
         if (nutHienTai->data.trangThai == MUON_DANG_MUON) {
@@ -154,18 +154,18 @@ inline bool coSachQuaHan(NodeMuonTra* conTroDau, const Date& ngayHienTai) {
 
 
 // ============================================================================
-// 3. ĐẦU SÁCH
+// 3. DAU SACH
 // ============================================================================
 
 struct DauSach {
-    char ISBN[MAX_ISBN];          // Mã ISBN duy nhất của đầu sách
-    char tenSach[MAX_TENSACH];    // Tên sách (dùng để sắp xếp danh sách)
-    int soTrang;                  // Số trang sách
-    char tacGia[MAX_TACGIA];      // Tác giả
-    int namXuatBan;               // Năm xuất bản
-    char theLoai[MAX_THELOAI];    // Thể loại sách
-    NodeDanhMucSach* dms;         // Con trỏ trỏ đến DSLK đơn các cuốn sách cụ thể
-    int soLuotMuon;               // Tổng số lượt mượn sách
+    char ISBN[MAX_ISBN];          // Ma ISBN duy nhat cua dau sach
+    char tenSach[MAX_TENSACH];    // Ten sach (dung de sap xep danh sach)
+    int soTrang;                  // So trang sach
+    char tacGia[MAX_TACGIA];      // Tac gia
+    int namXuatBan;               // Nam xuat ban
+    char theLoai[MAX_THELOAI];    // The loai sach
+    NodeDanhMucSach* dms;         // Con tro tro den DSLK don cac cuon sach cu the
+    int soLuotMuon;               // Tong so luot muon sach
 
     DauSach() {
         ISBN[0] = '\0';
@@ -180,8 +180,8 @@ struct DauSach {
 };
 
 struct DanhSachDauSach {
-    int n;                        // Số lượng đầu sách hiện tại (0 <= n <= MAX_DAUSACH)
-    DauSach* nodes[MAX_DAUSACH];  // Mảng con trỏ
+    int n;                        // So luong dau sach hien tai (0 <= n <= MAX_DAUSACH)
+    DauSach* nodes[MAX_DAUSACH];  // Mang con tro
 
     DanhSachDauSach() : n(0) {
         for (int i = 0; i < MAX_DAUSACH; ++i) {
@@ -190,7 +190,7 @@ struct DanhSachDauSach {
     }
 };
 
-// Khởi tạo danh sách đầu sách
+// Khoi tao danh sach dau sach
 inline void khoiTaoDanhSachDauSach(DanhSachDauSach& danhSach) {
     danhSach.n = 0;
     for (int i = 0; i < MAX_DAUSACH; ++i) {
@@ -198,7 +198,7 @@ inline void khoiTaoDanhSachDauSach(DanhSachDauSach& danhSach) {
     }
 }
 
-// Cấp phát một đầu sách mới
+// Cap phat mot dau sach moi
 inline DauSach* taoDauSach(const char* isbn, const char* ten, int soTrang,
                            const char* tacGia, int namXuatBan, const char* theLoai) {
     DauSach* dauSachMoi = new (std::nothrow) DauSach;
@@ -215,7 +215,7 @@ inline DauSach* taoDauSach(const char* isbn, const char* ten, int soTrang,
     return dauSachMoi;
 }
 
-// Giải phóng toàn bộ bộ nhớ của Danh sách đầu sách và các DMS liên kết
+// Giai phong toan bo bo nho cua Danh sach dau sach va cac DMS lien ket
 inline void giaiPhongDanhSachDauSach(DanhSachDauSach& danhSach) {
     for (int i = 0; i < danhSach.n; ++i) {
         if (danhSach.nodes[i] != nullptr) {
@@ -227,7 +227,7 @@ inline void giaiPhongDanhSachDauSach(DanhSachDauSach& danhSach) {
     danhSach.n = 0;
 }
 
-// Đếm tổng số bản sao và số bản sao cho mượn được của một đầu sách
+// Dem tong so ban sao va so ban sao cho muon duoc cua mot dau sach
 inline int demSoLuongBanSao(const DauSach* dauSach) {
     return dauSach ? demSoLuongDMS(dauSach->dms) : 0;
 }
@@ -238,16 +238,16 @@ inline int demSoLuongChoMuonDuoc(const DauSach* dauSach) {
 
 
 // ============================================================================
-// 4. DANH SÁCH THẺ ĐỘC GIẢ
+// 4. DANH SACH THE DOC GIA
 // ============================================================================
 
 struct TheDocGia {
-    int maThe;                    // Mã thẻ số nguyên sinh tự động
-    char ho[MAX_HO];              // Họ và tên đệm
-    char ten[MAX_TEN];            // Tên độc giả
-    char phai[MAX_PHAI];          // "Nam" hoặc "Nu"
-    int trangThai;                // 0: Thẻ bị khóa, 1: Thẻ hoạt động
-    NodeMuonTra* dsMuonTra;       // Con trỏ trỏ đến DSLK đơn các cuốn sách mượn trả
+    int maThe;                    // Ma the so nguyen sinh tu dong
+    char ho[MAX_HO];              // Ho va ten dem
+    char ten[MAX_TEN];            // Ten doc gia
+    char phai[MAX_PHAI];          // "Nam" hoac "Nu"
+    int trangThai;                // 0: The bi khoa, 1: The hoat dong
+    NodeMuonTra* dsMuonTra;       // Con tro tro den DSLK don cac cuon sach muon tra
 
     TheDocGia() {
         maThe = 0;
@@ -269,12 +269,12 @@ struct NodeDocGia {
 
 typedef NodeDocGia* TreeDocGia;
 
-// Khởi tạo Cây độc giả
+// Khoi tao Cay doc gia
 inline void khoiTaoTree(TreeDocGia& nutGoc) {
     nutGoc = nullptr;
 }
 
-// Cấp phát một Node độc giả mới
+// Cap phat mot Node doc gia moi
 inline NodeDocGia* taoNodeDocGia(const TheDocGia& theDocGia) {
     NodeDocGia* nutMoi = new (std::nothrow) NodeDocGia;
     if (nutMoi != nullptr) {
@@ -285,7 +285,7 @@ inline NodeDocGia* taoNodeDocGia(const TheDocGia& theDocGia) {
     return nutMoi;
 }
 
-// Giải phóng toàn bộ cây BST độc giả và danh sách mượn trả của từng độc giả
+// Giai phong toan bo cay BST doc gia va danh sach muon tra cua tung doc gia
 inline void giaiPhongTreeDocGia(TreeDocGia& nutGoc) {
     if (nutGoc == nullptr) return;
     giaiPhongTreeDocGia(nutGoc->pLeft);
@@ -295,13 +295,13 @@ inline void giaiPhongTreeDocGia(TreeDocGia& nutGoc) {
     nutGoc = nullptr;
 }
 
-// Đếm tổng số lượng độc giả trong cây
+// Dem tong so luong doc gia trong cay
 inline int demSoLuongDocGia(TreeDocGia nutGoc) {
     if (nutGoc == nullptr) return 0;
     return 1 + demSoLuongDocGia(nutGoc->pLeft) + demSoLuongDocGia(nutGoc->pRight);
 }
 
-// Đếm số lượng sách độc giả hiện đang mượn
+// Dem so luong sach doc gia hien dang muon
 inline int demSachDangMuon(const TheDocGia& theDocGia) {
     return demSachDangMuon(theDocGia.dsMuonTra);
 }
@@ -312,10 +312,10 @@ inline int demSachDangMuonDocGia(const TheDocGia& theDocGia) {
 
 
 // ============================================================================
-// 5. CÁC CẤU TRÚC PHỤ TRỢ
+// 5. CAC CAU TRUC PHU TRO
 // ============================================================================
 
-// --- 5.1 Cấu trúc mảng con trỏ độc giả tạm thời (Dùng cho sắp xếp & in ấn) ---
+// --- 5.1 Cau truc mang con tro doc gia tam thoi (Dung cho sap xep & in an) ---
 struct DanhSachDocGiaTam {
     int n;
     TheDocGia* nodes[MAX_DOCGIA];
@@ -323,7 +323,7 @@ struct DanhSachDocGiaTam {
     DanhSachDocGiaTam() : n(0) {}
 };
 
-// --- 5.2 Cấu trúc danh sách độc giả mượn sách quá hạn ---
+// --- 5.2 Cau truc danh sach doc gia muon sach qua han ---
 struct DocGiaQuaHan {
     int maThe;
     char hoTen[MAX_HO + MAX_TEN + 2];
@@ -341,7 +341,7 @@ struct DanhSachQuaHan {
     DanhSachQuaHan() : n(0) {}
 };
 
-// --- 5.3 Cấu trúc thống kê sách mượn nhiều nhất ---
+// --- 5.3 Cau truc thong ke sach muon nhieu nhat ---
 struct ThongKeSach {
     char ISBN[MAX_ISBN];
     char tenSach[MAX_TENSACH];

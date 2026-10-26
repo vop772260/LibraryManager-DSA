@@ -98,7 +98,7 @@ struct StateDauSach {
     bool dirty = true;
     int  lastViewMode = -1;
     int  dmsPage = 0;
-    const int dmsPageSize = 10;
+    int  dmsPageSize = 10;
 };
 
 // Trang thai Tab Muon Tra Sach
@@ -117,7 +117,7 @@ struct StateMuonTra {
 struct StateOverview {
     bool showFullOverdueModal = false;  // Man hinh rieng xem toan bo doc gia qua han
     int  overduePage = 0;
-    const int overduePageSize = 10;
+    int  overduePageSize = 10;
     bool dirty = true;
     int  tongDocGia = 0;
     int  theHoatDong = 0;

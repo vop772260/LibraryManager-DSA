@@ -174,9 +174,9 @@ inline void renderTabOverview(TreeDocGia& rootDocGia, DanhSachDauSach& dsDauSach
         char buf[32];
         snprintf(buf, sizeof(buf), "#%d", i + 1);
         Color topCol = C_MUTED;
-        if (i == 0) topCol = { 250, 204, 21, 255 };       // Vang Gold
-        else if (i == 1) topCol = { 203, 213, 225, 255 };  // Bac Silver
-        else if (i == 2) topCol = { 249, 115, 22, 255 };   // Dong Bronze
+        if (i == 0) topCol = Color{ 250, 204, 21, 255 };       // Hang 1 (Vang)
+        else if (i == 1) topCol = g_lightTheme ? Color{ 71, 85, 105, 255 } : Color{ 203, 213, 225, 255 };  // Hang 2 (Bac)
+        else if (i == 2) topCol = g_lightTheme ? Color{ 194, 65, 12, 255 } : Color{ 249, 115, 22, 255 };   // Hang 3 (Dong)
         DrawTextEx(g_fontBold, buf, { vungKhungTrai.x + 16.0f, toaDoYHang + 8.0f }, 14, 1.0f, topCol);
 
         DrawTextEx(g_fontBold, danhSachTopMuon.nodes[i].ISBN, { vungKhungTrai.x + 56.0f, toaDoYHang + 8.0f }, 13.0f, 1.0f, C_TEXT);
@@ -187,7 +187,7 @@ inline void renderTabOverview(TreeDocGia& rootDocGia, DanhSachDauSach& dsDauSach
 
         char shortTL[48];
         catNganChuoiUTF8(danhSachTopMuon.nodes[i].theLoai, shortTL, sizeof(shortTL), g_fontBold, 13.0f, 80.0f);
-        DrawTextEx(g_fontBold, shortTL, { vungKhungTrai.x + vungKhungTrai.width - 180.0f, toaDoYHang + 8.0f }, 13.0f, 1.0f, C_MUTED);
+        DrawTextEx(g_fontBold, shortTL, { vungKhungTrai.x + vungKhungTrai.width - 180.0f, toaDoYHang + 8.0f }, 13.0f, 1.0f, g_lightTheme ? Color{ 51, 65, 85, 255 } : C_MUTED);
 
         snprintf(buf, sizeof(buf), "%d lượt", danhSachTopMuon.nodes[i].soLuotMuon);
         DrawTextEx(g_fontBold, buf, { vungKhungTrai.x + vungKhungTrai.width - 90.0f, toaDoYHang + 8.0f }, 13.5f, 1.0f, C_SUCCESS);
@@ -256,29 +256,30 @@ inline void renderTabOverview(TreeDocGia& rootDocGia, DanhSachDauSach& dsDauSach
     }
 
     // ====================================================================
-    // DANH SACH DOC GIA MUON QUA HAN
+    // MODAL DANH SACH DOC GIA MUON QUA HAN
     // ====================================================================
     if (stTQ.showFullOverdueModal) {
         ModalInputScope modalInputScope;
-        // Lop phu mo toan man hinh (phu hop kich thuoc cua so thuc te)
-        DrawRectangle(0, 0, screenW, screenH, { 0, 0, 0, 215 });
 
-        float chieuRongModal = timMin(1080.0f, (float)screenW - 40.0f);
-        float chieuCaoModal = timMin(660.0f, (float)screenH - 40.0f);
+        float chieuRongModal = timMin(1560.0f, timMax(960.0f, (float)screenW - 80.0f));
+        float chieuCaoModal = timMin(920.0f, timMax(540.0f, (float)screenH - 60.0f));
         float toaDoXModal = (screenW - chieuRongModal) / 2.0f;
         float toaDoYModal = (screenH - chieuCaoModal) / 2.0f;
         Rectangle vungModal = { toaDoXModal, toaDoYModal, chieuRongModal, chieuCaoModal };
 
-        DrawRectangleRounded(vungModal, 0.03f, 6, C_PANEL);
-        DrawRectangleRoundedLinesEx(vungModal, 0.03f, 6, 2.0f, C_PRIMARY);
+        bool clickedClose = veKhungModalChuan(vungModal, screenW, screenH, C_DANGER, true);
+
+        if (clickedClose || IsKeyPressed(KEY_ESCAPE)) {
+            stTQ.showFullOverdueModal = false;
+        }
 
         // Tieu de Modal
-        DrawTextEx(g_fontBold, "DANH SÁCH ĐỘC GIẢ MƯỢN SÁCH QUÁ HẠN (SẮP XẾP GIẢM DẦN)", { toaDoXModal + 24.0f, toaDoYModal + 16.0f }, 18, 1.0f, C_TEXT);
+        DrawTextEx(g_fontBold, "DANH SÁCH ĐỘC GIẢ MƯỢN SÁCH QUÁ HẠN", { toaDoXModal + 24.0f, toaDoYModal + 18.0f }, 17.5f, 1.0f, C_TEXT);
         char qhSub[128];
         snprintf(qhSub, sizeof(qhSub), "Quy định mượn tối đa: 7 ngày   |   Tổng cộng: %d lượt mượn quá hạn", danhSachQuaHan.n);
-        DrawTextEx(g_fontBold, qhSub, { toaDoXModal + 24.0f, toaDoYModal + 40.0f }, 13.5f, 1.0f, C_TEXT);
+        DrawTextEx(g_fontReg, qhSub, { toaDoXModal + 24.0f, toaDoYModal + 44.0f }, 13.0f, 1.0f, C_MUTED);
 
-        DrawLine((int)toaDoXModal, (int)toaDoYModal + 64, (int)toaDoXModal + (int)chieuRongModal, (int)toaDoYModal + 64, C_PANEL_BORDER);
+        DrawLine((int)toaDoXModal, (int)toaDoYModal + 66, (int)toaDoXModal + (int)chieuRongModal, (int)toaDoYModal + 66, C_PANEL_BORDER);
 
         // Bang du lieu
         float toaDoYBangModal = toaDoYModal + 76.0f;
@@ -291,6 +292,10 @@ inline void renderTabOverview(TreeDocGia& rootDocGia, DanhSachDauSach& dsDauSach
         DrawTextEx(g_fontBold, "Tên Sách", { toaDoXModal + 540.0f, toaDoYBangModal + 7.0f }, 13.5f, 1.0f, C_TEXT);
         DrawTextEx(g_fontBold, "Ngày Mượn", { toaDoXModal + chieuRongModal - 220.0f, toaDoYBangModal + 7.0f }, 13.5f, 1.0f, C_TEXT);
         DrawTextEx(g_fontBold, "Quá Hạn", { toaDoXModal + chieuRongModal - 110.0f, toaDoYBangModal + 7.0f }, 13.5f, 1.0f, C_TEXT);
+
+        // Tinh so luong hang hien thi theo chieu cao modal
+        float availableRowsH = (chieuCaoModal - 64.0f) - (76.0f + 38.0f);
+        stTQ.overduePageSize = timMin(25, timMax(6, (int)(availableRowsH / 38.0f)));
 
         int tongSoTrangQuaHan = (danhSachQuaHan.n == 0) ? 1 : ((danhSachQuaHan.n + stTQ.overduePageSize - 1) / stTQ.overduePageSize);
         if (stTQ.overduePage >= tongSoTrangQuaHan) stTQ.overduePage = tongSoTrangQuaHan - 1;
@@ -339,21 +344,24 @@ inline void renderTabOverview(TreeDocGia& rootDocGia, DanhSachDauSach& dsDauSach
             DrawTextEx(g_fontBold, "Hiện không có độc giả nào mượn sách quá hạn.", { toaDoXModal + 30.0f, toaDoYBangModal + 60.0f }, 15.0f, 1.0f, C_SUCCESS);
         }
 
+        // Duong ngan cach Footer
+        DrawLine((int)toaDoXModal + 24, (int)(toaDoYModal + chieuCaoModal - 58.0f), (int)(toaDoXModal + chieuRongModal) - 24, (int)(toaDoYModal + chieuCaoModal - 58.0f), C_PANEL_BORDER);
+
         // Phan trang & Dieu huong o footer
         char pStr[64];
         snprintf(pStr, sizeof(pStr), "Trang %d / %d (Tổng cộng: %d lượt quá hạn)", stTQ.overduePage + 1, tongSoTrangQuaHan, danhSachQuaHan.n);
-        DrawTextEx(g_fontBold, pStr, { toaDoXModal + (chieuRongModal - 280.0f) / 2.0f, toaDoYModal + chieuCaoModal - 42.0f }, 14.0f, 1.0f, C_TEXT);
+        DrawTextEx(g_fontBold, pStr, { toaDoXModal + (chieuRongModal - 280.0f) / 2.0f, toaDoYModal + chieuCaoModal - 40.0f }, 13.5f, 1.0f, C_MUTED);
 
         bool prevDisabled = (stTQ.overduePage <= 0);
         bool nextDisabled = (stTQ.overduePage >= tongSoTrangQuaHan - 1);
 
-        if (GuiButton({ toaDoXModal + 24.0f, toaDoYModal + chieuCaoModal - 48.0f, 110.0f, 34.0f }, "< Trước", C_PANEL_ALT, C_TEXT, 13, false, 0.35f, prevDisabled)) {
+        if (GuiButton({ toaDoXModal + 24.0f, toaDoYModal + chieuCaoModal - 47.0f, 110.0f, 32.0f }, "< Trước", C_PANEL_ALT, C_TEXT, 13, false, 0.35f, prevDisabled)) {
             if (stTQ.overduePage > 0) stTQ.overduePage--;
         }
-        if (GuiButton({ toaDoXModal + chieuRongModal - 250.0f, toaDoYModal + chieuCaoModal - 48.0f, 110.0f, 34.0f }, "Sau >", C_PANEL_ALT, C_TEXT, 13, false, 0.35f, nextDisabled)) {
+        if (GuiButton({ toaDoXModal + chieuRongModal - 250.0f, toaDoYModal + chieuCaoModal - 47.0f, 110.0f, 32.0f }, "Sau >", C_PANEL_ALT, C_TEXT, 13, false, 0.35f, nextDisabled)) {
             if (stTQ.overduePage < tongSoTrangQuaHan - 1) stTQ.overduePage++;
         }
-        if (GuiButton({ toaDoXModal + chieuRongModal - 128.0f, toaDoYModal + chieuCaoModal - 48.0f, 104.0f, 34.0f }, "Đóng", C_PRIMARY, C_TEXT, 13, true, 0.35f)) {
+        if (GuiDialogButton({ toaDoXModal + chieuRongModal - 128.0f, toaDoYModal + chieuCaoModal - 47.0f, 104.0f, 32.0f }, "Đóng (ESC)", C_PRIMARY, Color{ 255, 255, 255, 255 }, Color{ 0, 0, 0, 0 }, 13.0f, true, 0.35f) || IsKeyPressed(KEY_ESCAPE)) {
             stTQ.showFullOverdueModal = false;
         }
     }

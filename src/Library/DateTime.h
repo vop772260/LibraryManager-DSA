@@ -6,7 +6,7 @@
 #include "Config.h"
 
 // ============================================================================
-// File: DateTime.h - Cấu trúc Date và các hàm xử lý thời gian
+// File: DateTime.h - Cau truc Date va cac ham xu ly thoi gian
 // ============================================================================
 
 struct Date {
@@ -14,21 +14,21 @@ struct Date {
     int thang;
     int nam;
 
-    // Khởi tạo mặc định
+    // Khoi tao mac dinh
     Date() : ngay(0), thang(0), nam(0) {}
 
-    // Khởi tạo có tham số
+    // Khoi tao co tham so
     Date(int ngayBanDau, int thangBanDau, int namBanDau)
         : ngay(ngayBanDau), thang(thangBanDau), nam(namBanDau) {}
 };
 
-// --- KIỂM TRA NĂM NHUẬN ---
-// Năm nhuận là năm chia hết cho 4 nhưng không chia hết cho 100, hoặc chia hết cho 400
+// --- KIEM TRA NAM NHUAN ---
+// Nam nhuan la nam chia het cho 4 nhung khong chia het cho 100, hoac chia het cho 400
 inline bool laNamNhuan(int nam) {
     return (nam % 400 == 0) || (nam % 4 == 0 && nam % 100 != 0);
 }
 
-// --- SỐ NGÀY TRONG THÁNG ---
+// --- SO NGAY TRONG THANG ---
 inline int soNgayTrongThang(int thang, int nam) {
     switch (thang) {
         case 1: case 3: case 5: case 7: case 8: case 10: case 12:
@@ -42,7 +42,7 @@ inline int soNgayTrongThang(int thang, int nam) {
     }
 }
 
-// --- KIỂM TRA TÍNH HỢP LỆ CỦA NGÀY THÁNG NĂM ---
+// --- KIEM TRA TINH HOP LE CUA NGAY THANG NAM ---
 inline bool laNgayHopLe(int ngay, int thang, int nam) {
     if (nam < 1900 || nam > 2100) return false;
     if (thang < 1 || thang > 12) return false;
@@ -54,12 +54,12 @@ inline bool laNgayHopLe(const Date& ngayKiemTra) {
     return laNgayHopLe(ngayKiemTra.ngay, ngayKiemTra.thang, ngayKiemTra.nam);
 }
 
-// --- KIỂM TRA NGÀY RỖNG (CHƯA ĐƯỢC THIẾT LẬP HOẶC ĐÃ RESET) ---
+// --- KIEM TRA NGAY RONG ---
 inline bool laNgayRong(const Date& ngayKiemTra) {
     return (ngayKiemTra.ngay == 0 && ngayKiemTra.thang == 0 && ngayKiemTra.nam == 0);
 }
 
-// --- LẤY NGÀY HIỆN TẠI TỪ HỆ THỐNG MÁY TÍNH ---
+// --- LAY NGAY HIEN TAI TU HE THONG MAY TINH ---
 inline Date layNgayHienTai() {
     time_t thoiGianHeThong = time(NULL);
     tm* thoiGianHienTai = localtime(&thoiGianHeThong);
@@ -70,18 +70,18 @@ inline Date layNgayHienTai() {
     return ngayHienTai;
 }
 
-// --- LẤY NĂM HIỆN TẠI ---
+// --- LAY NAM HIEN TAI ---
 inline int layNamHienTai() {
     time_t thoiGianHeThong = time(NULL);
     tm* thoiGianHienTai = localtime(&thoiGianHeThong);
     return thoiGianHienTai ? (thoiGianHienTai->tm_year + 1900) : 2026;
 }
 
-// --- SO SÁNH 2 MỐC THỜI GIAN ---
-// Trả về:
-//  -1 nếu ngayThuNhat < ngayThuHai (ngayThuNhat xảy ra trước ngayThuHai)
-//   0 nếu ngayThuNhat == ngayThuHai
-//   1 nếu ngayThuNhat > ngayThuHai (ngayThuNhat xảy ra sau ngayThuHai)
+// --- SO SANH 2 MOC THOI GIAN ---
+// Tra ve:
+//  -1 neu ngayThuNhat < ngayThuHai (ngayThuNhat xay ra truoc ngayThuHai)
+//   0 neu ngayThuNhat == ngayThuHai
+//   1 neu ngayThuNhat > ngayThuHai (ngayThuNhat xay ra sau ngayThuHai)
 inline int soSanhNgay(const Date& ngayThuNhat, const Date& ngayThuHai) {
     if (ngayThuNhat.nam != ngayThuHai.nam)
         return (ngayThuNhat.nam < ngayThuHai.nam) ? -1 : 1;
@@ -92,8 +92,7 @@ inline int soSanhNgay(const Date& ngayThuNhat, const Date& ngayThuHai) {
     return 0;
 }
 
-// --- TÍNH TỔNG SỐ NGÀY TỪ MỐC CHUẨN ĐẾN NGÀY CAN TINH (Rata Die Algorithm) ---
-// Giải thuật chuẩn tính toán lịch Gregory để tính hiệu ngày chính xác tuyệt đối
+// Tinh tong so ngay tu moc 0 theo lich Gregory (Rata Die)
 inline long long soNgayTuMoc0(const Date& ngayCanTinh) {
     int nam = ngayCanTinh.nam;
     int thang = ngayCanTinh.thang;
@@ -104,15 +103,15 @@ inline long long soNgayTuMoc0(const Date& ngayCanTinh) {
     return 365LL * nam + nam / 4 - nam / 100 + nam / 400 + (153 * (thang + 1)) / 5 + ngayCanTinh.ngay - 1;
 }
 
-// --- TÍNH KHOẢNG CÁCH NGÀY GIỮA 2 MỐC THỜI GIAN (denNgay - tuNgay) ---
-// Nếu denNgay sau tuNgay, kết quả trả về là số dương
+// --- TINH KHOANG CACH NGAY GIUA 2 MOC THOI GIAN (denNgay - tuNgay) ---
+// Neu denNgay sau tuNgay, ket qua tra ve la so duong
 inline int khoangCachNgay(const Date& tuNgay, const Date& denNgay) {
     if (!laNgayHopLe(tuNgay) || !laNgayHopLe(denNgay)) return 0;
     return (int)(soNgayTuMoc0(denNgay) - soNgayTuMoc0(tuNgay));
 }
 
-// --- TÍNH SỐ NGÀY QUÁ HẠN (QUY ĐỊNH 7 NGÀY) ---
-// Trả về số ngày quá hạn (> 0 nếu quá hạn, = 0 nếu chưa quá hạn)
+// --- TINH SO NGAY QUA HAN (QUY DINH 7 NGAY) ---
+// Tra ve so ngay qua han (> 0 neu qua han, = 0 neu chua qua han)
 inline int tinhSoNgayQuaHan(const Date& ngayMuon, const Date& ngayHienTai, int soNgayToiDa = SO_NGAY_MUON_TOI_DA) {
     if (laNgayRong(ngayMuon)) return 0;
     int soNgayDaGiu = khoangCachNgay(ngayMuon, ngayHienTai);
@@ -122,7 +121,7 @@ inline int tinhSoNgayQuaHan(const Date& ngayMuon, const Date& ngayHienTai, int s
     return 0;
 }
 
-// --- CỘNG / TRỪ SỐ NGÀY VÀO MỘT DATE (HỖ TRỢ CẢ SỐ NGÀY ÂM VÀ DƯƠNG) ---
+// --- CONG / TRU SO NGAY VAO MOT DATE (HO TRO CA SO NGAY AM VA DUONG) ---
 inline Date congNgay(Date ngayGoc, int soNgay) {
     ngayGoc.ngay += soNgay;
     while (ngayGoc.ngay > soNgayTrongThang(ngayGoc.thang, ngayGoc.nam)) {
@@ -144,7 +143,7 @@ inline Date congNgay(Date ngayGoc, int soNgay) {
     return ngayGoc;
 }
 
-// --- ĐỊNH DẠNG NGÀY THÀNH CHUỖI "DD/MM/YYYY" ---
+// --- DINH DANG NGAY THANH CHUOI "DD/MM/YYYY" ---
 inline void dinhDangNgay(const Date& ngayCanDinhDang, char* chuoiKetQua, int doDaiToiDa = 12) {
     if (chuoiKetQua == nullptr || doDaiToiDa < 11) return;
     if (laNgayRong(ngayCanDinhDang)) {
@@ -154,7 +153,7 @@ inline void dinhDangNgay(const Date& ngayCanDinhDang, char* chuoiKetQua, int doD
     snprintf(chuoiKetQua, doDaiToiDa, "%02d/%02d/%04d", ngayCanDinhDang.ngay, ngayCanDinhDang.thang, ngayCanDinhDang.nam);
 }
 
-// --- ĐỌC NGÀY TỪ CHUỖI KÝ TỰ ---
+// --- DOC NGAY TU CHUOI KY TU ---
 inline bool docNgayTuChuoi(const char* chuoiNgay, Date& ngayKetQua) {
     if (chuoiNgay == nullptr || chuoiNgay[0] == '\0') return false;
     char boDem[32];
@@ -165,7 +164,7 @@ inline bool docNgayTuChuoi(const char* chuoiNgay, Date& ngayKetQua) {
     }
     boDem[doDai] = '\0';
 
-    // Xóa khoảng trắng đầu cuối
+    // Xoa khoang trang dau cuoi
     while (doDai > 0 && (boDem[doDai - 1] == ' ' || boDem[doDai - 1] == '\t' || boDem[doDai - 1] == '\r' || boDem[doDai - 1] == '\n')) {
         boDem[doDai - 1] = '\0';
         doDai--;

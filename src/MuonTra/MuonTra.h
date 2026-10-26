@@ -29,7 +29,7 @@ int layDanhSachMaSachDangMuon(const TheDocGia& theDocGia, char dsMaSach[][MAX_MA
 // Kiem tra cuon sach maSach co phai la sach bao mat chua boi thuong cua doc gia khong
 bool laSachBaoMat(const TheDocGia& theDocGia, const char* maSach);
 
-// Đối soát đồng bộ dữ liệu mượn trả: cập nhật số lượt mượn và trạng thái các cuốn sách trong kho
+// Doi soat dong bo du lieu muon tra: cap nhat so luot muon va trang thai cac cuon sach trong kho
 void doiSoatDuLieuHeThong(TreeDocGia nutGocDocGia, DanhSachDauSach& dsDauSach);
 
 // Thu thap doc gia muon sach qua han tu cay BST

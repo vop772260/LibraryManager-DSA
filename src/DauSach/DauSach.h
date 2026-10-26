@@ -79,17 +79,17 @@ struct ThongKeDauSach {
 };
 void thongKeKhoDauSach(const DanhSachDauSach& dsDauSach, ThongKeDauSach& ketQua);
 
-// Cấu trúc gợi ý tìm kiếm sách nhanh cho giao diện
+// Cau truc goi y tim kiem sach nhanh cho giao dien
 struct SuggestSach {
     char maSach[MAX_MASACH];
     char tenSach[MAX_TENSACH];
     char viTri[MAX_VITRI];
 };
 
-// Tìm danh sách gợi ý sách sẵn sàng cho mượn theo từ khóa
+// Tim danh sach goi y sach san sang cho muon theo tu khoa
 void timGoiYSach(const DanhSachDauSach& dsDauSach, const char* tuKhoa, SuggestSach* danhSachGoiY, int soLuongToiDa, int& soLuongTimDuoc);
 
-// Lưu trữ và nạp dữ liệu đầu sách
+// Luu tru va nap du lieu dau sach
 bool docFileDauSach(DanhSachDauSach& dsDauSach, const char* tenTepTin);
 bool ghiFileDauSach(const DanhSachDauSach& dsDauSach, const char* tenTepTin);
 

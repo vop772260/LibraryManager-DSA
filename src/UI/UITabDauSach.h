@@ -314,8 +314,8 @@ inline void renderTabDauSach(TreeDocGia& rootDocGia, DanhSachDauSach& dsDauSach,
         }
         if (stDS.filterTinhTrang != 0) {
             int soCuonChoMuonDuoc = demSoLuongChoMuonDuoc(ds);
-            if (stDS.filterTinhTrang == 1 && soCuonChoMuonDuoc <= 0) continue; // Còn sách (soCuonChoMuonDuoc > 0)
-            if (stDS.filterTinhTrang == 2 && soCuonChoMuonDuoc > 0) continue;  // Hết sách (soCuonChoMuonDuoc == 0)
+            if (stDS.filterTinhTrang == 1 && soCuonChoMuonDuoc <= 0) continue; // Con sach (soCuonChoMuonDuoc > 0)
+            if (stDS.filterTinhTrang == 2 && soCuonChoMuonDuoc > 0) continue;  // Het sach (soCuonChoMuonDuoc == 0)
         }
         danhSachHienThi[countHienThi++] = ds;
     }
@@ -400,7 +400,7 @@ inline void renderTabDauSach(TreeDocGia& rootDocGia, DanhSachDauSach& dsDauSach,
     DrawTextEx(g_fontBold, "Còn/Tổng", { panelRect.x + panelRect.width - 135, (float)tableY + 7 }, 13.5f, 1.0f, C_TEXT);
 
     // ------------------------------------------------------------------------
-    // THANH TÌM KIẾM & LỌC ĐA TRƯỜNG (NGAY DƯỚI THANH TIÊU ĐỀ BẢNG)
+    // THANH TIM KIEM & LOC DA TRUONG (NGAY DUOI THANH TIEU DE BANG)
     // ------------------------------------------------------------------------
     float filterBarY = (float)tableY + 34.0f;
     DrawRectangleRounded({ panelRect.x + 20.0f, filterBarY, panelRect.width - 40.0f, 32.0f }, 0.25f, 6, C_PANEL_ALT);
@@ -432,7 +432,7 @@ inline void renderTabDauSach(TreeDocGia& rootDocGia, DanhSachDauSach& dsDauSach,
     // 6. Loc So Trang
     GuiTextInput({ panelRect.x + panelRect.width - 205, filterBarY + 3, 60, 26 }, stDS.filterSoTrang, (int)sizeof(stDS.filterSoTrang), 406, stDS.activeInputId, "", true);
 
-    // 7. Loc Tinh trang sach (Còn / Hết) - ĐÚNG CỘT CÒN/TỔNG
+    // 7. Loc Tinh trang sach (Con / Het)
     const char* const filterTinhTrangOpts[] = { "Tất cả", "Còn sách", "Hết sách" };
     Rectangle filterTinhTrangRect = { panelRect.x + panelRect.width - 135.0f, filterBarY + 3, 110.0f, 26.0f };
     bool trangThaiMenuTinhTrangCu = stDS.filterTinhTrangOpen;
@@ -776,36 +776,46 @@ inline void renderTabDauSach(TreeDocGia& rootDocGia, DanhSachDauSach& dsDauSach,
     // Modal danh muc sach
     if (stDS.showDMSModal && stDS.selectedIdx >= 0 && stDS.selectedIdx < countHienThi) {
         ModalInputScope modalInputScope;
-        DrawRectangle(0, 0, screenW, screenH, { 0, 0, 0, 195 });
 
-        float dmsW = timMin(780.0f, (float)screenW - 40.0f);
-        float dmsH = timMin(520.0f, (float)screenH - 40.0f);
+        float dmsW = timMin(1200.0f, timMax(780.0f, (float)screenW - 80.0f));
+        float dmsH = timMin(840.0f, timMax(520.0f, (float)screenH - 60.0f));
         float dmsX = (screenW - dmsW) / 2.0f;
         float dmsY = (screenH - dmsH) / 2.0f;
         Rectangle boxRect = { dmsX, dmsY, dmsW, dmsH };
 
-        DrawRectangleRounded(boxRect, 0.05f, 6, C_PANEL);
-        DrawRectangleRoundedLinesEx(boxRect, 0.05f, 6, 2.0f, C_PRIMARY);
+        bool clickedClose = veKhungModalChuan(boxRect, screenW, screenH, C_PRIMARY, true);
+
+        if (clickedClose) {
+            stDS.showDMSModal = false;
+        }
 
         DauSach* dauSachDangChon = danhSachHienThi[stDS.selectedIdx];
-        DrawTextEx(g_fontBold, "CHI TIẾT DANH MỤC SÁCH (CÁC MÃ SÁCH & TRẠNG THÁI)", { dmsX + 24, dmsY + 18 }, 17, 1.0f, C_PRIMARY);
+        DrawTextEx(g_fontBold, "CHI TIẾT DANH MỤC SÁCH", { dmsX + 24.0f, dmsY + 18.0f }, 17.5f, 1.0f, C_TEXT);
 
         char chuoiThongTinDauSach[256];
         snprintf(chuoiThongTinDauSach, sizeof(chuoiThongTinDauSach), "Đầu sách: %s   |   ISBN: %s   |   Thể loại: %s   |   Lượt mượn: %d",
                  dauSachDangChon->tenSach, dauSachDangChon->ISBN, dauSachDangChon->theLoai, dauSachDangChon->soLuotMuon);
-        DrawTextEx(g_fontBold, chuoiThongTinDauSach, { dmsX + 24, dmsY + 46 }, 13.5f, 1.0f, C_TEXT);
+        DrawTextEx(g_fontReg, chuoiThongTinDauSach, { dmsX + 24.0f, dmsY + 44.0f }, 13.0f, 1.0f, C_MUTED);
 
         DrawLine((int)dmsX + 24, (int)dmsY + 68, (int)dmsX + (int)dmsW - 24, (int)dmsY + 68, C_PANEL_BORDER);
 
         int dmsTableY = (int)dmsY + 78;
         DrawRectangleRounded({ dmsX + 24.0f, (float)dmsTableY, dmsW - 48.0f, 28.0f }, 0.25f, 6, C_SIDEBAR);
-        DrawTextEx(g_fontBold, "STT", { dmsX + 35, (float)dmsTableY + 6 }, 13.5f, 1.0f, C_TEXT);
-        DrawTextEx(g_fontBold, "Mã Sách", { dmsX + 85, (float)dmsTableY + 6 }, 13.5f, 1.0f, C_TEXT);
-        DrawTextEx(g_fontBold, "Vị Trí", { dmsX + 260, (float)dmsTableY + 6 }, 13.5f, 1.0f, C_TEXT);
-        DrawTextEx(g_fontBold, "Trạng Thái Cuốn Sách", { dmsX + dmsW - 270, (float)dmsTableY + 6 }, 13.5f, 1.0f, C_TEXT);
+        DrawTextEx(g_fontBold, "STT", { dmsX + 35.0f, (float)dmsTableY + 6.0f }, 13.5f, 1.0f, C_TEXT);
+        DrawTextEx(g_fontBold, "Mã Sách", { dmsX + 85.0f, (float)dmsTableY + 6.0f }, 13.5f, 1.0f, C_TEXT);
+        DrawTextEx(g_fontBold, "Vị Trí", { dmsX + 260.0f, (float)dmsTableY + 6.0f }, 13.5f, 1.0f, C_TEXT);
+        DrawTextEx(g_fontBold, "Trạng Thái Cuốn Sách", { dmsX + dmsW - 270.0f, (float)dmsTableY + 6.0f }, 13.5f, 1.0f, C_TEXT);
 
-        // Thu thap cac ban sao co phan trang (ho tro khong gioi han so ban sao)
-        DanhMucSach dmsList[10];
+        // Footer va thanh phan trang
+        int addDmsY = (int)dmsY + (int)dmsH - 46;
+        float pagY = (float)addDmsY - 42.0f;
+
+        // Tinh so hang hien thi theo chieu cao modal
+        float vungBangDMS = (pagY - 6.0f) - ((float)dmsTableY + 32.0f);
+        stDS.dmsPageSize = timMin(25, timMax(6, (int)(vungBangDMS / 32.0f)));
+
+        // Thu thap cac ban sao theo phan trang
+        DanhMucSach dmsList[32];
         int tongSoCuonSachDMS = 0;
         int dmsCount = layTrangDanhMucSach(dauSachDangChon, stDS.dmsPage, stDS.dmsPageSize, dmsList, tongSoCuonSachDMS);
 
@@ -814,6 +824,7 @@ inline void renderTabDauSach(TreeDocGia& rootDocGia, DanhSachDauSach& dsDauSach,
         if (stDS.dmsPage >= tongSoTrangDMS) stDS.dmsPage = tongSoTrangDMS - 1;
         if (stDS.dmsPage < 0) stDS.dmsPage = 0;
         int skip = stDS.dmsPage * stDS.dmsPageSize;
+        if (stDS.selectedDmsIdx >= dmsCount) stDS.selectedDmsIdx = timMax(0, dmsCount - 1);
 
         // Dieu huong ban phim trong modal DMS
         bool triggerThanhLy = false;
@@ -848,15 +859,15 @@ inline void renderTabDauSach(TreeDocGia& rootDocGia, DanhSachDauSach& dsDauSach,
         for (int k = 0; k < dmsCount; ++k) {
             const DanhMucSach& q = dmsList[k];
             int stt = skip + k + 1;
-            int rowY = dmsTableY + 30 + k * 30;
-            Rectangle rRect = { dmsX + 24, (float)rowY, dmsW - 48, 28.0f };
+            float rowY = (float)dmsTableY + 32.0f + (float)k * 32.0f;
+            Rectangle rRect = { dmsX + 24.0f, rowY, dmsW - 48.0f, 28.0f };
 
             bool isDmsSel = (k == stDS.selectedDmsIdx);
             Vector2 mouse = GetMousePosition();
             int cellField = -1;
-            if (mouse.x >= dmsX + 85 && mouse.x < dmsX + 240) cellField = 0;
-            else if (mouse.x >= dmsX + 260 && mouse.x < dmsX + dmsW - 270) cellField = 1;
-            else if (mouse.x >= dmsX + dmsW - 270 && mouse.x < dmsX + dmsW - 45) cellField = 2;
+            if (mouse.x >= dmsX + 85.0f && mouse.x < dmsX + 240.0f) cellField = 0;
+            else if (mouse.x >= dmsX + 260.0f && mouse.x < dmsX + dmsW - 270.0f) cellField = 1;
+            else if (mouse.x >= dmsX + dmsW - 270.0f && mouse.x < dmsX + dmsW - 45.0f) cellField = 2;
             if (!IsUIInputBlocked() && CheckCollisionPointRec(mouse, rRect) && cellField >= 0 && IsMouseButtonPressed(MOUSE_BUTTON_RIGHT)) {
                 g_contextMenu.open = true;
                 g_contextMenu.position = mouse;
@@ -879,14 +890,14 @@ inline void renderTabDauSach(TreeDocGia& rootDocGia, DanhSachDauSach& dsDauSach,
 
             char num[16];
             snprintf(num, sizeof(num), "%d", stt);
-            DrawTextEx(g_fontBold, num, { dmsX + 35, (float)rowY + 6 }, 13.5f, 1.0f, C_TEXT);
-            DrawTextEx(g_fontBold, q.maSach, { dmsX + 85, (float)rowY + 6 }, 13.5f, 1.0f, C_PRIMARY);
-            DrawTextEx(g_fontBold, q.viTri, { dmsX + 260, (float)rowY + 6 }, 13.5f, 1.0f, C_TEXT);
+            DrawTextEx(g_fontBold, num, { dmsX + 35.0f, rowY + 6.0f }, 13.5f, 1.0f, C_TEXT);
+            DrawTextEx(g_fontBold, q.maSach, { dmsX + 85.0f, rowY + 6.0f }, 13.5f, 1.0f, C_PRIMARY);
+            DrawTextEx(g_fontBold, q.viTri, { dmsX + 260.0f, rowY + 6.0f }, 13.5f, 1.0f, C_TEXT);
 
             bool doThanhLyThis = false;
             if (q.trangThai == SACH_CHO_MUON) {
-                DrawTextEx(g_fontBold, "0: Chưa cho mượn", { dmsX + dmsW - 260, (float)rowY + 6 }, 13.5f, 1.0f, C_SUCCESS);
-                if (GuiButton({ dmsX + dmsW - 135, (float)rowY + 2, 85, 24 }, "Thanh Lý", C_PANEL_ALT, C_DANGER, 12.5f, true, 0.35f)) {
+                DrawTextEx(g_fontBold, "0: Chưa cho mượn", { dmsX + dmsW - 260.0f, rowY + 6.0f }, 13.5f, 1.0f, C_SUCCESS);
+                if (GuiButton({ dmsX + dmsW - 135.0f, rowY + 2.0f, 85.0f, 24.0f }, "Thanh Lý", C_PANEL_ALT, C_DANGER, 12.5f, true, 0.35f)) {
                     doThanhLyThis = true;
                 }
                 if (triggerThanhLy && isDmsSel) {
@@ -896,42 +907,41 @@ inline void renderTabDauSach(TreeDocGia& rootDocGia, DanhSachDauSach& dsDauSach,
                     yeuCauThanhLySach(dsDauSach, stDS, dauSachDangChon, q.maSach, q.viTri);
                 }
             } else if (q.trangThai == SACH_DA_MUON) {
-                DrawTextEx(g_fontBold, "1: Đã cho mượn", { dmsX + dmsW - 260, (float)rowY + 6 }, 13.5f, 1.0f, C_WARNING);
+                DrawTextEx(g_fontBold, "1: Đã cho mượn", { dmsX + dmsW - 260.0f, rowY + 6.0f }, 13.5f, 1.0f, C_WARNING);
             } else {
-                DrawTextEx(g_fontBold, "2: Đã thanh lý", { dmsX + dmsW - 260, (float)rowY + 6 }, 13.5f, 1.0f, C_DANGER);
+                DrawTextEx(g_fontBold, "2: Đã thanh lý", { dmsX + dmsW - 260.0f, rowY + 6.0f }, 13.5f, 1.0f, C_DANGER);
             }
         }
 
         if (tongSoCuonSachDMS == 0) {
-            DrawTextEx(g_fontBold, "Đầu sách này hiện chưa có cuốn sách nào trong kho.", { dmsX + 35, (float)dmsTableY + 45 }, 14, 1.0f, C_MUTED);
-            DrawTextEx(g_fontBold, "Nhập số lượng & vị trí ở hàng dưới để thêm các bản sao cụ thể.", { dmsX + 35, (float)dmsTableY + 75 }, 13.5f, 1.0f, C_TEXT);
+            DrawTextEx(g_fontBold, "Đầu sách này hiện chưa có cuốn sách nào trong kho.", { dmsX + 35.0f, (float)dmsTableY + 45.0f }, 14, 1.0f, C_MUTED);
+            DrawTextEx(g_fontBold, "Nhập số lượng & vị trí ở hàng dưới để thêm các bản sao cụ thể.", { dmsX + 35.0f, (float)dmsTableY + 75.0f }, 13.5f, 1.0f, C_TEXT);
         }
 
-        // Thanh phan trang cho modal Danh muc sach khi co tren 10 ban sao
-        if (tongSoTrangDMS > 1) {
-            float pagY = (float)dmsTableY + 30 + 10 * 30 + 4.0f;
-            char pStr[64];
-            snprintf(pStr, sizeof(pStr), "Trang %d / %d (Tổng %d bản sao)", stDS.dmsPage + 1, tongSoTrangDMS, tongSoCuonSachDMS);
-            DrawTextEx(g_fontBold, pStr, { dmsX + 35, pagY + 4 }, 13.0f, 1.0f, C_MUTED);
+        // Thanh phan trang cho modal Danh muc sach
+        char pStr[64];
+        snprintf(pStr, sizeof(pStr), "Trang %d / %d (Tổng %d bản sao)", stDS.dmsPage + 1, tongSoTrangDMS, tongSoCuonSachDMS);
+        DrawTextEx(g_fontBold, pStr, { dmsX + 35.0f, pagY + 4.0f }, 13.0f, 1.0f, C_MUTED);
 
-            if (GuiButton({ dmsX + dmsW - 240, pagY, 95, 26 }, "< Trước", C_PANEL_ALT, C_TEXT, 12.5f, true, 0.35f, stDS.dmsPage <= 0)) {
+        if (tongSoTrangDMS > 1) {
+            if (GuiButton({ dmsX + dmsW - 240.0f, pagY, 95.0f, 26.0f }, "< Trước", C_PANEL_ALT, C_TEXT, 12.5f, true, 0.35f, stDS.dmsPage <= 0)) {
                 if (stDS.dmsPage > 0) { stDS.dmsPage--; stDS.selectedDmsIdx = 0; }
             }
-            if (GuiButton({ dmsX + dmsW - 135, pagY, 95, 26 }, "Sau >", C_PANEL_ALT, C_TEXT, 12.5f, true, 0.35f, stDS.dmsPage >= tongSoTrangDMS - 1)) {
+            if (GuiButton({ dmsX + dmsW - 135.0f, pagY, 95.0f, 26.0f }, "Sau >", C_PANEL_ALT, C_TEXT, 12.5f, true, 0.35f, stDS.dmsPage >= tongSoTrangDMS - 1)) {
                 if (stDS.dmsPage < tongSoTrangDMS - 1) { stDS.dmsPage++; stDS.selectedDmsIdx = 0; }
             }
         }
 
         // Footer: Them ban sao (cuon sach) moi cho dau sach nay
-        int addDmsY = (int)dmsY + (int)dmsH - 52;
         DrawLine((int)dmsX + 24, addDmsY - 10, (int)dmsX + (int)dmsW - 24, addDmsY - 10, C_PANEL_BORDER);
 
-        DrawTextEx(g_fontBold, "+ Bản sao:", { dmsX + 24, (float)addDmsY + 6 }, 13.5f, 1.0f, C_TEXT);
-        GuiTextInput({ dmsX + 95, (float)addDmsY + 2, 45, 28 }, stDS.addDmsSoLuong, (int)sizeof(stDS.addDmsSoLuong), 601, stDS.activeInputId, "SL", true);
-        DrawTextEx(g_fontBold, "Vị trí:", { dmsX + 148, (float)addDmsY + 6 }, 13.5f, 1.0f, C_TEXT);
-        GuiTextInput({ dmsX + 190, (float)addDmsY + 2, 140, 28 }, stDS.addDmsViTri, MAX_VITRI, 602, stDS.activeInputId, "Vị trí...");
+        DrawTextEx(g_fontBold, "+ Bản sao:", { dmsX + 24.0f, (float)addDmsY + 6.0f }, 13.5f, 1.0f, C_TEXT);
+        GuiTextInput({ dmsX + 95.0f, (float)addDmsY + 2.0f, 45.0f, 28.0f }, stDS.addDmsSoLuong, (int)sizeof(stDS.addDmsSoLuong), 601, stDS.activeInputId, "SL", true);
+        DrawTextEx(g_fontBold, "Vị trí:", { dmsX + 148.0f, (float)addDmsY + 6.0f }, 13.5f, 1.0f, C_TEXT);
+        float viTriW = timMin(260.0f, timMax(140.0f, dmsW - 550.0f));
+        GuiTextInput({ dmsX + 192.0f, (float)addDmsY + 2.0f, viTriW, 28.0f }, stDS.addDmsViTri, MAX_VITRI, 602, stDS.activeInputId, "Vị trí...");
 
-        bool doAddCopy = GuiButton({ dmsX + 340, (float)addDmsY + 2, 145, 28 }, "+ Thêm Cuốn Sách", C_SUCCESS, C_TEXT, 13.0f, true, 0.35f);
+        bool doAddCopy = GuiButton({ dmsX + 192.0f + viTriW + 10.0f, (float)addDmsY + 2.0f, 145.0f, 28.0f }, "+ Thêm Cuốn Sách", C_SUCCESS, C_TEXT, 13.0f, true, 0.35f);
         if ((stDS.activeInputId == 601 || stDS.activeInputId == 602) && IsEnterPressed()) doAddCopy = true;
         if (doAddCopy) {
             int sl = 0;
@@ -955,7 +965,7 @@ inline void renderTabDauSach(TreeDocGia& rootDocGia, DanhSachDauSach& dsDauSach,
             }
         }
 
-        if (GuiButton({ dmsX + dmsW - 130, (float)addDmsY + 2, 106, 28 }, "Đóng", C_PRIMARY, C_TEXT, 13, true, 0.35f) ||
+        if (GuiDialogButton({ dmsX + dmsW - 130.0f, (float)addDmsY + 2.0f, 106.0f, 28.0f }, "Đóng (ESC)", C_PRIMARY, Color{ 255, 255, 255, 255 }, Color{ 0, 0, 0, 0 }, 13.0f, true, 0.35f) ||
             (!g_contextMenu.open && IsKeyPressed(KEY_ESCAPE))) {
             stDS.showDMSModal = false;
         }

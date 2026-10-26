@@ -223,7 +223,7 @@ inline void renderTabDocGia(TreeDocGia& rootDocGia, StateDocGia& stDG, Rectangle
     DrawTextEx(g_fontBold, "Đang Mượn", { panelRect.x + 735, (float)tableY + 7 }, 13.5f, 1.0f, C_TEXT);
 
     // ------------------------------------------------------------------------
-    // THANH TÌM KIẾM & LỌC ĐA TRƯỜNG (NGAY DƯỚI THANH TIÊU ĐỀ BẢNG)
+    // THANH TIM KIEM & LOC DA TRUONG (NGAY DUOI THANH TIEU DE BANG)
     // ------------------------------------------------------------------------
     float filterBarY = (float)tableY + 34.0f;
     DrawRectangleRounded({ panelRect.x + 20.0f, filterBarY, panelRect.width - 40.0f, 32.0f }, 0.25f, 6, C_PANEL_ALT);
@@ -598,7 +598,8 @@ inline void renderTabDocGia(TreeDocGia& rootDocGia, StateDocGia& stDG, Rectangle
 
             int cnt = demSachDangMuonDocGia(*docGiaHienTai);
             snprintf(buf, sizeof(buf), "%d / 3 cuốn", cnt);
-            DrawTextEx(g_fontBold, buf, { panelRect.x + 735, (float)toaDoYHang + 7 }, 13.5f, 1.0f, C_MUTED);
+            Color cntCol = (cnt >= 3) ? C_DANGER : ((cnt > 0) ? C_PRIMARY : C_MUTED);
+            DrawTextEx(g_fontBold, buf, { panelRect.x + 735, (float)toaDoYHang + 7 }, 13.5f, 1.0f, cntCol);
         }
     }
 

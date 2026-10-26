@@ -16,17 +16,17 @@ inline bool g_nativeDialogActive = false;
 
 inline const char* layTieuDeMacDinh(PopupType type) {
     switch (type) {
-        case POPUP_SUCCESS: return "Thành Công";
-        case POPUP_ERROR:   return "Lỗi";
+        case POPUP_SUCCESS: return "Thao Tác Thành Công";
+        case POPUP_ERROR:   return "Lỗi Hệ Thống";
         case POPUP_WARNING: return "Cảnh Báo";
-        case POPUP_INFO:    return "Thông Báo";
-        default:            return "Thông Báo";
+        case POPUP_INFO:    return "Thông Báo Hệ Thống";
+        default:            return "Thông Báo Hệ Thống";
     }
 }
 
 typedef void (*NativeDialogCallback)(void* context);
 
-// Cấu trúc quản lý Hộp thoại thông báo & Xác nhận thuần Raylib (Native In-Engine Dialogs)
+// Cau truc quan ly Hop thoai thong bao & Xac nhan thuan Raylib (Native In-Engine Dialogs)
 struct NativeModalDialog {
     bool active = false;
     bool openedThisFrame = false;
@@ -39,6 +39,7 @@ struct NativeModalDialog {
     NativeDialogCallback onConfirm = nullptr;
     NativeDialogCallback onCancel = nullptr;
     char contextBuffer[128] = {0};
+    float animProgress = 1.0f;
 };
 
 inline NativeModalDialog g_nativeDialog;
@@ -48,9 +49,15 @@ inline void showPopup(PopupType type, const char* title, const char* message) {
     g_nativeDialogActive = true;
     g_nativeDialog.active = true;
     g_nativeDialog.openedThisFrame = true;
+    g_nativeDialog.animProgress = 0.0f;
     g_nativeDialog.isConfirm = false;
     g_nativeDialog.type = type;
-    saoChepChuoi(g_nativeDialog.title, (title && title[0] != '\0') ? title : layTieuDeMacDinh(type), sizeof(g_nativeDialog.title));
+    const char* finalTitle = (title && title[0] != '\0') ? title : layTieuDeMacDinh(type);
+    if (strcmp(finalTitle, "Lỗi") == 0 || strcmp(finalTitle, "Thành Công") == 0 ||
+        strcmp(finalTitle, "Cảnh Báo") == 0 || strcmp(finalTitle, "Thông Báo") == 0) {
+        finalTitle = layTieuDeMacDinh(type);
+    }
+    saoChepChuoi(g_nativeDialog.title, finalTitle, sizeof(g_nativeDialog.title));
     saoChepChuoi(g_nativeDialog.message, message ? message : "", sizeof(g_nativeDialog.message));
     saoChepChuoi(g_nativeDialog.okLabel, "Đồng Ý", sizeof(g_nativeDialog.okLabel));
     g_nativeDialog.onConfirm = nullptr;
@@ -74,6 +81,7 @@ inline void showConfirmDanger(const char* title, const char* message,
     g_nativeDialogActive = true;
     g_nativeDialog.active = true;
     g_nativeDialog.openedThisFrame = true;
+    g_nativeDialog.animProgress = 0.0f;
     g_nativeDialog.isConfirm = true;
     g_nativeDialog.type = POPUP_WARNING;
     saoChepChuoi(g_nativeDialog.title, title ? title : "Cảnh Báo", sizeof(g_nativeDialog.title));
@@ -120,17 +128,39 @@ inline bool GuiButton(Rectangle rect, const char* text, Color bg, Color fg, floa
     bool hovered = !IsUIInputBlocked() && CheckCollisionPointRec(mousePos, rect);
     Color drawBg = bg;
     if (hovered) {
-        drawBg.r = (unsigned char)timMin(255, bg.r + 25);
-        drawBg.g = (unsigned char)timMin(255, bg.g + 25);
-        drawBg.b = (unsigned char)timMin(255, bg.b + 25);
+        if (g_lightTheme && bg.r > 215 && bg.g > 215 && bg.b > 215) {
+            drawBg.r = (unsigned char)timMax(0, bg.r - 18);
+            drawBg.g = (unsigned char)timMax(0, bg.g - 18);
+            drawBg.b = (unsigned char)timMax(0, bg.b - 18);
+        } else {
+            drawBg.r = (unsigned char)timMin(255, bg.r + 25);
+            drawBg.g = (unsigned char)timMin(255, bg.g + 25);
+            drawBg.b = (unsigned char)timMin(255, bg.b + 25);
+        }
     }
     DrawRectangleRounded(rect, roundness, 8, drawBg);
     DrawRectangleRoundedLinesEx(rect, roundness, 8, 1.0f, C_PANEL_BORDER);
 
+    // Tu dong chuyen chu sang trang neu nen mau dam o che do sang
+    Color drawFg = fg;
+    if (g_lightTheme) {
+        float lum = (0.299f * bg.r + 0.587f * bg.g + 0.114f * bg.b);
+        if (lum < 175.0f && (fg.r == C_TEXT.r && fg.g == C_TEXT.g && fg.b == C_TEXT.b)) {
+            drawFg = WHITE;
+        } else if ((bg.r == C_PRIMARY.r && bg.g == C_PRIMARY.g && bg.b == C_PRIMARY.b) ||
+                   (bg.r == C_DANGER.r  && bg.g == C_DANGER.g  && bg.b == C_DANGER.b)  ||
+                   (bg.r == C_SUCCESS.r && bg.g == C_SUCCESS.g && bg.b == C_SUCCESS.b) ||
+                   (bg.r == C_WARNING.r && bg.g == C_WARNING.g && bg.b == C_WARNING.b)) {
+            if (fg.r == C_TEXT.r && fg.g == C_TEXT.g && fg.b == C_TEXT.b) {
+                drawFg = WHITE;
+            }
+        }
+    }
+
     Font useFont = (bold && g_fontBold.texture.id > 0) ? g_fontBold : g_fontReg;
     Vector2 size = MeasureTextEx(useFont, text, fontSize, 1.0f);
     Vector2 pos = { rect.x + (rect.width - size.x) / 2.0f, rect.y + (rect.height - size.y) / 2.0f };
-    DrawTextEx(useFont, text, pos, fontSize, 1.0f, fg);
+    DrawTextEx(useFont, text, pos, fontSize, 1.0f, drawFg);
 
     return !IsUIInputBlocked() && hovered && IsMouseButtonPressed(MOUSE_BUTTON_LEFT);
 }
@@ -247,6 +277,9 @@ struct DanhSachThuTuInput {
     }
 
     void them(int id) {
+        for (int i = 0; i < soLuong; ++i) {
+            if (mangId[i] == id) return;
+        }
         if (soLuong < MAX_THU_TU_INPUT) {
             mangId[soLuong++] = id;
         }
@@ -267,6 +300,7 @@ struct GuiInputState {
     bool hasUndo = false;
     DanhSachThuTuInput previousInputOrder;
     DanhSachThuTuInput currentInputOrder;
+    bool tabHandledThisFrame = false;
 
     bool hasSelection() const {
         return (selStart >= 0 && selEnd >= 0 && selStart != selEnd);
@@ -343,24 +377,41 @@ inline int RenderContextMenu(const char* const items[], int itemCount) {
     if (!g_contextMenu.open || itemCount <= 0) return -1;
     ContextMenuInputScope contextMenuInputScope;
 
-    const float menuW = 170.0f;
-    const float itemH = 30.0f;
+    const float menuW = 180.0f;
+    const float itemH = 32.0f;
     float screenW = (float)GetScreenWidth();
     float screenH = (float)GetScreenHeight();
-    Rectangle menu = { g_contextMenu.position.x, g_contextMenu.position.y, menuW, itemH * itemCount };
-    if (menu.x + menu.width > screenW) menu.x = screenW - menu.width - 4.0f;
-    if (menu.y + menu.height > screenH) menu.y = screenH - menu.height - 4.0f;
-    menu.x = timMax(4.0f, menu.x);
-    menu.y = timMax(4.0f, menu.y);
+    float menuH = itemCount * itemH + 8.0f;
+    Rectangle menu = { g_contextMenu.position.x, g_contextMenu.position.y, menuW, menuH };
+    if (menu.x + menu.width > screenW) menu.x = screenW - menu.width - 6.0f;
+    if (menu.y + menu.height > screenH) menu.y = screenH - menu.height - 6.0f;
+    menu.x = timMax(6.0f, menu.x);
+    menu.y = timMax(6.0f, menu.y);
 
-    DrawRectangleRounded(menu, 0.08f, 6, C_PANEL);
-    DrawRectangleRoundedLinesEx(menu, 0.08f, 6, 1.0f, C_PANEL_BORDER);
+    // Bong do nhieu lop tinh te
+    for (int s = 0; s < 3; ++s) {
+        float spread = (float)(3 - s) * 2.5f;
+        float offsetY = (float)(s + 1) * 2.0f;
+        unsigned char shadowAlpha = (unsigned char)(g_lightTheme ? (8 + s * 6) : (12 + s * 8));
+        DrawRectangleRounded(
+            { menu.x - spread, menu.y - spread + offsetY, menu.width + spread * 2.0f, menu.height + spread * 2.0f },
+            0.12f, 6, Color{ 0, 0, 0, shadowAlpha }
+        );
+    }
+
+    Color bg = g_lightTheme ? Color{ 255, 255, 255, 255 } : Color{ 30, 32, 48, 255 };
+    DrawRectangleRounded(menu, 0.12f, 6, bg);
+    DrawRectangleRoundedLinesEx(menu, 0.12f, 6, 1.2f, C_PANEL_BORDER);
+
     Vector2 mouse = GetMousePosition();
     for (int i = 0; i < itemCount; ++i) {
-        Rectangle itemRect = { menu.x + 2.0f, menu.y + i * itemH + 1.0f, menu.width - 4.0f, itemH - 1.0f };
+        Rectangle itemRect = { menu.x + 4.0f, menu.y + 4.0f + i * itemH, menu.width - 8.0f, itemH - 2.0f };
         bool hovered = CheckCollisionPointRec(mouse, itemRect);
-        if (hovered) DrawRectangleRec(itemRect, C_SELECTED_BG);
-        DrawTextEx(g_fontBold, items[i], { itemRect.x + 10.0f, itemRect.y + 8.0f }, 13.0f, 1.0f, C_TEXT);
+        if (hovered) {
+            Color hoverBg = g_lightTheme ? Color{ 241, 245, 249, 255 } : Color{ 38, 40, 58, 255 };
+            DrawRectangleRounded(itemRect, 0.18f, 4, hoverBg);
+        }
+        DrawTextEx(g_fontBold, items[i], { itemRect.x + 10.0f, itemRect.y + (itemH - 14.0f) / 2.0f }, 13.5f, 1.0f, hovered ? C_PRIMARY : C_TEXT);
         if (hovered && IsMouseButtonPressed(MOUSE_BUTTON_LEFT)) return i;
     }
     if ((IsMouseButtonPressed(MOUSE_BUTTON_LEFT) || IsMouseButtonPressed(MOUSE_BUTTON_RIGHT)) &&
@@ -374,6 +425,7 @@ inline void BeginGuiInputFrame() {
     GuiInputState& state = GetGuiInputState();
     state.previousInputOrder = state.currentInputOrder;
     state.currentInputOrder.xoaSach();
+    state.tabHandledThisFrame = false;
 }
 
 // O nhap van ban (ho tro chuot click/keo boi den, double click chon tu, phim mui ten, Home, End,
@@ -667,8 +719,11 @@ inline void GuiTextInput(Rectangle rect, char* buffer, int maxLen, int inputId, 
         }
 
         // 13. Phim TAB / Shift + TAB chuyen o nhap lieu
-        if (IsKeyPressed(KEY_TAB)) {
-            const DanhSachThuTuInput& order = state.previousInputOrder;
+        if (IsKeyPressed(KEY_TAB) && !state.tabHandledThisFrame) {
+            state.tabHandledThisFrame = true;
+            const DanhSachThuTuInput& order = (state.previousInputOrder.soLuong > 0)
+                                            ? state.previousInputOrder
+                                            : state.currentInputOrder;
             int (*groupForInput)(int) = [](int id) -> int {
                 if (id >= 40 && id <= 43) return 0;
                 if (id < 150) return 1;
@@ -682,8 +737,15 @@ inline void GuiTextInput(Rectangle rect, char* buffer, int maxLen, int inputId, 
             int groupInputs[MAX_THU_TU_INPUT];
             int groupCount = 0;
             for (int i = 0; i < order.soLuong; ++i) {
-                if (groupForInput(order.mangId[i]) == groupForInput(inputId)) {
-                    groupInputs[groupCount++] = order.mangId[i];
+                int curId = order.mangId[i];
+                if (groupForInput(curId) == groupForInput(inputId)) {
+                    bool already = false;
+                    for (int g = 0; g < groupCount; ++g) {
+                        if (groupInputs[g] == curId) { already = true; break; }
+                    }
+                    if (!already) {
+                        groupInputs[groupCount++] = curId;
+                    }
                 }
             }
             int index = -1;
@@ -693,10 +755,10 @@ inline void GuiTextInput(Rectangle rect, char* buffer, int maxLen, int inputId, 
                     break;
                 }
             }
-            if (index != -1) {
+            if (index != -1 && groupCount > 0) {
                 int step = isShiftDown ? -1 : 1;
-                int nextIndex = index + step;
-                activeId = (nextIndex >= 0 && nextIndex < groupCount) ? groupInputs[nextIndex] : -1;
+                int nextIndex = (index + step + groupCount) % groupCount;
+                activeId = groupInputs[nextIndex];
             }
             state.activeInputId = -1;
             state.clearSelection();
@@ -858,43 +920,59 @@ inline void GuiPanel(Rectangle rect, const char* title = nullptr) {
     }
 }
 
-// Menu tha xuong (Dropdown)
+// Menu tha xuong (Dropdown Trigger Button)
 inline void GuiDropdown(Rectangle rect, const char* const items[], int itemCount, int& selectedIdx, bool& isOpen, Color customTextCol = Color{ 0, 0, 0, 0 }) {
     Vector2 mousePos = GetMousePosition();
     bool inputBlocked = IsUIInputBlocked();
     bool btnHovered = !inputBlocked && CheckCollisionPointRec(mousePos, rect);
 
-    // Xu ly phim mui ten Trai / Phai / Len / Xuong khi hover hoac khi dang mo
-    if (btnHovered || isOpen) {
-        if (IsKeyPressed(KEY_LEFT) || IsKeyPressed(KEY_UP)) {
+    // Xu ly phim khi menu dang mo
+    if (isOpen) {
+        if (IsKeyPressed(KEY_UP)) {
             selectedIdx = (selectedIdx - 1 + itemCount) % itemCount;
         }
-        if (IsKeyPressed(KEY_RIGHT) || IsKeyPressed(KEY_DOWN)) {
+        if (IsKeyPressed(KEY_DOWN)) {
             selectedIdx = (selectedIdx + 1) % itemCount;
         }
-        if (isOpen && (IsEnterPressed() || IsKeyPressed(KEY_SPACE))) {
+        if (IsEnterPressed() || IsKeyPressed(KEY_SPACE)) {
             isOpen = false;
         }
     }
 
-    DrawRectangleRounded(rect, 0.35f, 8, C_PANEL_ALT);
-    DrawRectangleRoundedLinesEx(rect, 0.35f, 8, 1.0f, isOpen ? C_PRIMARY : C_PANEL_BORDER);
+    // Mau nen dropdown theo trang thai
+    Color bg = isOpen ? (g_lightTheme ? Color{ 237, 242, 249, 255 } : Color{ 40, 42, 62, 255 })
+                      : (btnHovered ? (g_lightTheme ? Color{ 238, 242, 248, 255 } : Color{ 42, 44, 64, 255 })
+                                    : (g_lightTheme ? Color{ 248, 250, 252, 255 } : C_PANEL_ALT));
+
+    Color borderCol = isOpen ? C_PRIMARY : (btnHovered ? C_PRIMARY_HOVER : C_PANEL_BORDER);
+    float borderThick = isOpen ? 1.4f : 1.0f;
+
+    DrawRectangleRounded(rect, 0.22f, 6, bg);
+    DrawRectangleRoundedLinesEx(rect, 0.22f, 6, borderThick, borderCol);
 
     Font fBold = (g_fontBold.texture.id > 0) ? g_fontBold : g_fontReg;
 
     const char* curText = (selectedIdx >= 0 && selectedIdx < itemCount) ? items[selectedIdx] : "";
-    Color textCol = (customTextCol.a > 0) ? customTextCol : C_TEXT;
+    Color textCol = (customTextCol.a > 0) ? customTextCol : (btnHovered || isOpen ? C_PRIMARY : C_TEXT);
     float textY = rect.y + (rect.height - 14.0f) / 2.0f;
-    DrawTextEx(fBold, curText, { rect.x + 10.0f, textY }, 14.0f, 1.0f, textCol);
 
-    // Ve mui ten tam giac can
-    float triX = rect.x + rect.width - 13.0f;
-    float triY = rect.y + rect.height / 2.0f;
-    Color triCol = isOpen ? C_PRIMARY : C_MUTED;
+    // Cat ngan chuoi neu vuot qua chieu rong nut
+    float maxTextW = rect.width - 32.0f;
+    char shortText[128];
+    catNganChuoiUTF8(curText, shortText, sizeof(shortText), fBold, 13.5f, maxTextW);
+    DrawTextEx(fBold, shortText, { rect.x + 10.0f, textY }, 13.5f, 1.0f, textCol);
+
+    // Mui ten dropdown
+    float arrX = rect.x + rect.width - 14.0f;
+    float arrY = rect.y + rect.height / 2.0f;
+    Color arrCol = (isOpen || btnHovered) ? C_PRIMARY : C_MUTED;
+    float arrSz = 3.5f;
     if (isOpen) {
-        DrawTriangle({ triX - 4.0f, triY + 2.0f }, { triX + 4.0f, triY + 2.0f }, { triX, triY - 3.0f }, triCol);
+        DrawLineEx({ arrX - arrSz, arrY + 1.5f }, { arrX, arrY - 2.5f }, 1.8f, arrCol);
+        DrawLineEx({ arrX, arrY - 2.5f }, { arrX + arrSz, arrY + 1.5f }, 1.8f, arrCol);
     } else {
-        DrawTriangle({ triX - 4.0f, triY - 2.5f }, { triX, triY + 2.5f }, { triX + 4.0f, triY - 2.5f }, triCol);
+        DrawLineEx({ arrX - arrSz, arrY - 2.0f }, { arrX, arrY + 2.0f }, 1.8f, arrCol);
+        DrawLineEx({ arrX, arrY + 2.0f }, { arrX + arrSz, arrY - 2.0f }, 1.8f, arrCol);
     }
 
     if (!inputBlocked && btnHovered && IsMouseButtonPressed(MOUSE_BUTTON_LEFT)) {
@@ -902,6 +980,7 @@ inline void GuiDropdown(Rectangle rect, const char* const items[], int itemCount
     }
 }
 
+// Menu tha xuong noi (Dropdown Overlay Menu)
 inline void GuiDropdownOverlay(Rectangle rect, const char* const items[], int itemCount, int& selectedIdx, bool& isOpen, const Color* itemColors = nullptr) {
     if (!isOpen) return;
     if (IsUIInputBlocked()) return;
@@ -912,37 +991,62 @@ inline void GuiDropdownOverlay(Rectangle rect, const char* const items[], int it
     }
 
     Vector2 mousePos = GetMousePosition();
-    float itemH = 30.0f;
-    float listH = itemCount * itemH;
+    float itemH = 32.0f;
+    float listH = itemCount * itemH + 8.0f;
 
-    float listY = rect.y + rect.height + 3.0f;
+    float listY = rect.y + rect.height + 4.0f;
     float screenH = (float)GetScreenHeight();
     if (screenH < 600.0f) screenH = (float)SCREEN_H;
     if (listY + listH > screenH - 10.0f) {
-        listY = rect.y - listH - 3.0f;
+        listY = rect.y - listH - 4.0f;
     }
     Rectangle listRect = { rect.x, listY, rect.width, listH };
 
-    // Bong do sau & Khung
-    DrawRectangleRounded({ listRect.x - 3.0f, listRect.y - 1.0f, listRect.width + 6.0f, listRect.height + 6.0f }, 0.20f, 6, { 0, 0, 0, 160 });
-    DrawRectangleRounded(listRect, 0.20f, 6, C_SIDEBAR);
-    DrawRectangleRoundedLinesEx(listRect, 0.20f, 6, 1.5f, C_PRIMARY);
+    // Do bong dropdown overlay
+    for (int s = 0; s < 3; ++s) {
+        float spread = (float)(3 - s) * 2.5f;
+        float offsetY = (float)(s + 1) * 2.0f;
+        unsigned char shadowAlpha = (unsigned char)(g_lightTheme ? (8 + s * 6) : (12 + s * 8));
+        DrawRectangleRounded(
+            { listRect.x - spread, listRect.y - spread + offsetY, listRect.width + spread * 2.0f, listRect.height + spread * 2.0f },
+            0.12f, 6, Color{ 0, 0, 0, shadowAlpha }
+        );
+    }
+
+    // Khung nen overlay
+    Color dropBg = g_lightTheme ? Color{ 255, 255, 255, 255 } : Color{ 30, 32, 48, 255 };
+    DrawRectangleRounded(listRect, 0.12f, 6, dropBg);
+    DrawRectangleRoundedLinesEx(listRect, 0.12f, 6, 1.2f, C_PANEL_BORDER);
 
     Font fBold = (g_fontBold.texture.id > 0) ? g_fontBold : g_fontReg;
 
     bool clickedOutside = IsMouseButtonPressed(MOUSE_BUTTON_LEFT) && !CheckCollisionPointRec(mousePos, listRect) && !CheckCollisionPointRec(mousePos, rect);
 
     for (int i = 0; i < itemCount; ++i) {
-        Rectangle itemRect = { listRect.x + 2.0f, listRect.y + 2.0f + i * itemH, listRect.width - 4.0f, itemH - 3.0f };
+        Rectangle itemRect = { listRect.x + 4.0f, listRect.y + 4.0f + i * itemH, listRect.width - 8.0f, itemH - 2.0f };
         bool itemHovered = CheckCollisionPointRec(mousePos, itemRect);
         bool isSel = (i == selectedIdx);
 
-        if (itemHovered || isSel) {
-            DrawRectangleRounded(itemRect, 0.25f, 6, isSel ? C_PRIMARY : C_PANEL_ALT);
+        if (isSel) {
+            DrawRectangleRounded(itemRect, 0.18f, 4, C_SELECTED_BG);
+            DrawRectangleRoundedLinesEx(itemRect, 0.18f, 4, 1.0f, C_SELECTED_BORDER);
+        } else if (itemHovered) {
+            Color hoverBg = g_lightTheme ? Color{ 241, 245, 249, 255 } : Color{ 38, 40, 58, 255 };
+            DrawRectangleRounded(itemRect, 0.18f, 4, hoverBg);
         }
-        Color itemTextCol = (itemColors != nullptr && !isSel) ? itemColors[i] : (isSel ? WHITE : C_TEXT);
+
+        Color itemTextCol = (itemColors != nullptr) ? itemColors[i] : (isSel ? C_PRIMARY : (itemHovered ? C_TEXT : C_TEXT));
         float itemTextY = itemRect.y + (itemRect.height - 14.0f) / 2.0f;
-        DrawTextEx(fBold, items[i], { itemRect.x + 10.0f, itemTextY }, 14.0f, 1.0f, itemTextCol);
+        DrawTextEx(fBold, items[i], { itemRect.x + 10.0f, itemTextY }, 13.5f, 1.0f, itemTextCol);
+
+        // Dau tich muc dang chon
+        if (isSel) {
+            float chkX = itemRect.x + itemRect.width - 15.0f;
+            float chkY = itemRect.y + itemRect.height / 2.0f;
+            Color chkCol = (itemColors != nullptr) ? itemColors[i] : C_PRIMARY;
+            DrawLineEx({ chkX - 4.5f, chkY }, { chkX - 1.5f, chkY + 3.0f }, 1.8f, chkCol);
+            DrawLineEx({ chkX - 1.5f, chkY + 3.0f }, { chkX + 4.0f, chkY - 3.0f }, 1.8f, chkCol);
+        }
 
         if (itemHovered && IsMouseButtonPressed(MOUSE_BUTTON_LEFT)) {
             selectedIdx = i;
@@ -962,8 +1066,10 @@ static void veHangPhimTat(Font fBold, float rx, float ry, const char* keyStr, co
     float badgeW = 126.0f;
     float badgeH = 20.0f;
     Rectangle bRect = { rx, ry, badgeW, badgeH };
-    DrawRectangleRounded(bRect, 0.30f, 4, C_PANEL);
-    DrawRectangleRoundedLinesEx(bRect, 0.30f, 4, 1.0f, C_PANEL_BORDER);
+    Color badgeBg = g_lightTheme ? Color{ 241, 245, 249, 255 } : C_PANEL;
+    Color badgeBorder = g_lightTheme ? Color{ 203, 213, 225, 255 } : C_PANEL_BORDER;
+    DrawRectangleRounded(bRect, 0.30f, 4, badgeBg);
+    DrawRectangleRoundedLinesEx(bRect, 0.30f, 4, 1.0f, badgeBorder);
 
     Vector2 kSz = MeasureTextEx(fBold, keyStr, 11.5f, 1.0f);
     DrawTextEx(fBold, keyStr, { rx + (badgeW - kSz.x) / 2.0f, ry + 3.0f }, 11.5f, 1.0f, keyCol);
@@ -973,11 +1079,12 @@ static void veHangPhimTat(Font fBold, float rx, float ry, const char* keyStr, co
 static void veKhungNhomPhimTat(Font fBold, float bx, float by, float bw, float bh, const char* title, Color accentCol,
                               const KeyEntry* items, int itemCount) {
     Rectangle cardRect = { bx, by, bw, bh };
-    DrawRectangleRounded(cardRect, 0.05f, 6, C_PANEL_ALT);
+    DrawRectangleRounded(cardRect, 0.05f, 6, C_PANEL);
     DrawRectangleRoundedLinesEx(cardRect, 0.05f, 6, 1.0f, C_PANEL_BORDER);
 
     // Header tieu de the
-    DrawRectangleRounded({ bx, by, bw, 28.0f }, 0.15f, 6, C_PANEL_ALT);
+    Color headerBg = g_lightTheme ? Color{ 241, 245, 249, 255 } : C_PANEL_ALT;
+    DrawRectangleRounded({ bx, by, bw, 28.0f }, 0.15f, 6, headerBg);
     DrawTextEx(fBold, title, { bx + 14.0f, by + 6.0f }, 13.0f, 1.0f, accentCol);
     DrawLine((int)bx, (int)by + 28, (int)(bx + bw), (int)by + 28, C_PANEL_BORDER);
 
@@ -988,17 +1095,53 @@ static void veKhungNhomPhimTat(Font fBold, float bx, float by, float bw, float b
     }
 }
 
+// Ve khung nen modal (backdrop, do bong, khung the va nut dong)
+inline bool veKhungModalChuan(Rectangle boxRect, int screenW, int screenH, [[maybe_unused]] Color accentColor = C_PRIMARY, bool hasCloseBtn = true) {
+    // 1. Man mo nen (Backdrop)
+    Color backdropCol = g_lightTheme ? Color{ 15, 23, 42, 115 } : Color{ 8, 10, 18, 180 };
+    DrawRectangle(0, 0, screenW, screenH, backdropCol);
+
+    // 2. Do bong modal
+    for (int s = 0; s < 5; ++s) {
+        float spread = (float)(5 - s) * 3.5f;
+        float offsetY = (float)(s + 1) * 3.0f;
+        unsigned char shadowAlpha = (unsigned char)(g_lightTheme ? (6 + s * 5) : (9 + s * 7));
+        DrawRectangleRounded(
+            { boxRect.x - spread, boxRect.y - spread + offsetY, boxRect.width + spread * 2.0f, boxRect.height + spread * 2.0f },
+            0.04f, 8, Color{ 0, 0, 0, shadowAlpha }
+        );
+    }
+
+    // 3. Than hop thoai va vien
+    Color cardBg = g_lightTheme ? Color{ 255, 255, 255, 255 } : Color{ 30, 31, 48, 255 };
+    DrawRectangleRounded(boxRect, 0.04f, 8, cardBg);
+    DrawRectangleRoundedLinesEx(boxRect, 0.04f, 8, 1.2f, C_PANEL_BORDER);
+
+    // 4. Nut dong [✕]
+    bool clickedClose = false;
+    if (hasCloseBtn) {
+        Rectangle closeBtnRect = { boxRect.x + boxRect.width - 42.0f, boxRect.y + 16.0f, 26.0f, 26.0f };
+        Vector2 mousePos = GetMousePosition();
+        bool hoveredClose = CheckCollisionPointRec(mousePos, closeBtnRect);
+        if (hoveredClose) {
+            Color closeBg = g_lightTheme ? Color{ 226, 232, 240, 200 } : Color{ 48, 52, 72, 200 };
+            DrawRectangleRounded(closeBtnRect, 0.35f, 4, closeBg);
+        }
+        Vector2 cMid = { closeBtnRect.x + 13.0f, closeBtnRect.y + 13.0f };
+        Color xColor = hoveredClose ? C_TEXT : C_MUTED;
+        float xSz = 4.5f;
+        DrawLineEx({ cMid.x - xSz, cMid.y - xSz }, { cMid.x + xSz, cMid.y + xSz }, 1.8f, xColor);
+        DrawLineEx({ cMid.x + xSz, cMid.y - xSz }, { cMid.x - xSz, cMid.y + xSz }, 1.8f, xColor);
+        clickedClose = hoveredClose && IsMouseButtonPressed(MOUSE_BUTTON_LEFT);
+    }
+
+    return clickedClose;
+}
+
 // Modal Huong Dan Phim Tat He Thong (Cheat Sheet)
 inline void veModalHuongDanPhimTat(bool& showModal, int screenW, int screenH) {
     if (!showModal) return;
     ModalInputScope modalInputScope;
-
-    DrawRectangle(0, 0, screenW, screenH, Color{ 0, 0, 0, 210 });
-
-    if (IsKeyPressed(KEY_ESCAPE) || IsKeyPressed(KEY_F1)) {
-        showModal = false;
-        return;
-    }
 
     float mw = timMin(1060.0f, (float)screenW - 40.0f);
     float mh = timMin(660.0f, (float)screenH - 24.0f);
@@ -1006,17 +1149,20 @@ inline void veModalHuongDanPhimTat(bool& showModal, int screenW, int screenH) {
     float my = ((float)screenH - mh) / 2.0f;
     Rectangle mRect = { mx, my, mw, mh };
 
-    // Khung modal
-    DrawRectangleRounded(mRect, 0.04f, 8, C_PANEL);
-    DrawRectangleRoundedLinesEx(mRect, 0.04f, 8, 2.0f, C_PRIMARY);
+    bool clickedClose = veKhungModalChuan(mRect, screenW, screenH, C_PRIMARY, true);
+
+    if (clickedClose || IsKeyPressed(KEY_ESCAPE)) {
+        showModal = false;
+        return;
+    }
 
     // Header
     Font fBold = (g_fontBold.texture.id > 0) ? g_fontBold : g_fontReg;
     Font fReg  = (g_fontReg.texture.id > 0) ? g_fontReg : g_fontBold;
 
-    DrawTextEx(fBold, "BẢNG TRA CỨU PHÍM TẮT & ĐIỀU HƯỚNG BÀN PHÍM", { mx + 24.0f, my + 16.0f }, 18.0f, 1.0f, C_PRIMARY);
+    DrawTextEx(fBold, "BẢNG TRA CỨU PHÍM TẮT & ĐIỀU HƯỚNG BÀN PHÍM", { mx + 24.0f, my + 18.0f }, 17.5f, 1.0f, C_TEXT);
     DrawTextEx(fReg, "Hỗ trợ thao tác toàn diện không cần chuột: điều hướng danh sách, bộ lọc, phím tắt nhập liệu...",
-               { mx + 24.0f, my + 42.0f }, 13.0f, 1.0f, C_MUTED);
+               { mx + 24.0f, my + 44.0f }, 13.0f, 1.0f, C_MUTED);
 
     DrawLine((int)mx + 20, (int)my + 68, (int)(mx + mw - 20), (int)my + 68, C_PANEL_BORDER);
 
@@ -1086,7 +1232,9 @@ inline void veModalHuongDanPhimTat(bool& showModal, int screenW, int screenH) {
             { "Ctrl + U / K",    "Xóa toàn bộ dòng / Xóa đến cuối dòng" },
             { "Tab / Shift+Tab", "Chuyển focus sang ô kế tiếp / ô trước đó" }
         };
-        veKhungNhomPhimTat(fBold, x2, y3, colW, colH, "4. SOẠN THẢO VĂN BẢN (Ô NHẬP LIỆU)", Color{ 147, 197, 253, 255 }, c4, 9);
+        // Mau nhan nhom soan thao van ban
+        Color card4Col = g_lightTheme ? Color{ 109, 40, 217, 255 } : Color{ 192, 132, 252, 255 };
+        veKhungNhomPhimTat(fBold, x2, y3, colW, colH, "4. SOẠN THẢO VĂN BẢN (Ô NHẬP LIỆU)", card4Col, c4, 9);
     }
 
     // Footer
@@ -1099,7 +1247,145 @@ inline void veModalHuongDanPhimTat(bool& showModal, int screenW, int screenH) {
     }
 }
 
-// Hộp thoại thông báo và xác nhận in-engine
+// Ve bieu tuong hop thoai thong bao
+inline void veIconThongBao(Vector2 center, PopupType type, Color accent) {
+    if (type == POPUP_SUCCESS) {
+        // Dau tich xanh (checkmark)
+        Vector2 p1 = { center.x - 7.5f, center.y + 0.5f };
+        Vector2 p2 = { center.x - 2.0f, center.y + 6.0f };
+        Vector2 p3 = { center.x + 8.0f, center.y - 5.5f };
+        DrawLineEx(p1, p2, 2.8f, accent);
+        DrawLineEx(p2, p3, 2.8f, accent);
+        DrawCircleV(p1, 1.4f, accent);
+        DrawCircleV(p2, 1.4f, accent);
+        DrawCircleV(p3, 1.4f, accent);
+    } else if (type == POPUP_ERROR) {
+        // Dau cheo do (cross)
+        float sz = 6.0f;
+        DrawLineEx({ center.x - sz, center.y - sz }, { center.x + sz, center.y + sz }, 2.8f, accent);
+        DrawLineEx({ center.x + sz, center.y - sz }, { center.x - sz, center.y + sz }, 2.8f, accent);
+        DrawCircleV({ center.x - sz, center.y - sz }, 1.4f, accent);
+        DrawCircleV({ center.x + sz, center.y + sz }, 1.4f, accent);
+        DrawCircleV({ center.x + sz, center.y - sz }, 1.4f, accent);
+        DrawCircleV({ center.x - sz, center.y + sz }, 1.4f, accent);
+    } else if (type == POPUP_WARNING) {
+        // Dau cham than canh bao (!)
+        DrawLineEx({ center.x, center.y - 8.5f }, { center.x, center.y + 1.5f }, 3.0f, accent);
+        DrawCircleV({ center.x, center.y - 8.5f }, 1.5f, accent);
+        DrawCircleV({ center.x, center.y + 1.5f }, 1.5f, accent);
+        DrawCircleV({ center.x, center.y + 7.0f }, 2.0f, accent);
+    } else { // POPUP_INFO
+        // Chu 'i' thong tin
+        DrawCircleV({ center.x, center.y - 7.0f }, 2.0f, accent);
+        DrawLineEx({ center.x, center.y - 2.0f }, { center.x, center.y + 7.5f }, 2.8f, accent);
+        DrawCircleV({ center.x, center.y - 2.0f }, 1.4f, accent);
+        DrawCircleV({ center.x, center.y + 7.5f }, 1.4f, accent);
+    }
+}
+
+// Cau truc luu tru cac dong van ban tu dong be dong theo pixel
+struct DialogWrappedText {
+    char lines[32][256];
+    int count = 0;
+};
+
+// Tu dong phan tach chuoi theo ranh gioi tu va pixel ma khong lam rach UTF-8
+inline DialogWrappedText wrapDialogMessage(const char* message, Font font, float fontSize, float maxWidth) {
+    DialogWrappedText res;
+    res.count = 0;
+    if (!message || message[0] == '\0') {
+        res.lines[0][0] = '\0';
+        res.count = 1;
+        return res;
+    }
+
+    const char* p = message;
+    char currentLine[256] = "";
+
+    while (*p != '\0' && res.count < 30) {
+        if (*p == '\n') {
+            saoChepChuoi(res.lines[res.count++], currentLine, 256);
+            currentLine[0] = '\0';
+            p++;
+            continue;
+        }
+
+        while (*p == ' ') p++;
+        if (*p == '\0' || *p == '\n') continue;
+
+        char word[256];
+        int wlen = 0;
+        while (*p != '\0' && *p != ' ' && *p != '\n') {
+            unsigned char c = (unsigned char)*p;
+            int charBytes = 1;
+            if ((c & 0x80) == 0) charBytes = 1;
+            else if ((c & 0xE0) == 0xC0) charBytes = 2;
+            else if ((c & 0xF0) == 0xE0) charBytes = 3;
+            else if ((c & 0xF8) == 0xF0) charBytes = 4;
+
+            if (wlen + charBytes >= 254) break;
+            for (int k = 0; k < charBytes && *p != '\0'; ++k) {
+                word[wlen++] = *p++;
+            }
+        }
+        word[wlen] = '\0';
+
+        char testLine[512];
+        if (currentLine[0] == '\0') {
+            saoChepChuoi(testLine, word, sizeof(testLine));
+        } else {
+            snprintf(testLine, sizeof(testLine), "%s %s", currentLine, word);
+        }
+
+        float testW = MeasureTextEx(font, testLine, fontSize, 1.0f).x;
+        if (testW <= maxWidth || currentLine[0] == '\0') {
+            saoChepChuoi(currentLine, testLine, sizeof(currentLine));
+        } else {
+            saoChepChuoi(res.lines[res.count++], currentLine, 256);
+            saoChepChuoi(currentLine, word, sizeof(currentLine));
+        }
+    }
+
+    if (currentLine[0] != '\0' && res.count < 30) {
+        saoChepChuoi(res.lines[res.count++], currentLine, 256);
+    }
+    if (res.count == 0) {
+        res.lines[0][0] = '\0';
+        res.count = 1;
+    }
+    return res;
+}
+
+// Nut bam rieng biet cho hop thoai thong bao/xac nhan
+inline bool GuiDialogButton(Rectangle rect, const char* text, Color bg, Color fg, Color borderCol, float fontSize = 13.5f, bool bold = true, float roundness = 0.35f) {
+    Vector2 mousePos = GetMousePosition();
+    bool hovered = CheckCollisionPointRec(mousePos, rect);
+    Color drawBg = bg;
+    if (hovered) {
+        if (g_lightTheme) {
+            if (bg.r > 230 && bg.g > 230 && bg.b > 230) {
+                drawBg = Color{ (unsigned char)(bg.r - 18), (unsigned char)(bg.g - 18), (unsigned char)(bg.b - 18), bg.a };
+            } else {
+                drawBg = Color{ (unsigned char)timMin(255, bg.r + 20), (unsigned char)timMin(255, bg.g + 20), (unsigned char)timMin(255, bg.b + 20), bg.a };
+            }
+        } else {
+            drawBg = Color{ (unsigned char)timMin(255, bg.r + 25), (unsigned char)timMin(255, bg.g + 25), (unsigned char)timMin(255, bg.b + 25), bg.a };
+        }
+    }
+    DrawRectangleRounded(rect, roundness, 6, drawBg);
+    if (borderCol.a > 0) {
+        DrawRectangleRoundedLinesEx(rect, roundness, 6, 1.0f, borderCol);
+    }
+
+    Font useFont = (bold && g_fontBold.texture.id > 0) ? g_fontBold : g_fontReg;
+    Vector2 size = MeasureTextEx(useFont, text, fontSize, 1.0f);
+    Vector2 pos = { rect.x + (rect.width - size.x) / 2.0f, rect.y + (rect.height - size.y) / 2.0f };
+    DrawTextEx(useFont, text, pos, fontSize, 1.0f, fg);
+
+    return hovered && IsMouseButtonPressed(MOUSE_BUTTON_LEFT);
+}
+
+// Hop thoai thong bao va xac nhan
 inline void GuiNativeDialogOverlay(int screenW, int screenH) {
     if (!g_nativeDialog.active) {
         g_nativeDialogActive = false;
@@ -1111,86 +1397,190 @@ inline void GuiNativeDialogOverlay(int screenW, int screenH) {
     bool allowInteraction = !g_nativeDialog.openedThisFrame;
     g_nativeDialog.openedThisFrame = false;
 
-    // 1. Phủ màn đen mờ toàn màn hình
-    DrawRectangle(0, 0, screenW, screenH, Color{ 0, 0, 0, 185 });
+    // 1. Phong chu va tu dong xuong dong
+    Font fBold = (g_fontBold.texture.id > 0) ? g_fontBold : g_fontReg;
+    Font fReg  = (g_fontReg.texture.id > 0) ? g_fontReg : g_fontBold;
 
-    // 2. Kích thước và vị trí hộp thoại
-    int lineCount = 1;
-    for (const char* p = g_nativeDialog.message; *p != '\0'; ++p) {
-        if (*p == '\n') lineCount++;
+    float boxW = 550.0f;
+    if (boxW > (float)screenW - 32.0f) boxW = (float)screenW - 32.0f;
+
+    float maxTextW = boxW - 56.0f;
+    DialogWrappedText wrapped = wrapDialogMessage(g_nativeDialog.message, fReg, 14.0f, maxTextW);
+
+    float bodyTextH = 0.0f;
+    for (int i = 0; i < wrapped.count; ++i) {
+        if (wrapped.lines[i][0] == '\0') bodyTextH += 10.0f;
+        else bodyTextH += 22.0f;
     }
-    float boxW = 560.0f;
-    float boxH = 140.0f + (float)lineCount * 26.0f;
-    if (boxH < 220.0f) boxH = 220.0f;
-    if (boxH > (float)screenH - 60.0f) boxH = (float)screenH - 60.0f;
+    if (bodyTextH < 44.0f) bodyTextH = 44.0f;
+
+    float headerH = 64.0f;
+    float footerH = 56.0f;
+    float boxH = headerH + bodyTextH + footerH + 10.0f;
+    if (boxH < 180.0f) boxH = 180.0f;
+    if (boxH > (float)screenH - 40.0f) boxH = (float)screenH - 40.0f;
+
+    // 2. Hieu ung chuyen dong xuat hien
+    float dt = GetFrameTime();
+    if (dt <= 0.0f || dt > 0.1f) dt = 0.016f;
+    g_nativeDialog.animProgress = timMin(1.0f, g_nativeDialog.animProgress + dt * 14.0f);
+    float animOffset = (1.0f - g_nativeDialog.animProgress) * -8.0f;
+
     float boxX = ((float)screenW - boxW) / 2.0f;
-    float boxY = ((float)screenH - boxH) / 2.0f;
+    float boxY = ((float)screenH - boxH) / 2.0f + animOffset;
     Rectangle boxRect = { boxX, boxY, boxW, boxH };
 
-    // Bóng đổ hộp thoại
-    DrawRectangleRounded({ boxX - 4.0f, boxY - 2.0f, boxW + 8.0f, boxH + 8.0f }, 0.06f, 6, Color{ 0, 0, 0, 160 });
+    // 3. Man mo nen (Backdrop)
+    unsigned char bgAlpha = (unsigned char)(g_lightTheme ? (115.0f * g_nativeDialog.animProgress) : (180.0f * g_nativeDialog.animProgress));
+    Color backdropCol = g_lightTheme ? Color{ 15, 23, 42, bgAlpha } : Color{ 8, 10, 18, bgAlpha };
+    DrawRectangle(0, 0, screenW, screenH, backdropCol);
 
-    // Màu sắc theo loại thông báo
+    // 4. Do bong
+    for (int s = 0; s < 5; ++s) {
+        float spread = (float)(5 - s) * 3.5f;
+        float offsetY = (float)(s + 1) * 3.0f;
+        unsigned char shadowAlpha = (unsigned char)((g_lightTheme ? (6 + s * 5) : (9 + s * 7)) * g_nativeDialog.animProgress);
+        DrawRectangleRounded(
+            { boxX - spread, boxY - spread + offsetY, boxW + spread * 2.0f, boxH + spread * 2.0f },
+            0.07f, 8, Color{ 0, 0, 0, shadowAlpha }
+        );
+    }
+
+    // 5. Than hop thoai va duong vien
+    Color cardBg = g_lightTheme ? Color{ 255, 255, 255, 255 } : Color{ 30, 31, 48, 255 };
+    DrawRectangleRounded(boxRect, 0.07f, 8, cardBg);
+    DrawRectangleRoundedLinesEx(boxRect, 0.07f, 8, 1.2f, C_PANEL_BORDER);
+
+    // 6. Mau sac diem nhan theo phan loai thong bao
     Color headerAccent = C_PRIMARY;
-    if (g_nativeDialog.type == POPUP_SUCCESS) headerAccent = C_SUCCESS;
-    else if (g_nativeDialog.type == POPUP_ERROR) headerAccent = C_DANGER;
-    else if (g_nativeDialog.type == POPUP_WARNING) headerAccent = Color{ 245, 158, 11, 255 };
-
-    // Nền hộp thoại & đường viền
-    DrawRectangleRounded(boxRect, 0.06f, 6, C_PANEL);
-    DrawRectangleRoundedLinesEx(boxRect, 0.06f, 6, 1.5f, headerAccent);
-
-    // Header bar
-    Rectangle headerRect = { boxX, boxY, boxW, 44.0f };
-    DrawRectangleRounded(headerRect, 0.06f, 6, C_SIDEBAR);
-    DrawLine((int)boxX, (int)boxY + 44, (int)boxX + (int)boxW, (int)boxY + 44, C_PANEL_BORDER);
-
-    // Tiêu đề & thanh điểm nhấn màu
-    DrawRectangleRounded({ boxX + 18.0f, boxY + 14.0f, 6.0f, 16.0f }, 0.5f, 4, headerAccent);
-    DrawTextEx(g_fontBold, g_nativeDialog.title, { boxX + 32.0f, boxY + 12.0f }, 16.5f, 1.0f, C_TEXT);
-
-    // Nội dung thông báo (tách từng dòng theo '\n')
-    float msgY = boxY + 62.0f;
-    const char* pMsg = g_nativeDialog.message;
-    char lineBuf[256];
-    int lineIdx = 0;
-    while (*pMsg != '\0') {
-        if (*pMsg == '\n' || lineIdx >= (int)sizeof(lineBuf) - 1) {
-            lineBuf[lineIdx] = '\0';
-            DrawTextEx(g_fontBold, lineBuf, { boxX + 24.0f, msgY }, 14.0f, 1.0f, C_TEXT);
-            msgY += 22.0f;
-            lineIdx = 0;
-            if (*pMsg == '\n') pMsg++;
-        } else {
-            lineBuf[lineIdx++] = *pMsg++;
-        }
-    }
-    if (lineIdx > 0) {
-        lineBuf[lineIdx] = '\0';
-        DrawTextEx(g_fontBold, lineBuf, { boxX + 24.0f, msgY }, 14.0f, 1.0f, C_TEXT);
-    }
-
-    // Các nút thao tác ở đáy hộp thoại
-    float btnH = 36.0f;
-    float btnY = boxY + boxH - btnH - 18.0f;
+    const char* defaultTitle = layTieuDeMacDinh(g_nativeDialog.type);
 
     if (g_nativeDialog.isConfirm) {
-        float btnW = 130.0f;
-        Rectangle cancelRect = { boxX + boxW - 2 * btnW - 32.0f, btnY, btnW, btnH };
-        Rectangle confirmRect = { boxX + boxW - btnW - 20.0f, btnY, btnW, btnH };
+        headerAccent = (g_nativeDialog.type == POPUP_ERROR) ? C_DANGER : Color{ 245, 158, 11, 255 };
+        defaultTitle = "Xác Nhận Hành Động";
+    } else if (g_nativeDialog.type == POPUP_SUCCESS) {
+        headerAccent = C_SUCCESS;
+    } else if (g_nativeDialog.type == POPUP_ERROR) {
+        headerAccent = C_DANGER;
+    } else if (g_nativeDialog.type == POPUP_WARNING) {
+        headerAccent = Color{ 245, 158, 11, 255 };
+    }
 
-        bool clickedCancel = GuiButton(cancelRect, g_nativeDialog.cancelLabel, C_PANEL_ALT, C_TEXT, 14.0f, true, 0.35f);
-        bool clickedConfirm = GuiButton(confirmRect, g_nativeDialog.okLabel, headerAccent, C_TEXT, 14.0f, true, 0.35f);
+    // 7. Bieu tuong trang thai
+    Vector2 badgeCenter = { boxX + 46.0f, boxY + 36.0f };
+    Color badgeBg = headerAccent;
+    badgeBg.a = g_lightTheme ? 30 : 38;
+    DrawCircleV(badgeCenter, 19.0f, badgeBg);
+    Color badgeRing = headerAccent;
+    badgeRing.a = g_lightTheme ? 75 : 85;
+    DrawRing(badgeCenter, 18.0f, 19.0f, 0, 360, 36, badgeRing);
+    veIconThongBao(badgeCenter, g_nativeDialog.type, headerAccent);
 
-        if (allowInteraction) {
-            if (clickedCancel || IsKeyPressed(KEY_ESCAPE)) {
+    // 8. Tieu de hop thoai
+    float titleX = boxX + 78.0f;
+    const char* displayTitle = (g_nativeDialog.title[0] != '\0') ? g_nativeDialog.title : defaultTitle;
+    DrawTextEx(fBold, displayTitle, { titleX, boxY + 27.5f }, 17.5f, 1.0f, C_TEXT);
+
+    // 9. Nut dong [✕]
+    Rectangle closeBtnRect = { boxX + boxW - 40.0f, boxY + 16.0f, 26.0f, 26.0f };
+    Vector2 mousePos = GetMousePosition();
+    bool hoveredClose = CheckCollisionPointRec(mousePos, closeBtnRect);
+    if (hoveredClose) {
+        Color closeBg = g_lightTheme ? Color{ 226, 232, 240, 200 } : Color{ 48, 52, 72, 200 };
+        DrawRectangleRounded(closeBtnRect, 0.35f, 4, closeBg);
+    }
+    Vector2 cMid = { closeBtnRect.x + 13.0f, closeBtnRect.y + 13.0f };
+    Color xColor = hoveredClose ? C_TEXT : C_MUTED;
+    float xSz = 4.5f;
+    DrawLineEx({ cMid.x - xSz, cMid.y - xSz }, { cMid.x + xSz, cMid.y + xSz }, 1.8f, xColor);
+    DrawLineEx({ cMid.x + xSz, cMid.y - xSz }, { cMid.x - xSz, cMid.y + xSz }, 1.8f, xColor);
+    bool clickedClose = allowInteraction && hoveredClose && IsMouseButtonPressed(MOUSE_BUTTON_LEFT);
+
+    // Duong ngan cach Header - Body
+    DrawLine((int)boxX + 24, (int)boxY + 62, (int)(boxX + boxW) - 24, (int)boxY + 62, C_PANEL_BORDER);
+
+    // 10. Noi dung chi tiet thong bao
+    float curMsgY = boxY + 76.0f;
+    Color textColor = g_lightTheme ? Color{ 51, 65, 85, 255 } : Color{ 220, 228, 245, 255 };
+
+    for (int i = 0; i < wrapped.count; ++i) {
+        const char* ltext = wrapped.lines[i];
+        if (ltext[0] == '\0') {
+            curMsgY += 10.0f;
+            continue;
+        }
+
+        const char* prefixes[] = { "Nguyên nhân:", "Quy định:", "Lưu ý:", "Ghi chú:" };
+        int matchIdx = -1;
+        for (int p = 0; p < 4; ++p) {
+            int plen = (int)strlen(prefixes[p]);
+            if (strncmp(ltext, prefixes[p], plen) == 0) {
+                matchIdx = p;
+                break;
+            }
+        }
+
+        if (matchIdx >= 0) {
+            const char* pref = prefixes[matchIdx];
+            DrawTextEx(fBold, pref, { boxX + 26.0f, curMsgY }, 14.0f, 1.0f, headerAccent);
+            float pW = MeasureTextEx(fBold, pref, 14.0f, 1.0f).x;
+            const char* rest = ltext + strlen(pref);
+            while (*rest == ' ') rest++;
+            DrawTextEx(fReg, rest, { boxX + 26.0f + pW + 6.0f, curMsgY }, 14.0f, 1.0f, textColor);
+        } else {
+            DrawTextEx(fReg, ltext, { boxX + 26.0f, curMsgY }, 14.0f, 1.0f, textColor);
+        }
+        curMsgY += 22.0f;
+    }
+
+    // 11. Cac nut thao tac o footer
+    float footerY = boxY + boxH - footerH;
+    DrawLine((int)boxX + 24, (int)footerY, (int)(boxX + boxW) - 24, (int)footerY, C_PANEL_BORDER);
+
+    float btnH = 34.0f;
+    float btnY = footerY + (footerH - btnH) / 2.0f;
+
+    bool clickedCancel = false;
+    bool clickedConfirm = false;
+    bool clickedOk = false;
+
+    if (g_nativeDialog.isConfirm) {
+        float btnW = 120.0f;
+        Rectangle cancelRect = { boxX + boxW - 24.0f - btnW * 2.0f - 12.0f, btnY, btnW, btnH };
+        Rectangle confirmRect = { boxX + boxW - 24.0f - btnW, btnY, btnW, btnH };
+
+        Color cancelBg = g_lightTheme ? Color{ 241, 245, 249, 255 } : C_PANEL_ALT;
+        Color cancelFg = g_lightTheme ? Color{ 51, 65, 85, 255 } : C_TEXT;
+        Color cancelBorder = g_lightTheme ? Color{ 203, 213, 225, 255 } : C_PANEL_BORDER;
+
+        clickedCancel = GuiDialogButton(cancelRect, g_nativeDialog.cancelLabel, cancelBg, cancelFg, cancelBorder, 13.5f, true, 0.35f);
+        clickedConfirm = GuiDialogButton(confirmRect, g_nativeDialog.okLabel, headerAccent, Color{ 255, 255, 255, 255 }, Color{ 0, 0, 0, 0 }, 13.5f, true, 0.35f);
+    } else {
+        const char* okBtnText = g_nativeDialog.okLabel;
+        if (strcmp(okBtnText, "Đồng Ý") == 0) {
+            if (g_nativeDialog.type == POPUP_ERROR || g_nativeDialog.type == POPUP_WARNING) {
+                okBtnText = "Đã Hiểu";
+            }
+        }
+
+        float btnW = 120.0f;
+        Rectangle okRect = { boxX + boxW - 24.0f - btnW, btnY, btnW, btnH };
+        clickedOk = GuiDialogButton(okRect, okBtnText, headerAccent, Color{ 255, 255, 255, 255 }, Color{ 0, 0, 0, 0 }, 13.5f, true, 0.35f);
+    }
+
+    // 12. Xu ly tuong tac chuot va phim tat
+    bool clickedOutside = allowInteraction && IsMouseButtonPressed(MOUSE_BUTTON_LEFT) && !CheckCollisionPointRec(mousePos, boxRect);
+
+    if (allowInteraction) {
+        if (g_nativeDialog.isConfirm) {
+            if (clickedCancel || clickedClose || IsKeyPressed(KEY_ESCAPE)) {
                 NativeDialogCallback onCancelCb = g_nativeDialog.onCancel;
                 g_nativeDialog.onConfirm = nullptr;
                 g_nativeDialog.onCancel = nullptr;
                 g_nativeDialog.active = false;
                 g_nativeDialogActive = false;
                 if (onCancelCb) onCancelCb(g_nativeDialog.contextBuffer);
-            } else if (clickedConfirm || IsKeyPressed(KEY_ENTER) || IsKeyPressed(KEY_KP_ENTER)) {
+            } else if (clickedConfirm || IsEnterPressed()) {
                 NativeDialogCallback onConfirmCb = g_nativeDialog.onConfirm;
                 g_nativeDialog.onConfirm = nullptr;
                 g_nativeDialog.onCancel = nullptr;
@@ -1198,14 +1588,8 @@ inline void GuiNativeDialogOverlay(int screenW, int screenH) {
                 g_nativeDialogActive = false;
                 if (onConfirmCb) onConfirmCb(g_nativeDialog.contextBuffer);
             }
-        }
-    } else {
-        float btnW = 120.0f;
-        Rectangle okRect = { boxX + (boxW - btnW) / 2.0f, btnY, btnW, btnH };
-        bool clickedOk = GuiButton(okRect, g_nativeDialog.okLabel, headerAccent, C_TEXT, 14.0f, true, 0.35f);
-
-        if (allowInteraction) {
-            if (clickedOk || IsKeyPressed(KEY_ENTER) || IsKeyPressed(KEY_KP_ENTER) || IsKeyPressed(KEY_ESCAPE)) {
+        } else {
+            if (clickedOk || clickedClose || clickedOutside || IsEnterPressed() || IsKeyPressed(KEY_ESCAPE)) {
                 g_nativeDialog.active = false;
                 g_nativeDialogActive = false;
             }

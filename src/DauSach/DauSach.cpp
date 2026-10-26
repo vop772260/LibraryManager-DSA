@@ -28,7 +28,7 @@ static bool taoMaSach(const char* isbn, int soThuTu, char* maSach) {
 	return doDai > 0 && doDai < MAX_MASACH;
 }
 
-// Bảng chỉ mục phụ lưu thứ tự sắp xếp theo ISBN để tìm kiếm nhị phân O(log N)
+// Bang chi muc phu luu thu tu sap xep theo ISBN de tim kiem nhi phan O(log N)
 static int bangChiMucISBN[MAX_DAUSACH];
 static int soLuongChiMuc = 0;
 static const DanhSachDauSach* danhSachDaTaoChiMuc = nullptr;
@@ -93,7 +93,7 @@ DauSach* timDauSachTheoISBN(const DanhSachDauSach& dsDauSach, const char* isbn) 
 
 	if (vuaXayChiMuc) return nullptr;
 
-	// Dự phòng: Tìm kiếm tuyến tính nếu bảng chỉ mục chưa kịp đồng bộ
+	// Du phong: Tim kiem tuyen tinh neu bang chi muc chua kip dong bo
 	for (int i = 0; i < dsDauSach.n; i++) {
 		if (soSanhKhongPhanBietHoaThuong(dsDauSach.nodes[i]->ISBN, isbn) == 0) {
 			huyChiMuc();
@@ -122,7 +122,7 @@ DauSach* timDauSachTheoMaSach(const DanhSachDauSach& dsDauSach, const char* maSa
 		}
 	}
 
-	// Cơ chế dự phòng: Quét tuyến tính qua toàn bộ đầu sách và danh mục sách
+	// Co che du phong: Quet tuyen tinh qua toan bo dau sach va danh muc sach
 	for (int i = 0; i < dsDauSach.n; ++i) {
 		DauSach* dauSachHienTai = dsDauSach.nodes[i];
 		if (dauSachHienTai == nullptr) continue;
@@ -389,7 +389,7 @@ bool hieuChinhDauSach(DanhSachDauSach& ds, const char* isbn, const char* tenMoi,
 	dauSachCanSua->soTrang = soTrangMoi;
 	dauSachCanSua->namXuatBan = namXBMoi;
 
-	// Tái chèn phần tử vừa sửa tên vào đúng vị trí để duy trì mảng luôn tăng dần theo tên sách
+	// Tai chen phan tu vua sua ten vao dung vi tri de duy tri mang luon tang dan theo ten sach
 	int viTriHienTai = -1;
 	for (int i = 0; i < ds.n; ++i) {
 		if (ds.nodes[i] == dauSachCanSua) {
@@ -399,12 +399,12 @@ bool hieuChinhDauSach(DanhSachDauSach& ds, const char* isbn, const char* tenMoi,
 	}
 	if (viTriHienTai != -1) {
 		DauSach* nutDangXet = ds.nodes[viTriHienTai];
-		// Nếu tên mới nhỏ hơn phần tử đứng trước: dời các phần tử lớn hơn sang phải
+		// Neu ten moi nho hon phan tu dung truoc: doi cac phan tu lon hon sang phai
 		while (viTriHienTai > 0 && soSanhTiengViet(ds.nodes[viTriHienTai - 1]->tenSach, nutDangXet->tenSach, true) > 0) {
 			ds.nodes[viTriHienTai] = ds.nodes[viTriHienTai - 1];
 			viTriHienTai--;
 		}
-		// Nếu tên mới lớn hơn phần tử đứng sau: dời các phần tử nhỏ hơn sang trái
+		// Neu ten moi lon hon phan tu dung sau: doi cac phan tu nho hon sang trai
 		while (viTriHienTai < ds.n - 1 && soSanhTiengViet(nutDangXet->tenSach, ds.nodes[viTriHienTai + 1]->tenSach, true) > 0) {
 			ds.nodes[viTriHienTai] = ds.nodes[viTriHienTai + 1];
 			viTriHienTai++;

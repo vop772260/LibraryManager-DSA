@@ -59,31 +59,37 @@ inline Color C_INPUT_BG        = { 17, 17, 27, 255 };
 inline void SetUITheme(bool light) {
     g_lightTheme = light;
     if (light) {
-        C_BG = { 245, 247, 251, 255 };
-        C_SIDEBAR = { 255, 255, 255, 255 };
-        C_PANEL = { 255, 255, 255, 255 };
-        C_PANEL_ALT = { 243, 246, 250, 255 };
-        C_PANEL_BORDER = { 220, 226, 235, 255 };
-        C_TEXT = { 30, 41, 59, 255 };
-        C_MUTED = { 100, 116, 139, 255 };
-        C_PRIMARY = { 37, 99, 235, 255 };
-        C_PRIMARY_HOVER = { 29, 78, 216, 255 };
-        C_SELECTED_BG = { 219, 234, 254, 255 };
-        C_SELECTED_BORDER = { 37, 99, 235, 220 };
-        C_INPUT_BG = { 255, 255, 255, 255 };
+        C_BG              = { 243, 245, 249, 255 };
+        C_SIDEBAR         = { 241, 245, 249, 255 };
+        C_PANEL           = { 255, 255, 255, 255 };
+        C_PANEL_ALT       = { 248, 250, 252, 255 };
+        C_PANEL_BORDER    = { 226, 232, 240, 255 };
+        C_TEXT            = { 15, 23, 42, 255 };
+        C_MUTED           = { 71, 85, 105, 255 };
+        C_PRIMARY         = { 37, 99, 235, 255 };
+        C_PRIMARY_HOVER   = { 29, 78, 216, 255 };
+        C_SELECTED_BG     = { 224, 238, 255, 255 };
+        C_SELECTED_BORDER = { 59, 130, 246, 220 };
+        C_SUCCESS         = { 22, 163, 74, 255 };
+        C_DANGER          = { 220, 38, 38, 255 };
+        C_WARNING         = { 245, 158, 11, 255 };
+        C_INPUT_BG        = { 255, 255, 255, 255 };
     } else {
-        C_BG = { 24, 24, 37, 255 };
-        C_SIDEBAR = { 17, 17, 27, 255 };
-        C_PANEL = { 30, 30, 46, 255 };
-        C_PANEL_ALT = { 36, 36, 54, 255 };
-        C_PANEL_BORDER = { 49, 50, 68, 255 };
-        C_TEXT = { 226, 234, 254, 255 };
-        C_MUTED = { 176, 186, 214, 255 };
-        C_PRIMARY = { 59, 130, 246, 255 };
-        C_PRIMARY_HOVER = { 96, 165, 250, 255 };
-        C_SELECTED_BG = { 38, 48, 72, 255 };
+        C_BG              = { 24, 24, 37, 255 };
+        C_SIDEBAR         = { 17, 17, 27, 255 };
+        C_PANEL           = { 30, 30, 46, 255 };
+        C_PANEL_ALT       = { 36, 36, 54, 255 };
+        C_PANEL_BORDER    = { 49, 50, 68, 255 };
+        C_TEXT            = { 226, 234, 254, 255 };
+        C_MUTED           = { 176, 186, 214, 255 };
+        C_PRIMARY         = { 59, 130, 246, 255 };
+        C_PRIMARY_HOVER   = { 96, 165, 250, 255 };
+        C_SELECTED_BG     = { 38, 48, 72, 255 };
         C_SELECTED_BORDER = { 96, 165, 250, 220 };
-        C_INPUT_BG = { 17, 17, 27, 255 };
+        C_SUCCESS         = { 34, 197, 94, 255 };
+        C_DANGER          = { 239, 68, 68, 255 };
+        C_WARNING         = { 245, 158, 11, 255 };
+        C_INPUT_BG        = { 17, 17, 27, 255 };
     }
 }
 
