@@ -67,19 +67,7 @@ OBJS = $(SRCS:.cpp=.o)
 TARGET_NAME = QuanLyThuVien
 TARGET = $(TARGET_NAME)$(EXT)
 
-# Embedded fonts (ld -r -b binary)
-# Symbols: _binary_Roboto_{Regular,Bold}_ttf_{start,end,size}
-FONT_REG  = assets/fonts/Roboto-Regular.ttf
-FONT_BOLD = assets/fonts/Roboto-Bold.ttf
-FONT_OBJS = src/font_regular.o src/font_bold.o
-
-src/font_regular.o: $(FONT_REG)
-	cd assets/fonts && $(LD) -r -b binary -o ../../$@ Roboto-Regular.ttf
-
-src/font_bold.o: $(FONT_BOLD)
-	cd assets/fonts && $(LD) -r -b binary -o ../../$@ Roboto-Bold.ttf
-
-ALL_OBJS = $(OBJS) $(FONT_OBJS)
+ALL_OBJS = $(OBJS)
 
 all: $(RAYLIB_LIB) $(TARGET)
 

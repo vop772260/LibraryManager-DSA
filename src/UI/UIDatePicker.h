@@ -10,62 +10,61 @@
 #include <cstdio>
 #include <cstring>
 #include <ctime>
-#include <algorithm>
 
 // ============================================================================
 // File: UIDatePicker.h - Hop thoai chon ngay thang truc quan (DatePicker)
 // ============================================================================
 
-inline void OpenDatePicker(char* targetBuf, Rectangle btnRect) {
-    if (g_datePicker.active && g_datePicker.targetBuffer == targetBuf) {
+inline void OpenDatePicker(char* boDemNgayDich, Rectangle btnRect) {
+    if (g_datePicker.active && g_datePicker.targetBuffer == boDemNgayDich) {
         g_datePicker.active = false;
         return;
     }
     g_datePicker.active = true;
     g_datePicker.openedThisFrame = true;
-    g_datePicker.targetBuffer = targetBuf;
+    g_datePicker.targetBuffer = boDemNgayDich;
     g_datePicker.anchorBtnRect = btnRect;
-    Date curToday = layNgayHienTai();
+    Date ngayHienTai = layNgayHienTai();
     Date d;
-    if (docNgayTuChuoi(targetBuf, d)) {
-        if (soSanhNgay(d, curToday) > 0) {
-            d = curToday;
-            dinhDangNgay(curToday, targetBuf, 20);
+    if (docNgayTuChuoi(boDemNgayDich, d)) {
+        if (soSanhNgay(d, ngayHienTai) > 0) {
+            d = ngayHienTai;
+            dinhDangNgay(ngayHienTai, boDemNgayDich, 20);
         }
         g_datePicker.viewMonth = d.thang;
         g_datePicker.viewYear = d.nam;
     } else {
-        g_datePicker.viewMonth = curToday.thang;
-        g_datePicker.viewYear = curToday.nam;
+        g_datePicker.viewMonth = ngayHienTai.thang;
+        g_datePicker.viewYear = ngayHienTai.nam;
     }
-    if (g_datePicker.viewYear > curToday.nam ||
-        (g_datePicker.viewYear == curToday.nam && g_datePicker.viewMonth > curToday.thang)) {
-        g_datePicker.viewMonth = curToday.thang;
-        g_datePicker.viewYear = curToday.nam;
+    if (g_datePicker.viewYear > ngayHienTai.nam ||
+        (g_datePicker.viewYear == ngayHienTai.nam && g_datePicker.viewMonth > ngayHienTai.thang)) {
+        g_datePicker.viewMonth = ngayHienTai.thang;
+        g_datePicker.viewYear = ngayHienTai.nam;
     }
 
-    float pW = 312.0f;
-    float pH = 368.0f;
+    float chieuRongHopThoai = 312.0f;
+    float chieuCaoHopThoai = 368.0f;
 
     // Can giua hop thoai theo chieu ngang (X) so voi nut "Lich"
-    float btnCenterX = btnRect.x + btnRect.width / 2.0f;
-    float pX = btnCenterX - pW / 2.0f;
+    float tamXNutBam = btnRect.x + btnRect.width / 2.0f;
+    float toaDoXHopThoai = tamXNutBam - chieuRongHopThoai / 2.0f;
 
     float screenW = (float)GetScreenWidth();
     if (screenW < 800.0f) screenW = (float)SCREEN_W;
-    if (pX < 12.0f) pX = 12.0f;
-    if (pX + pW > screenW - 12.0f) {
-        pX = screenW - pW - 12.0f;
+    if (toaDoXHopThoai < 12.0f) toaDoXHopThoai = 12.0f;
+    if (toaDoXHopThoai + chieuRongHopThoai > screenW - 12.0f) {
+        toaDoXHopThoai = screenW - chieuRongHopThoai - 12.0f;
     }
 
     // Uu tien hien thi ngay phia tren nut "Lich", cach nut 8px
-    float pY = btnRect.y - pH - 8.0f;
+    float toaDoYHopThoai = btnRect.y - chieuCaoHopThoai - 8.0f;
     // Neu phia tren vuot qua khung header thi hien thi xuong phia duoi nut
-    if (pY < 65.0f) {
-        pY = btnRect.y + btnRect.height + 8.0f;
+    if (toaDoYHopThoai < 65.0f) {
+        toaDoYHopThoai = btnRect.y + btnRect.height + 8.0f;
     }
 
-    g_datePicker.anchorPos = { pX, pY };
+    g_datePicker.anchorPos = { toaDoXHopThoai, toaDoYHopThoai };
 }
 
 inline void GuiDatePickerOverlay() {
@@ -109,7 +108,7 @@ inline void GuiDatePickerOverlay() {
     char yearStr[32];
     snprintf(yearStr, sizeof(yearStr), "Năm %d", g_datePicker.viewYear);
     Vector2 ySize = MeasureTextEx(g_fontBold, yearStr, 15.0f, 1.0f);
-    DrawTextEx(g_fontBold, yearStr, { pX + (pW - ySize.x) / 2.0f, pY + 15.0f }, 15.0f, 1.0f, C_PRIMARY_HOV);
+    DrawTextEx(g_fontBold, yearStr, { pX + (pW - ySize.x) / 2.0f, pY + 15.0f }, 15.0f, 1.0f, C_PRIMARY_HOVER);
 
     bool nextYearDisabled = (g_datePicker.viewYear >= curToday.nam);
     if (GuiButton({ pX + pW - 46.0f, pY + 10.0f, 34.0f, 28.0f }, ">", C_PANEL, C_TEXT, 13, true, 0.10f, nextYearDisabled)) {
@@ -213,7 +212,7 @@ inline void GuiDatePickerOverlay() {
 
         DrawRectangleRounded(cellRect, 0.08f, 4, cellBg);
         if (isSelected) {
-            DrawRectangleRoundedLinesEx(cellRect, 0.08f, 4, 1.5f, C_PRIMARY_HOV);
+            DrawRectangleRoundedLinesEx(cellRect, 0.08f, 4, 1.5f, C_PRIMARY_HOVER);
         } else if (cellHovered) {
             DrawRectangleRoundedLinesEx(cellRect, 0.08f, 4, 1.0f, C_PRIMARY);
         }

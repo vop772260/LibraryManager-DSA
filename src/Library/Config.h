@@ -33,6 +33,9 @@ const int MAX_HO       = 40;   // Họ và tên đệm độc giả
 const int MAX_TEN      = 15;   // Tên độc giả
 const int MAX_PHAI     = 5;    // Phái: "Nam" hoặc "Nu"
 
+// Độ dài tối đa cho thông điệp báo lỗi hệ thống
+const int MAX_THONGBAOLOI = 256;
+
 // --- 2. QUY ĐỊNH NGHIỆP VỤ MƯỢN TRẢ ---
 // Mỗi độc giả chỉ được mượn tối đa 3 cuốn sách tại một thời điểm
 const int SO_SACH_MUON_TOI_DA = 3;
@@ -41,7 +44,7 @@ const int SO_SACH_MUON_TOI_DA = 3;
 // Nếu giữ sách quá 7 ngày thì bị coi là quá hạn và không được mượn tiếp
 const int SO_NGAY_MUON_TOI_DA = 7;
 
-// Số lượng sách được thống kê trong chức năng xem top mượn nhiều nhất
+// Số lượng sách thống kê top mượn nhiều nhất
 const int TOP_SACH_MUON = 10;
 
 // --- 3. TRẠNG THÁI CỦA SÁCH TRONG DANH MỤC SÁCH (DMS) ---
@@ -69,5 +72,21 @@ const int MUON_LAM_MAT   = 2;
 // --- 6. ĐƯỜNG DẪN TẬP TIN DỮ LIỆU ---
 #define FILE_DATA_DAUSACH     "data/dausach.txt"
 #define FILE_DATA_DOCGIA      "data/docgia.txt"
+
+// --- 7. HÀM TOÁN HỌC CƠ BẢN THUẦN TÚY (THAY THẾ STL <algorithm>) ---
+template <typename T>
+inline T timMin(T a, T b) {
+    return (a < b) ? a : b;
+}
+
+template <typename T>
+inline T timMax(T a, T b) {
+    return (a > b) ? a : b;
+}
+
+inline float timMin(float a, int b) { return a < (float)b ? a : (float)b; }
+inline float timMin(int a, float b) { return (float)a < b ? (float)a : b; }
+inline float timMax(float a, int b) { return a > (float)b ? a : (float)b; }
+inline float timMax(int a, float b) { return (float)a > b ? (float)a : b; }
 
 #endif // CONFIG_H

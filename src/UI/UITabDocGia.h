@@ -10,11 +10,124 @@
 
 #include <cstdio>
 #include <cstring>
-#include <algorithm>
 
 // ============================================================================
 // File: UITabDocGia.h - Giao dien quan ly the doc gia
 // ============================================================================
+
+struct ContextXoaDocGia {
+    TreeDocGia* pRoot;
+    StateDocGia* pState;
+    int maThe;
+};
+
+static void thucHienXacNhanXoaDocGia(ContextXoaDocGia* ctx) {
+    ctx->pState->selectedMaThe = -1;
+    if (ctx->pState->editingMaThe == ctx->maThe) ctx->pState->editingMaThe = -1;
+    ctx->pState->dirty = true;
+    char thongBaoLoi[MAX_THONGBAOLOI] = "";
+    if (xoaDocGiaTheoMa(ctx->pRoot, ctx->maThe, thongBaoLoi, sizeof(thongBaoLoi))) {
+        showPopup(POPUP_SUCCESS, "Thành Công", "Đã xóa vĩnh viễn thẻ độc giả khỏi hệ thống!");
+    } else {
+        showPopup(POPUP_ERROR, "Lỗi", thongBaoLoi[0] != '\0' ? thongBaoLoi : "Không thể xóa thẻ độc giả này!");
+    }
+}
+
+static void xoaBoLocDocGia(StateDocGia& stDG) {
+    stDG.filterMaThe[0] = '\0';
+    stDG.filterHo[0] = '\0';
+    stDG.filterTen[0] = '\0';
+    stDG.filterPhai = 0;
+    stDG.filterTrangThai = 0;
+    stDG.filterMuon = 0;
+    stDG.currentPage = 0;
+}
+
+static void batDauSuaDocGia(TreeDocGia rootDocGia, StateDocGia& stDG, int maThe) {
+    NodeDocGia* p = timKiemDocGia(rootDocGia, maThe);
+    if (p != nullptr) {
+        stDG.editingMaThe = p->data.maThe;
+        stDG.editingField = -1;
+        saoChepChuoi(stDG.editHo, p->data.ho, MAX_HO);
+        saoChepChuoi(stDG.editTen, p->data.ten, MAX_TEN);
+        stDG.editPhai = (strcmp(p->data.phai, "Nu") == 0 ? 1 : 0);
+        stDG.editTrangThai = p->data.trangThai;
+        stDG.isAdding = false;
+        stDG.phaiDropdownOpen = false;
+        stDG.trangThaiDropdownOpen = false;
+        stDG.activeInputId = 201;
+    }
+}
+
+static void thucHienXoaDocGia(TreeDocGia& rootDocGia, StateDocGia& stDG, int maThe) {
+    if (maThe <= 0) {
+        showPopup(POPUP_WARNING, "Cảnh Báo", "Vui lòng click chọn 1 hàng độc giả trong bảng để xóa (hoặc bấm phím Delete)!");
+        return;
+    }
+    char thongBaoLoiKiemTra[MAX_THONGBAOLOI] = "";
+    if (!coTheXoaDocGia(rootDocGia, maThe, thongBaoLoiKiemTra, sizeof(thongBaoLoiKiemTra))) {
+        showPopup(POPUP_ERROR, "Lỗi", thongBaoLoiKiemTra[0] != '\0' ? thongBaoLoiKiemTra : "Không thể xóa thẻ độc giả này!");
+        return;
+    }
+    NodeDocGia* p = timKiemDocGia(rootDocGia, maThe);
+    if (p == nullptr) {
+        showPopup(POPUP_ERROR, "Lỗi", "Mã thẻ độc giả không tồn tại trong hệ thống!");
+        return;
+    }
+    char msg[512];
+    snprintf(msg, sizeof(msg),
+             "Bạn có chắc chắn muốn xóa Thẻ Độc Giả sau khỏi hệ thống?\n"
+             "• Mã thẻ độc giả: %d\n"
+             "• Họ và tên: %s %s\n"
+             "• Giới tính: %s   |   Trạng thái: %s",
+             p->data.maThe, p->data.ho, p->data.ten,
+             (strcmp(p->data.phai, "Nu") == 0 ? "Nữ" : "Nam"),
+             (p->data.trangThai == THE_HOAT_DONG ? "Đang hoạt động" : "Bị khóa"));
+
+    ContextXoaDocGia ctx;
+    ctx.pRoot = &rootDocGia;
+    ctx.pState = &stDG;
+    ctx.maThe = maThe;
+
+    showConfirmDanger("Cảnh Báo", msg, thucHienXacNhanXoaDocGia, ctx, "Xác Nhận", "Hủy Bỏ");
+}
+
+static void luuSuaDocGia(TreeDocGia& rootDocGia, StateDocGia& stDG) {
+    char thongBaoLoi[MAX_THONGBAOLOI] = "";
+    const char* phaiStr = (stDG.editPhai == 0) ? "Nam" : "Nu";
+    if (hieuChinhDocGia(rootDocGia, stDG.editingMaThe, stDG.editHo, stDG.editTen, phaiStr, stDG.editTrangThai, thongBaoLoi, sizeof(thongBaoLoi))) {
+        showPopup(POPUP_SUCCESS, "Thành Công", "Đã lưu thay đổi thông tin độc giả!");
+        stDG.dirty = true;
+        stDG.editingMaThe = -1;
+        stDG.editingField = -1;
+        stDG.activeInputId = -1;
+        stDG.phaiDropdownOpen = false;
+        stDG.trangThaiDropdownOpen = false;
+    } else {
+        stDG.activeInputId = -1;
+        showPopup(POPUP_ERROR, "Lỗi", thongBaoLoi[0] != '\0' ? thongBaoLoi : "Không thể lưu thông tin! Kiểm tra lại họ tên.");
+    }
+}
+
+static void luuThemDocGia(TreeDocGia& rootDocGia, StateDocGia& stDG) {
+    char thongBaoLoi[MAX_THONGBAOLOI] = "";
+    int maTheMoi = -1;
+    const char* phaiStr = (stDG.editPhai == 0) ? "Nam" : "Nu";
+    if (nhapVaoDocGia(&rootDocGia, stDG.editHo, stDG.editTen, phaiStr, stDG.editTrangThai, &maTheMoi, thongBaoLoi, sizeof(thongBaoLoi))) {
+        char msg[MAX_THONGBAOLOI];
+        snprintf(msg, sizeof(msg), "Thêm độc giả thành công!\nMã thẻ mới được tự động cấp: %d", maTheMoi);
+        showPopup(POPUP_SUCCESS, "Thành Công", msg);
+        stDG.dirty = true;
+        stDG.isAdding = false;
+        stDG.selectedMaThe = maTheMoi;
+        stDG.activeInputId = -1;
+        stDG.phaiDropdownOpen = false;
+        stDG.trangThaiDropdownOpen = false;
+    } else {
+        stDG.activeInputId = -1;
+        showPopup(POPUP_ERROR, "Lỗi", thongBaoLoi[0] != '\0' ? thongBaoLoi : "Không thể thêm độc giả! Vui lòng kiểm tra lại dữ liệu.");
+    }
+}
 
 inline void renderTabDocGia(TreeDocGia& rootDocGia, StateDocGia& stDG, Rectangle panelRect) {
     GuiPanel(panelRect, "QUẢN LÝ THẺ ĐỘC GIẢ");
@@ -26,117 +139,22 @@ inline void renderTabDocGia(TreeDocGia& rootDocGia, StateDocGia& stDG, Rectangle
     Rectangle activePhaiDropRect = { 0, 0, 0, 0 };
     Rectangle activeTrangThaiDropRect = { 0, 0, 0, 0 };
 
-    // Thu thap du lieu doc gia (static de tranh tran stack 1MB tren Windows/Wine)
-    static DanhSachDocGiaTam dsTam;
-    dsTam.n = 0;
-    chuyenCaySangDanhSachTam(rootDocGia, &dsTam);
-    if (stDG.sortMode == 1) {
-        sapXepDanhSachTamTheoTenHo(&dsTam);
+    // Thu thap du lieu doc gia co caching giam tai 60 FPS
+    static DanhSachDocGiaTam cachedDsTam;
+    if (stDG.dirty || stDG.lastSortMode != stDG.sortMode) {
+        cachedDsTam.n = 0;
+        chuyenCaySangDanhSachTam(rootDocGia, &cachedDsTam);
+        if (stDG.sortMode == 1) {
+            sapXepDanhSachTamTheoTenHo(&cachedDsTam);
+        }
+        stDG.dirty = false;
+        stDG.lastSortMode = stDG.sortMode;
     }
+    const DanhSachDocGiaTam& dsTam = cachedDsTam;
 
     bool coLocDocGia = (stDG.filterMaThe[0] != '\0' || stDG.filterHo[0] != '\0' ||
                         stDG.filterTen[0] != '\0' || stDG.filterPhai != 0 ||
                         stDG.filterTrangThai != 0 || stDG.filterMuon != 0);
-
-    auto xoaBoLocDocGia = [&]() {
-        stDG.filterMaThe[0] = '\0';
-        stDG.filterHo[0] = '\0';
-        stDG.filterTen[0] = '\0';
-        stDG.filterPhai = 0;
-        stDG.filterTrangThai = 0;
-        stDG.filterMuon = 0;
-        stDG.currentPage = 0;
-    };
-
-    // Ham chuc nang Sua, Xoa, Luu
-    auto batDauSuaDocGia = [&](int maThe) {
-        NodeDocGia* p = timKiemDocGia(rootDocGia, maThe);
-        if (p != nullptr) {
-            stDG.editingMaThe = p->data.maThe;
-            stDG.editingField = -1;
-            saoChepChuoi(stDG.editHo, p->data.ho, MAX_HO);
-            saoChepChuoi(stDG.editTen, p->data.ten, MAX_TEN);
-            stDG.editPhai = (strcmp(p->data.phai, "Nu") == 0 ? 1 : 0);
-            stDG.editTrangThai = p->data.trangThai;
-            stDG.isAdding = false;
-            stDG.phaiDropdownOpen = false;
-            stDG.trangThaiDropdownOpen = false;
-            stDG.activeInputId = 201;
-        }
-    };
-
-    auto thucHienXoaDocGia = [&](int maThe) {
-        if (maThe <= 0) {
-            showPopup(POPUP_WARNING, "Cảnh Báo", "Vui lòng click chọn 1 hàng độc giả trong bảng để xóa (hoặc bấm phím Delete)!");
-            return;
-        }
-        NodeDocGia* p = timKiemDocGia(rootDocGia, maThe);
-        if (p == nullptr) {
-            showPopup(POPUP_ERROR, "Lỗi", "Mã thẻ độc giả không tồn tại trong hệ thống!");
-            return;
-        }
-        if (demSachDangMuon(p->data.dsMuonTra) > 0) {
-            showPopup(POPUP_ERROR, "Lỗi",
-                      "Độc giả này hiện đang mượn sách!\nVui lòng thu hồi tất cả sách đang mượn trước khi xóa thẻ.");
-            return;
-        }
-        char msg[512];
-        snprintf(msg, sizeof(msg),
-                 "Bạn có chắc chắn muốn xóa Thẻ Độc Giả sau khỏi hệ thống?\n"
-                 "• Mã thẻ độc giả: %d\n"
-                 "• Họ và tên: %s %s\n"
-                 "• Giới tính: %s   |   Trạng thái: %s",
-                 p->data.maThe, p->data.ho, p->data.ten,
-                 (strcmp(p->data.phai, "Nu") == 0 ? "Nữ" : "Nam"),
-                 (p->data.trangThai == THE_HOAT_DONG ? "Đang hoạt động" : "Bị khóa"));
-
-        showConfirmDanger(
-            "Cảnh Báo",
-            msg,
-            [&rootDocGia, &stDG, maThe]() {
-                if (xoaDocGiaTheoMa(&rootDocGia, maThe)) {
-                    showPopup(POPUP_SUCCESS, "Thành Công", "Đã xóa vĩnh viễn thẻ độc giả khỏi hệ thống!");
-                    stDG.selectedMaThe = -1;
-                    if (stDG.editingMaThe == maThe) stDG.editingMaThe = -1;
-                } else {
-                    showPopup(POPUP_ERROR, "Lỗi",
-                              "Không thể xóa thẻ độc giả này!\nNguyên nhân: Độc giả đang mượn sách hoặc mã thẻ không tồn tại.");
-                }
-            },
-            "Xác Nhận",
-            "Hủy Bỏ"
-        );
-    };
-
-    auto luuSuaDocGia = [&]() {
-        char hoChuan[MAX_HO], tenChuan[MAX_TEN];
-        TachTenError err = tachHoVaTen(stDG.editHo, stDG.editTen, hoChuan, MAX_HO, tenChuan, MAX_TEN);
-        if (err == TACH_TEN_EMPTY) {
-            showPopup(POPUP_ERROR, "Lỗi", "Họ và tên độc giả không được để trống!");
-            return;
-        }
-        if (err == TACH_TEN_INVALID_CHAR) {
-            showPopup(POPUP_ERROR, "Lỗi", "Họ và tên chỉ được chứa chữ cái, không được chứa số hay ký tự đặc biệt!");
-            return;
-        }
-        if (err == TACH_TEN_TOO_FEW_WORDS) {
-            showPopup(POPUP_ERROR, "Lỗi", "Vui lòng nhập đầy đủ họ và tên (tên chỉ có 1 từ, phía trước là họ và tên đệm)!");
-            return;
-        }
-
-        const char* phaiStr = (stDG.editPhai == 0) ? "Nam" : "Nu";
-        if (hieuChinhDocGia(rootDocGia, stDG.editingMaThe, hoChuan, tenChuan, phaiStr, stDG.editTrangThai)) {
-            showPopup(POPUP_SUCCESS, "Thành Công", "Đã lưu thay đổi thông tin độc giả!");
-            stDG.editingMaThe = -1;
-            stDG.editingField = -1;
-            stDG.activeInputId = -1;
-            stDG.phaiDropdownOpen = false;
-            stDG.trangThaiDropdownOpen = false;
-        } else {
-            showPopup(POPUP_ERROR, "Lỗi", "Không thể lưu thông tin! Kiểm tra lại họ tên.");
-        }
-    };
-
     // Thanh cong cu
     float barY = 126.0f;
 
@@ -153,20 +171,20 @@ inline void renderTabDocGia(TreeDocGia& rootDocGia, StateDocGia& stDG, Rectangle
 
     if (coLocDocGia) {
         if (GuiButton({ panelRect.x + 280.0f, barY, 82.0f, 32.0f }, "Xóa Lọc", C_PANEL_ALT, C_WARNING, 13.0f, true, 0.35f)) {
-            xoaBoLocDocGia();
+            xoaBoLocDocGia(stDG);
         }
     }
 
     // Cac nut thao tac
-    float rW_Add = 135.0f;
-    float rW_Edit = 90.0f;
-    float rW_Del = 90.0f;
-    float rGap = 8.0f;
-    float totalRightW = rW_Add + rGap + rW_Edit + rGap + rW_Del;
-    float rightX = panelRect.x + panelRect.width - 20.0f - totalRightW;
+    float doRongNutThem = 135.0f;
+    float doRongNutSua = 90.0f;
+    float doRongNutXoa = 90.0f;
+    float khoangCachNut = 8.0f;
+    float tongDoRongNhomNut = doRongNutThem + khoangCachNut + doRongNutSua + khoangCachNut + doRongNutXoa;
+    float toaDoXNhomNut = panelRect.x + panelRect.width - 20.0f - tongDoRongNhomNut;
 
-    if (GuiButton({ rightX, barY, rW_Add, 32.0f }, "+ Thêm Độc Giả", C_PRIMARY, C_TEXT, 13.5f, true, 0.35f)) {
-        if (conTroMaThe >= MAX_DOCGIA) {
+    if (GuiButton({ toaDoXNhomNut, barY, doRongNutThem, 32.0f }, "+ Thêm Độc Giả", C_PRIMARY, C_TEXT, 13.5f, true, 0.35f)) {
+        if (!conMaTheKhaDung()) {
             showPopup(POPUP_ERROR, "Lỗi", "Hệ thống đã hết mã thẻ khả dụng (con trỏ cấp mã thẻ đã đạt giới hạn tối đa 10.000)!\nKhông thể thêm mới độc giả.");
         } else {
             stDG.isAdding = true;
@@ -181,16 +199,16 @@ inline void renderTabDocGia(TreeDocGia& rootDocGia, StateDocGia& stDG, Rectangle
         }
     }
 
-    if (GuiButton({ rightX + rW_Add + rGap, barY, rW_Edit, 32.0f }, "Sửa (F2)", C_WARNING, C_TEXT, 13.5f, true, 0.35f)) {
+    if (GuiButton({ toaDoXNhomNut + doRongNutThem + khoangCachNut, barY, doRongNutSua, 32.0f }, "Sửa (F2)", C_WARNING, C_TEXT, 13.5f, true, 0.35f)) {
         if (stDG.selectedMaThe <= 0) {
             showPopup(POPUP_WARNING, "Cảnh Báo", "Vui lòng click chọn 1 hàng độc giả trong bảng để sửa (hoặc bấm F2)!");
         } else {
-            batDauSuaDocGia(stDG.selectedMaThe);
+            batDauSuaDocGia(rootDocGia, stDG, stDG.selectedMaThe);
         }
     }
 
-    if (GuiButton({ rightX + rW_Add + rGap + rW_Edit + rGap, barY, rW_Del, 32.0f }, "Xóa (Del)", C_DANGER, C_TEXT, 13.5f, true, 0.35f)) {
-        thucHienXoaDocGia(stDG.selectedMaThe);
+    if (GuiButton({ toaDoXNhomNut + doRongNutThem + khoangCachNut + doRongNutSua + khoangCachNut, barY, doRongNutXoa, 32.0f }, "Xóa (Del)", C_DANGER, C_TEXT, 13.5f, true, 0.35f)) {
+        thucHienXoaDocGia(rootDocGia, stDG, stDG.selectedMaThe);
     }
 
     // Bang hien thi day du
@@ -213,14 +231,14 @@ inline void renderTabDocGia(TreeDocGia& rootDocGia, StateDocGia& stDG, Rectangle
 
     if (coLocDocGia) {
         if (GuiButton({ panelRect.x + 24.0f, filterBarY + 3, 40.0f, 26.0f }, "X", C_DANGER, C_TEXT, 13.0f, true, 0.35f)) {
-            xoaBoLocDocGia();
+            xoaBoLocDocGia(stDG);
         }
     } else {
         DrawTextEx(g_fontBold, "Lọc:", { panelRect.x + 30, filterBarY + 8 }, 13.0f, 1.0f, C_PRIMARY);
     }
 
     // 1. Loc Ma The
-    GuiTextInput({ panelRect.x + 85, filterBarY + 3, 80, 26 }, stDG.filterMaThe, MAX_MADOCGIA, 151, stDG.activeInputId, "");
+    GuiTextInput({ panelRect.x + 85, filterBarY + 3, 80, 26 }, stDG.filterMaThe, MAX_MADOCGIA, 151, stDG.activeInputId, "", true);
 
     // 2. Loc Ho dem
     GuiTextInput({ panelRect.x + 180, filterBarY + 3, 180, 26 }, stDG.filterHo, MAX_HO, 152, stDG.activeInputId, "");
@@ -231,9 +249,9 @@ inline void renderTabDocGia(TreeDocGia& rootDocGia, StateDocGia& stDG, Rectangle
     // 4. Loc Phai
     const char* const filterPhaiOpts[] = { "Tất cả", "Nam", "Nữ" };
     Rectangle filterPhaiRect = { panelRect.x + 505.0f, filterBarY + 3, 85.0f, 26.0f };
-    bool prevFPhai = stDG.filterPhaiOpen;
+    bool trangThaiMenuPhaiCu = stDG.filterPhaiOpen;
     GuiDropdown(filterPhaiRect, filterPhaiOpts, 3, stDG.filterPhai, stDG.filterPhaiOpen);
-    if (stDG.filterPhaiOpen && !prevFPhai) {
+    if (stDG.filterPhaiOpen && !trangThaiMenuPhaiCu) {
         stDG.filterTrangThaiOpen = false;
         stDG.filterMuonOpen = false;
         stDG.sortDropdownOpen = false;
@@ -244,9 +262,9 @@ inline void renderTabDocGia(TreeDocGia& rootDocGia, StateDocGia& stDG, Rectangle
     // 5. Loc Trang thai the
     const char* const filterTTOpts[] = { "Tất cả", "Hoạt động", "Bị khóa" };
     Rectangle filterTTRect = { panelRect.x + 595.0f, filterBarY + 3, 115.0f, 26.0f };
-    bool prevFTT = stDG.filterTrangThaiOpen;
+    bool trangThaiMenuTrangThaiCu = stDG.filterTrangThaiOpen;
     GuiDropdown(filterTTRect, filterTTOpts, 3, stDG.filterTrangThai, stDG.filterTrangThaiOpen);
-    if (stDG.filterTrangThaiOpen && !prevFTT) {
+    if (stDG.filterTrangThaiOpen && !trangThaiMenuTrangThaiCu) {
         stDG.filterPhaiOpen = false;
         stDG.filterMuonOpen = false;
         stDG.sortDropdownOpen = false;
@@ -257,9 +275,9 @@ inline void renderTabDocGia(TreeDocGia& rootDocGia, StateDocGia& stDG, Rectangle
     // 6. Loc Dang muon
     const char* const filterMuonOpts[] = { "Tất cả", "Đang mượn", "Chưa mượn" };
     Rectangle filterMuonRect = { panelRect.x + 715.0f, filterBarY + 3, 125.0f, 26.0f };
-    bool prevFMuon = stDG.filterMuonOpen;
+    bool trangThaiMenuMuonCu = stDG.filterMuonOpen;
     GuiDropdown(filterMuonRect, filterMuonOpts, 3, stDG.filterMuon, stDG.filterMuonOpen);
-    if (stDG.filterMuonOpen && !prevFMuon) {
+    if (stDG.filterMuonOpen && !trangThaiMenuMuonCu) {
         stDG.filterPhaiOpen = false;
         stDG.filterTrangThaiOpen = false;
         stDG.sortDropdownOpen = false;
@@ -269,8 +287,8 @@ inline void renderTabDocGia(TreeDocGia& rootDocGia, StateDocGia& stDG, Rectangle
 
 
     // Ap dung bo loc da truong
-    static TheDocGia* dsFiltered[MAX_DOCGIA];
-    int nFiltered = 0;
+    static TheDocGia* dsDocGiaThoaLoc[MAX_DOCGIA];
+    int soDocGiaThoaLoc = 0;
     for (int i = 0; i < dsTam.n; ++i) {
         TheDocGia* dg = dsTam.nodes[i];
         if (stDG.filterMaThe[0] != '\0') {
@@ -289,11 +307,11 @@ inline void renderTabDocGia(TreeDocGia& rootDocGia, StateDocGia& stDG, Rectangle
         if (stDG.filterTrangThai == 1 && dg->trangThai != THE_HOAT_DONG) continue;
         if (stDG.filterTrangThai == 2 && dg->trangThai != THE_KHOA) continue;
         if (stDG.filterMuon != 0) {
-            int cntMuon = demSachDangMuon(dg->dsMuonTra);
-            if (stDG.filterMuon == 1 && cntMuon == 0) continue;
-            if (stDG.filterMuon == 2 && cntMuon > 0) continue;
+            int soSachDangMuon = demSachDangMuonDocGia(*dg);
+            if (stDG.filterMuon == 1 && soSachDangMuon == 0) continue;
+            if (stDG.filterMuon == 2 && soSachDangMuon > 0) continue;
         }
-        dsFiltered[nFiltered++] = dg;
+        dsDocGiaThoaLoc[soDocGiaThoaLoc++] = dg;
     }
 
     int startRowY = (int)filterBarY + 44;
@@ -333,51 +351,11 @@ inline void renderTabDocGia(TreeDocGia& rootDocGia, StateDocGia& stDG, Rectangle
             stDG.sortDropdownOpen = false;
         }
 
-        auto luuThemDocGia = [&]() {
-            char hoChuan[MAX_HO], tenChuan[MAX_TEN];
-            TachTenError err = tachHoVaTen(stDG.editHo, stDG.editTen, hoChuan, MAX_HO, tenChuan, MAX_TEN);
-            if (err == TACH_TEN_EMPTY) {
-                showPopup(POPUP_ERROR, "Lỗi", "Họ và tên độc giả không được để trống!");
-                return;
-            }
-            if (err == TACH_TEN_INVALID_CHAR) {
-                showPopup(POPUP_ERROR, "Lỗi", "Họ và tên chỉ được chứa chữ cái, không được chứa số hay ký tự đặc biệt!");
-                return;
-            }
-            if (err == TACH_TEN_TOO_FEW_WORDS) {
-                showPopup(POPUP_ERROR, "Lỗi", "Vui lòng nhập đầy đủ họ và tên (tên chỉ có 1 từ, phía trước là họ và tên đệm)!");
-                return;
-            }
-
-            char thongBaoLoi[256] = "";
-            int maTheMoi = -1;
-            const char* phaiStr = (stDG.editPhai == 0) ? "Nam" : "Nu";
-            if (nhapVaoDocGia(&rootDocGia, hoChuan, tenChuan, phaiStr, &maTheMoi, thongBaoLoi, sizeof(thongBaoLoi))) {
-                if (stDG.editTrangThai != THE_HOAT_DONG) {
-                    hieuChinhDocGia(rootDocGia, maTheMoi, "", "", "", stDG.editTrangThai);
-                }
-                char msg[256];
-                snprintf(msg, sizeof(msg), "Thêm độc giả thành công!\nMã thẻ mới được tự động cấp: %d", maTheMoi);
-                showPopup(POPUP_SUCCESS, "Thành Công", msg);
-                stDG.isAdding = false;
-                stDG.selectedMaThe = maTheMoi;
-                stDG.activeInputId = -1;
-                stDG.phaiDropdownOpen = false;
-                stDG.trangThaiDropdownOpen = false;
-            } else {
-                if (thongBaoLoi[0] != '\0') {
-                    showPopup(POPUP_ERROR, "Lỗi", thongBaoLoi);
-                } else {
-                    showPopup(POPUP_ERROR, "Lỗi", "Không thể thêm độc giả! Vui lòng kiểm tra lại dữ liệu.");
-                }
-            }
-        };
-
         if (GuiButton({ panelRect.x + 735, (float)startRowY + 4, 64, 28 }, "Lưu", C_SUCCESS, C_TEXT, 13, true, 0.35f)) {
-            luuThemDocGia();
+            luuThemDocGia(rootDocGia, stDG);
         }
         if ((stDG.activeInputId == 101 || stDG.activeInputId == 102) && IsEnterPressed()) {
-            luuThemDocGia();
+            luuThemDocGia(rootDocGia, stDG);
         }
         if (GuiButton({ panelRect.x + 810, (float)startRowY + 4, 60, 28 }, "Hủy", C_PANEL_BORDER, C_TEXT, 13, false, 0.35f)) {
             stDG.isAdding = false;
@@ -388,13 +366,13 @@ inline void renderTabDocGia(TreeDocGia& rootDocGia, StateDocGia& stDG, Rectangle
         startRowY += 40;
     }
 
-    int totalPages = (nFiltered == 0) ? 1 : ((nFiltered + stDG.pageSize - 1) / stDG.pageSize);
+    int totalPages = (soDocGiaThoaLoc == 0) ? 1 : ((soDocGiaThoaLoc + stDG.pageSize - 1) / stDG.pageSize);
     if (stDG.currentPage >= totalPages) stDG.currentPage = totalPages - 1;
     if (stDG.currentPage < 0) stDG.currentPage = 0;
 
     int startIdx = stDG.currentPage * stDG.pageSize;
     int maxRowsOnPage = stDG.isAdding ? (stDG.pageSize - 1) : stDG.pageSize;
-    int endIdx = std::min(startIdx + maxRowsOnPage, nFiltered);
+    int endIdx = timMin(startIdx + maxRowsOnPage, soDocGiaThoaLoc);
 
     // ========================================================================
     // DIEU HUONG BAN PHIM VA PHIM TAT CHO TAB DOC GIA
@@ -405,7 +383,7 @@ inline void renderTabDocGia(TreeDocGia& rootDocGia, StateDocGia& stDG, Rectangle
         if (stDG.editingMaThe != -1) {
             // Dang o che do sua dong truc tiep
             if (IsEnterPressed()) {
-                luuSuaDocGia();
+                luuSuaDocGia(rootDocGia, stDG);
             } else if (IsKeyPressed(KEY_ESCAPE)) {
                 stDG.editingMaThe = -1;
                 stDG.activeInputId = -1;
@@ -415,10 +393,10 @@ inline void renderTabDocGia(TreeDocGia& rootDocGia, StateDocGia& stDG, Rectangle
         } else if (stDG.activeInputId == -1) {
             // Khi khong co o input nao dang focus:
             // 1. Phim mui ten Len / Xuong: Chon dong trong bang
-            if (nFiltered > 0) {
+            if (soDocGiaThoaLoc > 0) {
                 int curIdx = -1;
-                for (int i = 0; i < nFiltered; ++i) {
-                    if (dsFiltered[i]->maThe == stDG.selectedMaThe) {
+                for (int i = 0; i < soDocGiaThoaLoc; ++i) {
+                    if (dsDocGiaThoaLoc[i]->maThe == stDG.selectedMaThe) {
                         curIdx = i;
                         break;
                     }
@@ -426,56 +404,56 @@ inline void renderTabDocGia(TreeDocGia& rootDocGia, StateDocGia& stDG, Rectangle
 
                 if (IsKeyPressed(KEY_DOWN) || IsKeyPressedRepeat(KEY_DOWN)) {
                     if (curIdx == -1) curIdx = startIdx;
-                    else if (curIdx < nFiltered - 1) curIdx++;
-                    stDG.selectedMaThe = dsFiltered[curIdx]->maThe;
+                    else if (curIdx < soDocGiaThoaLoc - 1) curIdx++;
+                    stDG.selectedMaThe = dsDocGiaThoaLoc[curIdx]->maThe;
                     stDG.currentPage = curIdx / stDG.pageSize;
                 }
                 if (IsKeyPressed(KEY_UP) || IsKeyPressedRepeat(KEY_UP)) {
                     if (curIdx == -1) curIdx = endIdx - 1;
                     else if (curIdx > 0) curIdx--;
-                    stDG.selectedMaThe = dsFiltered[curIdx]->maThe;
+                    stDG.selectedMaThe = dsDocGiaThoaLoc[curIdx]->maThe;
                     stDG.currentPage = curIdx / stDG.pageSize;
                 }
                 if (IsKeyPressed(KEY_HOME)) {
                     curIdx = startIdx;
-                    if (curIdx < nFiltered) stDG.selectedMaThe = dsFiltered[curIdx]->maThe;
+                    if (curIdx < soDocGiaThoaLoc) stDG.selectedMaThe = dsDocGiaThoaLoc[curIdx]->maThe;
                 }
                 if (IsKeyPressed(KEY_END)) {
                     curIdx = endIdx - 1;
-                    if (curIdx >= 0 && curIdx < nFiltered) stDG.selectedMaThe = dsFiltered[curIdx]->maThe;
+                    if (curIdx >= 0 && curIdx < soDocGiaThoaLoc) stDG.selectedMaThe = dsDocGiaThoaLoc[curIdx]->maThe;
                 }
                 // Left / Right hoac PageUp / PageDown chuyen trang
                 if (IsKeyPressed(KEY_LEFT) || IsKeyPressed(KEY_PAGE_UP)) {
                     if (stDG.currentPage > 0) {
                         stDG.currentPage--;
                         int newIdx = stDG.currentPage * stDG.pageSize;
-                        if (newIdx < nFiltered) stDG.selectedMaThe = dsFiltered[newIdx]->maThe;
+                        if (newIdx < soDocGiaThoaLoc) stDG.selectedMaThe = dsDocGiaThoaLoc[newIdx]->maThe;
                     }
                 }
                 if (IsKeyPressed(KEY_RIGHT) || IsKeyPressed(KEY_PAGE_DOWN)) {
                     if (stDG.currentPage < totalPages - 1) {
                         stDG.currentPage++;
                         int newIdx = stDG.currentPage * stDG.pageSize;
-                        if (newIdx < nFiltered) stDG.selectedMaThe = dsFiltered[newIdx]->maThe;
+                        if (newIdx < soDocGiaThoaLoc) stDG.selectedMaThe = dsDocGiaThoaLoc[newIdx]->maThe;
                     }
                 }
             }
 
             // 2. Enter hoac F2 hoac Ctrl + E: Bat dau sua doc gia dang chon
             if (IsEnterPressed() || IsKeyPressed(KEY_F2) || (ctrl && IsKeyPressed(KEY_E))) {
-                if (stDG.selectedMaThe > 0) batDauSuaDocGia(stDG.selectedMaThe);
+                if (stDG.selectedMaThe > 0) batDauSuaDocGia(rootDocGia, stDG, stDG.selectedMaThe);
                 else showPopup(POPUP_WARNING, "Cảnh Báo", "Vui lòng chọn 1 hàng độc giả trong bảng rồi bấm Enter hoặc F2 để sửa!");
             }
 
             // 3. Delete hoac Ctrl + D: Xoa doc gia dang chon
             if (IsKeyPressed(KEY_DELETE) || (ctrl && IsKeyPressed(KEY_D))) {
-                if (stDG.selectedMaThe > 0) thucHienXoaDocGia(stDG.selectedMaThe);
+                if (stDG.selectedMaThe > 0) thucHienXoaDocGia(rootDocGia, stDG, stDG.selectedMaThe);
                 else showPopup(POPUP_WARNING, "Cảnh Báo", "Vui lòng chọn 1 hàng độc giả trong bảng rồi bấm Delete để xóa!");
             }
 
             // 4. Ctrl + N hoac Insert: Mo form them moi doc gia
             if ((ctrl && IsKeyPressed(KEY_N)) || IsKeyPressed(KEY_INSERT)) {
-                if (conTroMaThe >= MAX_DOCGIA) {
+                if (!conMaTheKhaDung()) {
                     showPopup(POPUP_ERROR, "Lỗi", "Hệ thống đã hết mã thẻ khả dụng (con trỏ cấp mã thẻ đã đạt giới hạn tối đa 10.000)!\nKhông thể thêm mới độc giả.");
                 } else {
                     stDG.isAdding = true;
@@ -495,18 +473,18 @@ inline void renderTabDocGia(TreeDocGia& rootDocGia, StateDocGia& stDG, Rectangle
 
             // 6. F5 hoac Ctrl + R: Reset bo loc
             if (IsKeyPressed(KEY_F5) || (ctrl && IsKeyPressed(KEY_R))) {
-                xoaBoLocDocGia();
+                xoaBoLocDocGia(stDG);
             }
         }
     }
 
     for (int i = startIdx; i < endIdx; ++i) {
-        int rY = startRowY + (i - startIdx) * 34;
-        Rectangle rRect = { panelRect.x + 20, (float)rY, panelRect.width - 40, 32.0f };
+        int toaDoYHang = startRowY + (i - startIdx) * 34;
+        Rectangle rRect = { panelRect.x + 20, (float)toaDoYHang, panelRect.width - 40, 32.0f };
 
-        TheDocGia* curDG = dsFiltered[i];
-        bool isEditingThisRow = (curDG->maThe == stDG.editingMaThe);
-        bool isSelected = (curDG->maThe == stDG.selectedMaThe);
+        TheDocGia* docGiaHienTai = dsDocGiaThoaLoc[i];
+        bool isEditingThisRow = (docGiaHienTai->maThe == stDG.editingMaThe);
+        bool isSelected = (docGiaHienTai->maThe == stDG.selectedMaThe);
 
         Color bg = isEditingThisRow ? C_SELECTED_BG : (isSelected ? C_SELECTED_BG : (((i - startIdx) % 2) ? C_PANEL_ALT : C_PANEL));
 
@@ -526,17 +504,17 @@ inline void renderTabDocGia(TreeDocGia& rootDocGia, StateDocGia& stDG, Rectangle
             g_contextMenu.open = true;
             g_contextMenu.position = mouse;
             g_modalInputLock = true;
-            stDG.contextTargetMaThe = curDG->maThe;
+            stDG.contextTargetMaThe = docGiaHienTai->maThe;
             stDG.contextTargetField = cellField;
-            stDG.selectedMaThe = curDG->maThe;
+            stDG.selectedMaThe = docGiaHienTai->maThe;
         }
         if (!IsUIInputBlocked() && rowHovered && cellField >= 0 && !dropdownOpen && !isEditingThisRow &&
             IsMouseButtonPressed(MOUSE_BUTTON_LEFT)) {
-            bool doubleClick = IsDoubleClickTarget(1000000 + curDG->maThe * 8 + cellField);
-            stDG.selectedMaThe = curDG->maThe;
+            bool doubleClick = IsDoubleClickTarget(1000000 + docGiaHienTai->maThe * 8 + cellField);
+            stDG.selectedMaThe = docGiaHienTai->maThe;
             stDG.activeInputId = -1;
             if (doubleClick && cellField >= 1 && cellField <= 4) {
-                batDauSuaDocGia(curDG->maThe);
+                batDauSuaDocGia(rootDocGia, stDG, docGiaHienTai->maThe);
                 stDG.editingField = cellField;
                 if (cellField == 1) stDG.activeInputId = 201;
                 else if (cellField == 2) stDG.activeInputId = 202;
@@ -552,10 +530,10 @@ inline void renderTabDocGia(TreeDocGia& rootDocGia, StateDocGia& stDG, Rectangle
 
         char buf[32];
         snprintf(buf, sizeof(buf), "%d", i + 1);
-        DrawTextEx(g_fontBold, buf, { panelRect.x + 30, (float)rY + 7 }, 13.5f, 1.0f, C_TEXT);
+        DrawTextEx(g_fontBold, buf, { panelRect.x + 30, (float)toaDoYHang + 7 }, 13.5f, 1.0f, C_TEXT);
 
-        snprintf(buf, sizeof(buf), "%d", curDG->maThe);
-        DrawTextEx(g_fontBold, buf, { panelRect.x + 85, (float)rY + 7 }, 14, 1.0f, C_PRIMARY);
+        snprintf(buf, sizeof(buf), "%d", docGiaHienTai->maThe);
+        DrawTextEx(g_fontBold, buf, { panelRect.x + 85, (float)toaDoYHang + 7 }, 14, 1.0f, C_PRIMARY);
 
         // Che do chinh sua
         if (isEditingThisRow) {
@@ -564,23 +542,23 @@ inline void renderTabDocGia(TreeDocGia& rootDocGia, StateDocGia& stDG, Rectangle
             bool editPhai = (stDG.editingField == -1 || stDG.editingField == 3);
             bool editTrangThai = (stDG.editingField == -1 || stDG.editingField == 4);
 
-            if (editHo) GuiTextInput({ panelRect.x + 180, (float)rY + 3, 180, 26 }, stDG.editHo, MAX_HO, 201, stDG.activeInputId, "Họ đệm...");
-            else DrawTextEx(g_fontBold, curDG->ho, { panelRect.x + 180, (float)rY + 7 }, 13.5f, 1.0f, C_TEXT);
-            if (editTen) GuiTextInput({ panelRect.x + 380, (float)rY + 3, 110, 26 }, stDG.editTen, MAX_TEN, 202, stDG.activeInputId, "Tên...");
-            else DrawTextEx(g_fontBold, curDG->ten, { panelRect.x + 380, (float)rY + 7 }, 13.5f, 1.0f, C_TEXT);
+            if (editHo) GuiTextInput({ panelRect.x + 180, (float)toaDoYHang + 3, 180, 26 }, stDG.editHo, MAX_HO, 201, stDG.activeInputId, "Họ đệm...");
+            else DrawTextEx(g_fontBold, docGiaHienTai->ho, { panelRect.x + 180, (float)toaDoYHang + 7 }, 13.5f, 1.0f, C_TEXT);
+            if (editTen) GuiTextInput({ panelRect.x + 380, (float)toaDoYHang + 3, 110, 26 }, stDG.editTen, MAX_TEN, 202, stDG.activeInputId, "Tên...");
+            else DrawTextEx(g_fontBold, docGiaHienTai->ten, { panelRect.x + 380, (float)toaDoYHang + 7 }, 13.5f, 1.0f, C_TEXT);
 
             if (editPhai) {
-                activePhaiDropRect = { panelRect.x + 505.0f, (float)rY + 3, 85.0f, 26.0f };
+                activePhaiDropRect = { panelRect.x + 505.0f, (float)toaDoYHang + 3, 85.0f, 26.0f };
                 bool prevPhaiOpen = stDG.phaiDropdownOpen;
                 GuiDropdown(activePhaiDropRect, phaiOptions, 2, stDG.editPhai, stDG.phaiDropdownOpen);
                 if (stDG.phaiDropdownOpen && !prevPhaiOpen) {
                     stDG.trangThaiDropdownOpen = false;
                     stDG.sortDropdownOpen = false;
                 }
-            } else DrawTextEx(g_fontBold, strcmp(curDG->phai, "Nu") == 0 ? "Nữ" : "Nam", { panelRect.x + 510, (float)rY + 7 }, 13.5f, 1.0f, C_TEXT);
+            } else DrawTextEx(g_fontBold, strcmp(docGiaHienTai->phai, "Nu") == 0 ? "Nữ" : "Nam", { panelRect.x + 510, (float)toaDoYHang + 7 }, 13.5f, 1.0f, C_TEXT);
 
             if (editTrangThai) {
-                activeTrangThaiDropRect = { panelRect.x + 600.0f, (float)rY + 3, 120.0f, 26.0f };
+                activeTrangThaiDropRect = { panelRect.x + 600.0f, (float)toaDoYHang + 3, 120.0f, 26.0f };
                 int editTrangThaiIdx = (stDG.editTrangThai == THE_HOAT_DONG ? 0 : 1);
                 Color curTTCol = (stDG.editTrangThai == THE_HOAT_DONG ? C_SUCCESS : C_DANGER);
                 bool prevTTOpen = stDG.trangThaiDropdownOpen;
@@ -590,17 +568,17 @@ inline void renderTabDocGia(TreeDocGia& rootDocGia, StateDocGia& stDG, Rectangle
                     stDG.phaiDropdownOpen = false;
                     stDG.sortDropdownOpen = false;
                 }
-            } else DrawTextEx(g_fontBold, curDG->trangThai == THE_HOAT_DONG ? "Hoạt động" : "Bị khóa",
-                              { panelRect.x + 610, (float)rY + 7 }, 13.5f, 1.0f,
-                              curDG->trangThai == THE_HOAT_DONG ? C_SUCCESS : C_DANGER);
+            } else DrawTextEx(g_fontBold, docGiaHienTai->trangThai == THE_HOAT_DONG ? "Hoạt động" : "Bị khóa",
+                              { panelRect.x + 610, (float)toaDoYHang + 7 }, 13.5f, 1.0f,
+                              docGiaHienTai->trangThai == THE_HOAT_DONG ? C_SUCCESS : C_DANGER);
 
-            if (GuiButton({ panelRect.x + 735, (float)rY + 3, 64, 26 }, "Lưu", C_SUCCESS, C_TEXT, 12, true, 0.35f)) {
-                luuSuaDocGia();
+            if (GuiButton({ panelRect.x + 735, (float)toaDoYHang + 3, 64, 26 }, "Lưu", C_SUCCESS, C_TEXT, 12, true, 0.35f)) {
+                luuSuaDocGia(rootDocGia, stDG);
             }
             if ((stDG.activeInputId == 201 || stDG.activeInputId == 202) && IsEnterPressed()) {
-                luuSuaDocGia();
+                luuSuaDocGia(rootDocGia, stDG);
             }
-            if (GuiButton({ panelRect.x + 810, (float)rY + 3, 60, 26 }, "Hủy", C_PANEL_BORDER, C_TEXT, 12, false, 0.35f)) {
+            if (GuiButton({ panelRect.x + 810, (float)toaDoYHang + 3, 60, 26 }, "Hủy", C_PANEL_BORDER, C_TEXT, 12, false, 0.35f)) {
                 stDG.editingMaThe = -1;
                 stDG.activeInputId = -1;
                 stDG.phaiDropdownOpen = false;
@@ -608,19 +586,19 @@ inline void renderTabDocGia(TreeDocGia& rootDocGia, StateDocGia& stDG, Rectangle
             }
         } else {
             // Hien thi du lieu dong
-            DrawTextEx(g_fontBold, curDG->ho, { panelRect.x + 180, (float)rY + 7 }, 13.5f, 1.0f, C_TEXT);
-            DrawTextEx(g_fontBold, curDG->ten, { panelRect.x + 380, (float)rY + 7 }, 13.5f, 1.0f, C_TEXT);
-            DrawTextEx(g_fontBold, strcmp(curDG->phai, "Nu") == 0 ? "Nữ" : "Nam", { panelRect.x + 510, (float)rY + 7 }, 13.5f, 1.0f, C_TEXT);
+            DrawTextEx(g_fontBold, docGiaHienTai->ho, { panelRect.x + 180, (float)toaDoYHang + 7 }, 13.5f, 1.0f, C_TEXT);
+            DrawTextEx(g_fontBold, docGiaHienTai->ten, { panelRect.x + 380, (float)toaDoYHang + 7 }, 13.5f, 1.0f, C_TEXT);
+            DrawTextEx(g_fontBold, strcmp(docGiaHienTai->phai, "Nu") == 0 ? "Nữ" : "Nam", { panelRect.x + 510, (float)toaDoYHang + 7 }, 13.5f, 1.0f, C_TEXT);
 
-            if (curDG->trangThai == THE_HOAT_DONG) {
-                DrawTextEx(g_fontBold, "Hoạt động", { panelRect.x + 610, (float)rY + 7 }, 13.5f, 1.0f, C_SUCCESS);
+            if (docGiaHienTai->trangThai == THE_HOAT_DONG) {
+                DrawTextEx(g_fontBold, "Hoạt động", { panelRect.x + 610, (float)toaDoYHang + 7 }, 13.5f, 1.0f, C_SUCCESS);
             } else {
-                DrawTextEx(g_fontBold, "Bị khóa", { panelRect.x + 610, (float)rY + 7 }, 13.5f, 1.0f, C_DANGER);
+                DrawTextEx(g_fontBold, "Bị khóa", { panelRect.x + 610, (float)toaDoYHang + 7 }, 13.5f, 1.0f, C_DANGER);
             }
 
-            int cnt = demSachDangMuon(curDG->dsMuonTra);
+            int cnt = demSachDangMuonDocGia(*docGiaHienTai);
             snprintf(buf, sizeof(buf), "%d / 3 cuốn", cnt);
-            DrawTextEx(g_fontBold, buf, { panelRect.x + 735, (float)rY + 7 }, 13.5f, 1.0f, C_MUTED);
+            DrawTextEx(g_fontBold, buf, { panelRect.x + 735, (float)toaDoYHang + 7 }, 13.5f, 1.0f, C_MUTED);
         }
     }
 
@@ -644,26 +622,26 @@ inline void renderTabDocGia(TreeDocGia& rootDocGia, StateDocGia& stDG, Rectangle
                     case 2: saoChepChuoi(value, p->data.ten, sizeof(value)); break;
                     case 3: saoChepChuoi(value, strcmp(p->data.phai, "Nu") == 0 ? "Nữ" : "Nam", sizeof(value)); break;
                     case 4: saoChepChuoi(value, p->data.trangThai == THE_HOAT_DONG ? "Hoạt động" : "Bị khóa", sizeof(value)); break;
-                    case 5: snprintf(value, sizeof(value), "%d / 3 cuốn", demSachDangMuon(p->data.dsMuonTra)); break;
+                    case 5: snprintf(value, sizeof(value), "%d / 3 cuốn", demSachDangMuonDocGia(p->data)); break;
                 }
                 SetClipboardText(value);
             }
         } else if (chosen == 1 && !canEdit) {
-            thucHienXoaDocGia(stDG.contextTargetMaThe);
+            thucHienXoaDocGia(rootDocGia, stDG, stDG.contextTargetMaThe);
         } else if (chosen == 1 && canEdit) {
             stDG.selectedMaThe = stDG.contextTargetMaThe;
-            batDauSuaDocGia(stDG.contextTargetMaThe);
+            batDauSuaDocGia(rootDocGia, stDG, stDG.contextTargetMaThe);
             stDG.editingField = stDG.contextTargetField;
             if (stDG.contextTargetField == 1) stDG.activeInputId = 201;
             else if (stDG.contextTargetField == 2) stDG.activeInputId = 202;
             else if (stDG.contextTargetField == 3) stDG.phaiDropdownOpen = true;
             else if (stDG.contextTargetField == 4) stDG.trangThaiDropdownOpen = true;
         } else if (chosen == 2) {
-            thucHienXoaDocGia(stDG.contextTargetMaThe);
+            thucHienXoaDocGia(rootDocGia, stDG, stDG.contextTargetMaThe);
         }
     }
 
-    if (nFiltered == 0 && !stDG.isAdding) {
+    if (soDocGiaThoaLoc == 0 && !stDG.isAdding) {
         DrawTextEx(g_fontBold, "Không tìm thấy độc giả nào phù hợp với bộ lọc!",
                    { panelRect.x + 280, (float)startRowY + 30 }, 14.0f, 1.0f, C_MUTED);
     }
@@ -672,7 +650,7 @@ inline void renderTabDocGia(TreeDocGia& rootDocGia, StateDocGia& stDG, Rectangle
     char pageStr[64];
     if (coLocDocGia) {
         snprintf(pageStr, sizeof(pageStr), "Trang %d / %d (Khớp: %d / Tổng: %d độc giả)",
-                 stDG.currentPage + 1, totalPages, nFiltered, dsTam.n);
+                 stDG.currentPage + 1, totalPages, soDocGiaThoaLoc, dsTam.n);
     } else {
         snprintf(pageStr, sizeof(pageStr), "Trang %d / %d (Tổng: %d độc giả)",
                  stDG.currentPage + 1, totalPages, dsTam.n);

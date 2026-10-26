@@ -1,57 +1,99 @@
 #include "DocGia.h"
-#include "../DauSach/DauSach.h"
-#include <fstream>
-#include <sstream>
-#include <string>
+#include <cstdio>
+#include <cstring>
+#include <cstdlib>
 
-bool docFileDocGia(TreeDocGia& root, DanhSachDauSach& dsDauSach, const char* fileName) {
-    std::ifstream file(fileName);
-    if (!file.is_open()) {
+static void timMaxIndexMaThe(TreeDocGia nutGoc, int& chiSoLonNhat) {
+    if (nutGoc == nullptr) return;
+    int maThe = nutGoc->data.maThe;
+    for (int i = 0; i < MAX_DOCGIA; ++i) {
+        if (dsMaTheTrungVi[i] == maThe) {
+            if (i > chiSoLonNhat) chiSoLonNhat = i;
+            break;
+        }
+    }
+    timMaxIndexMaThe(nutGoc->pLeft, chiSoLonNhat);
+    timMaxIndexMaThe(nutGoc->pRight, chiSoLonNhat);
+}
+
+static int tachCacTruongDocGia(char* dong, char* cacTruong[], int maxTruong, char delim = '|') {
+    if (dong == nullptr || cacTruong == nullptr || maxTruong <= 0) return 0;
+    int soTruong = 0;
+    cacTruong[soTruong++] = dong;
+    for (int i = 0; dong[i] != '\0'; ++i) {
+        if (dong[i] == delim) {
+            dong[i] = '\0';
+            if (soTruong < maxTruong) {
+                cacTruong[soTruong++] = dong + i + 1;
+            }
+        }
+    }
+    return soTruong;
+}
+
+static bool docDongTepTin(FILE* f, char* buffer, int maxLen) {
+    if (!fgets(buffer, maxLen, f)) return false;
+    int len = (int)strlen(buffer);
+    while (len > 0 && (buffer[len - 1] == '\r' || buffer[len - 1] == '\n')) {
+        buffer[--len] = '\0';
+    }
+    return true;
+}
+
+bool docFileDocGia(TreeDocGia& nutGoc, const char* tenTepTin) {
+    FILE* file = fopen(tenTepTin, "r");
+    if (!file) {
         khoiTaoDanhSachMaThe();
         return false;
     }
 
-    std::string line;
-    if (!std::getline(file, line)) {
+    char line[1024];
+    if (!docDongTepTin(file, line, sizeof(line))) {
         khoiTaoDanhSachMaThe();
-        return file.eof();
+        fclose(file);
+        return true;
     }
-    int soDocGia = std::atoi(line.c_str());
+
+    int soDocGia = std::atoi(line);
     if (soDocGia < 0) {
         khoiTaoDanhSachMaThe();
+        fclose(file);
         return false;
     }
 
     // Đọc hàng thứ 2: số đầu tiên là con trỏ, sau đó là toàn bộ mảng mã thẻ
     bool daDocHang2 = false;
-    std::string lineDauTienDocGia = "";
+    char lineDauTienDocGia[1024] = {0};
     bool coLineDauTienDocGia = false;
 
-    std::string line2;
-    if (std::getline(file, line2)) {
-        if (!line2.empty() && line2.back() == '\r') line2.pop_back();
-
+    char* line2 = new (std::nothrow) char[131072];
+    if (line2 && docDongTepTin(file, line2, 131072)) {
         // Kiểm tra nếu file kiểu cũ không có hàng 2 mà là dòng thông tin độc giả (chứa '|')
-        if (line2.find('|') != std::string::npos) {
-            lineDauTienDocGia = line2;
+        if (strchr(line2, '|') != nullptr) {
+            saoChepChuoi(lineDauTienDocGia, line2, sizeof(lineDauTienDocGia));
             coLineDauTienDocGia = true;
         } else {
-            std::stringstream ss(line2);
-            int conTro = 0;
-            if (ss >> conTro) {
+            char* p = line2;
+            char* endptr = nullptr;
+            long conTro = strtol(p, &endptr, 10);
+            if (endptr != p) {
+                p = endptr;
                 int count = 0;
-                int val;
-                while (count < MAX_DOCGIA && (ss >> val)) {
-                    dsMaTheTrungVi[count++] = val;
+                while (count < MAX_DOCGIA) {
+                    long val = strtol(p, &endptr, 10);
+                    if (endptr == p) break;
+                    dsMaTheTrungVi[count++] = (int)val;
+                    p = endptr;
                 }
                 if (count == MAX_DOCGIA) {
-                    conTroMaThe = (conTro >= 0 && conTro <= MAX_DOCGIA) ? conTro : 0;
+                    conTroMaThe = (conTro >= 0 && conTro <= MAX_DOCGIA) ? (int)conTro : 0;
                     daKhoiTaoDsMaThe = true;
                     daDocHang2 = true;
                 }
             }
         }
     }
+    delete[] line2;
 
     if (!daDocHang2) {
         khoiTaoDanhSachMaThe();
@@ -59,102 +101,113 @@ bool docFileDocGia(TreeDocGia& root, DanhSachDauSach& dsDauSach, const char* fil
 
     for (int i = 0; i < soDocGia; ++i) {
         if (coLineDauTienDocGia) {
-            line = lineDauTienDocGia;
+            saoChepChuoi(line, lineDauTienDocGia, sizeof(line));
             coLineDauTienDocGia = false;
         } else {
-            if (!std::getline(file, line)) return false;
-            if (!line.empty() && line.back() == '\r') line.pop_back();
+            if (!docDongTepTin(file, line, sizeof(line))) {
+                fclose(file);
+                return false;
+            }
         }
 
-        std::stringstream ss(line);
-        std::string fields[6], token;
-        int idx = 0;
-        while (std::getline(ss, token, '|') && idx < 6) fields[idx++] = token;
-        if (idx != 6) return false;
-
-        int soLuotMuon = std::atoi(fields[5].c_str());
-        if (soLuotMuon < 0) return false;
-        TheDocGia dg;
-        dg.maThe = std::atoi(fields[0].c_str());
-        saoChepChuoi(dg.ho, fields[1].c_str(), MAX_HO);
-        saoChepChuoi(dg.ten, fields[2].c_str(), MAX_TEN);
-        saoChepChuoi(dg.phai, fields[3].c_str(), MAX_PHAI);
-        dg.trangThai = std::atoi(fields[4].c_str());
-        dg.dsMuonTra = nullptr;
-        NodeDocGia* pDG = taoNodeDocGia(dg);
-        if (!pDG || !themDocGiaVaoCay(&root, pDG)) {
-            delete pDG;
-            pDG = nullptr;
+        char* cacTruongThongTin[6];
+        int chiSoTruong = tachCacTruongDocGia(line, cacTruongThongTin, 6, '|');
+        if (chiSoTruong != 6) {
+            fclose(file);
+            return false;
         }
 
-        NodeMuonTra** luotTiepTheo = pDG ? &pDG->data.dsMuonTra : nullptr;
+        int soLuotMuon = std::atoi(cacTruongThongTin[5]);
+        if (soLuotMuon < 0) {
+            fclose(file);
+            return false;
+        }
+
+        TheDocGia theDocGia;
+        theDocGia.maThe = std::atoi(cacTruongThongTin[0]);
+        saoChepChuoi(theDocGia.ho, cacTruongThongTin[1], MAX_HO);
+        saoChepChuoi(theDocGia.ten, cacTruongThongTin[2], MAX_TEN);
+        saoChepChuoi(theDocGia.phai, cacTruongThongTin[3], MAX_PHAI);
+        theDocGia.trangThai = std::atoi(cacTruongThongTin[4]);
+        theDocGia.dsMuonTra = nullptr;
+        NodeDocGia* nutDocGia = taoNodeDocGia(theDocGia);
+        if (!nutDocGia || !themDocGiaVaoCay(&nutGoc, nutDocGia)) {
+            delete nutDocGia;
+            nutDocGia = nullptr;
+        }
+
+        NodeMuonTra** luotTiepTheo = nutDocGia ? &nutDocGia->data.dsMuonTra : nullptr;
         for (int j = 0; j < soLuotMuon; ++j) {
-            if (!std::getline(file, line)) return false;
-            if (!line.empty() && line.back() == '\r') line.pop_back();
+            if (!docDongTepTin(file, line, sizeof(line))) {
+                fclose(file);
+                return false;
+            }
             if (!luotTiepTheo) continue;
 
-            std::stringstream luotStream(line);
-            std::string luotFields[4];
-            idx = 0;
-            while (std::getline(luotStream, token, '|') && idx < 4) luotFields[idx++] = token;
-            if (idx != 4) continue;
-            MuonTra mt;
-            saoChepChuoi(mt.maSach, luotFields[0].c_str(), MAX_MASACH);
-            docNgayTuChuoi(luotFields[1].c_str(), mt.ngayMuon);
-            docNgayTuChuoi(luotFields[2].c_str(), mt.ngayTra);
-            mt.trangThai = std::atoi(luotFields[3].c_str());
-            NodeMuonTra* pMuonTra = taoNodeMuonTra(mt);
-            if (pMuonTra) {
-                *luotTiepTheo = pMuonTra;
-                luotTiepTheo = &pMuonTra->pNext;
-            }
+            char* cacTruongLuotMuon[4];
+            int chiSoMT = tachCacTruongDocGia(line, cacTruongLuotMuon, 4, '|');
+            if (chiSoMT != 4) continue;
 
-            NodeDanhMucSach* pDMS = nullptr;
-            timDauSachTheoMaSach(dsDauSach, mt.maSach, pDMS);
-            if (pDMS) {
-                if (mt.trangThai == MUON_DANG_MUON) pDMS->data.trangThai = SACH_DA_MUON;
-                else if (mt.trangThai == MUON_LAM_MAT) pDMS->data.trangThai = SACH_THANH_LY;
+            MuonTra thongTinMuonTra;
+            saoChepChuoi(thongTinMuonTra.maSach, cacTruongLuotMuon[0], MAX_MASACH);
+            docNgayTuChuoi(cacTruongLuotMuon[1], thongTinMuonTra.ngayMuon);
+            docNgayTuChuoi(cacTruongLuotMuon[2], thongTinMuonTra.ngayTra);
+            thongTinMuonTra.trangThai = std::atoi(cacTruongLuotMuon[3]);
+            NodeMuonTra* nutMuonTra = taoNodeMuonTra(thongTinMuonTra);
+            if (nutMuonTra) {
+                *luotTiepTheo = nutMuonTra;
+                luotTiepTheo = &nutMuonTra->pNext;
             }
         }
     }
-    return !file.bad();
-}
 
-static void ghiCayDocGiaNLR(TreeDocGia root, std::ofstream& file) {
-    if (!root) return;
-    const TheDocGia& dg = root->data;
-    int soLuotMuon = 0;
-    for (NodeMuonTra* p = dg.dsMuonTra; p; p = p->pNext) ++soLuotMuon;
-    file << dg.maThe << "|" << dg.ho << "|" << dg.ten << "|"
-         << dg.phai << "|" << dg.trangThai << "|" << soLuotMuon << '\n';
-    for (NodeMuonTra* p = dg.dsMuonTra; p; p = p->pNext) {
-        char strMuon[20], strTra[20];
-        dinhDangNgay(p->data.ngayMuon, strMuon, sizeof(strMuon));
-        dinhDangNgay(p->data.ngayTra, strTra, sizeof(strTra));
-        file << p->data.maSach << "|" << strMuon << "|" << strTra
-             << "|" << p->data.trangThai << '\n';
+    if (!daDocHang2) {
+        int chiSoLonNhat = -1;
+        timMaxIndexMaThe(nutGoc, chiSoLonNhat);
+        conTroMaThe = chiSoLonNhat + 1;
+        if (conTroMaThe < 0) conTroMaThe = 0;
+        if (conTroMaThe > MAX_DOCGIA) conTroMaThe = MAX_DOCGIA;
     }
-    ghiCayDocGiaNLR(root->pLeft, file);
-    ghiCayDocGiaNLR(root->pRight, file);
+
+    fclose(file);
+    return true;
 }
 
-bool ghiFileDocGia(TreeDocGia root, const char* fileName) {
-    std::ofstream file(fileName);
-    if (!file.is_open()) return false;
+static void ghiCayDocGiaNLR(TreeDocGia nutGoc, FILE* file) {
+    if (!nutGoc) return;
+    const TheDocGia& theDocGia = nutGoc->data;
+    int soLuotMuon = 0;
+    for (NodeMuonTra* nutMuonTra = theDocGia.dsMuonTra; nutMuonTra; nutMuonTra = nutMuonTra->pNext) ++soLuotMuon;
+    fprintf(file, "%d|%s|%s|%s|%d|%d\n", theDocGia.maThe, theDocGia.ho, theDocGia.ten,
+            theDocGia.phai, theDocGia.trangThai, soLuotMuon);
+    for (NodeMuonTra* nutMuonTra = theDocGia.dsMuonTra; nutMuonTra; nutMuonTra = nutMuonTra->pNext) {
+        char chuoiNgayMuon[20], chuoiNgayTra[20];
+        dinhDangNgay(nutMuonTra->data.ngayMuon, chuoiNgayMuon, sizeof(chuoiNgayMuon));
+        dinhDangNgay(nutMuonTra->data.ngayTra, chuoiNgayTra, sizeof(chuoiNgayTra));
+        fprintf(file, "%s|%s|%s|%d\n", nutMuonTra->data.maSach, chuoiNgayMuon, chuoiNgayTra,
+                nutMuonTra->data.trangThai);
+    }
+    ghiCayDocGiaNLR(nutGoc->pLeft, file);
+    ghiCayDocGiaNLR(nutGoc->pRight, file);
+}
+
+bool ghiFileDocGia(TreeDocGia nutGoc, const char* tenTepTin) {
+    FILE* file = fopen(tenTepTin, "w");
+    if (!file) return false;
 
     khoiTaoDanhSachMaThe();
 
     // Hàng 1: Số lượng độc giả
-    file << demSoDocGia(root) << '\n';
+    fprintf(file, "%d\n", demSoLuongDocGia(nutGoc));
 
     // Hàng 2: Số đầu tiên là con trỏ, sau đó là toàn bộ mảng mã thẻ trung vị
-    file << conTroMaThe;
+    fprintf(file, "%d", conTroMaThe);
     for (int i = 0; i < MAX_DOCGIA; ++i) {
-        file << ' ' << dsMaTheTrungVi[i];
+        fprintf(file, " %d", dsMaTheTrungVi[i]);
     }
-    file << '\n';
+    fprintf(file, "\n");
 
-    ghiCayDocGiaNLR(root, file);
-    file.close();
-    return file.good();
+    ghiCayDocGiaNLR(nutGoc, file);
+    fclose(file);
+    return true;
 }

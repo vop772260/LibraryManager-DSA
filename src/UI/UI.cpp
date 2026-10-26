@@ -9,12 +9,7 @@
 #include <csignal>
 #endif
 
-extern "C" {
-    extern const unsigned char _binary_Roboto_Regular_ttf_start[];
-    extern const unsigned char _binary_Roboto_Regular_ttf_end[];
-    extern const unsigned char _binary_Roboto_Bold_ttf_start[];
-    extern const unsigned char _binary_Roboto_Bold_ttf_end[];
-}
+#include "EmbeddedFonts.h"
 
 // Dinh nghia cac bien toan cuc phong chu va hop thoai
 Font g_fontReg = {};
@@ -55,15 +50,14 @@ void chayChuongTrinh(TreeDocGia& rootDocGia, DanhSachDauSach& dsDauSach) {
     for (int i = 0x1EA0; i <= 0x1EF9; ++i) codepoints[numCodepoints++] = i;
     for (int i = 0x2000; i <= 0x206F; ++i) codepoints[numCodepoints++] = i; // General Punctuation (Bullet •, dashes)
 
-    int regSize  = (int)(_binary_Roboto_Regular_ttf_end - _binary_Roboto_Regular_ttf_start);
-    int boldSize = (int)(_binary_Roboto_Bold_ttf_end   - _binary_Roboto_Bold_ttf_start);
-    g_fontReg  = LoadFontFromMemory(".ttf", _binary_Roboto_Regular_ttf_start, regSize,  28, codepoints, numCodepoints);
-    g_fontBold = LoadFontFromMemory(".ttf", _binary_Roboto_Bold_ttf_start,    boldSize, 32, codepoints, numCodepoints);
+    g_fontReg  = LoadFontFromMemory(".ttf", g_fontRegularData, g_fontRegularSize,  28, codepoints, numCodepoints);
+    g_fontBold = LoadFontFromMemory(".ttf", g_fontBoldData,    g_fontBoldSize, 32, codepoints, numCodepoints);
 
     if (g_fontReg.texture.id > 0) SetTextureFilter(g_fontReg.texture, TEXTURE_FILTER_BILINEAR);
     if (g_fontBold.texture.id > 0) SetTextureFilter(g_fontBold.texture, TEXTURE_FILTER_BILINEAR);
 
     AppTab currentTab = TAB_TONG_QUAN;
+    AppTab previousTab = currentTab;
 
     StateOverview stOV;
     StateDocGia   stDG;
@@ -101,7 +95,17 @@ void chayChuongTrinh(TreeDocGia& rootDocGia, DanhSachDauSach& dsDauSach) {
         }
 
         if (IsKeyPressed(KEY_ESCAPE)) {
-            if (showHotkeyHelp) {
+            if (g_nativeDialog.active) {
+                NativeDialogCallback onCancelCb = g_nativeDialog.onCancel;
+                bool wasConfirm = g_nativeDialog.isConfirm;
+                g_nativeDialog.onConfirm = nullptr;
+                g_nativeDialog.onCancel = nullptr;
+                g_nativeDialog.active = false;
+                g_nativeDialogActive = false;
+                if (wasConfirm && onCancelCb) {
+                    onCancelCb(g_nativeDialog.contextBuffer);
+                }
+            } else if (showHotkeyHelp) {
                 showHotkeyHelp = false;
             } else if (g_contextMenu.open) {
                 g_contextMenu.open = false;
@@ -191,7 +195,7 @@ void chayChuongTrinh(TreeDocGia& rootDocGia, DanhSachDauSach& dsDauSach) {
 
         DrawLine(18, screenH - 96, SIDEBAR_W - 18, screenH - 96, C_PANEL_BORDER);
         Rectangle btnHelpRect = { 14.0f, (float)(screenH - 88), (float)(SIDEBAR_W - 28), 30.0f };
-        if (GuiButton(btnHelpRect, "F1: Trợ Giúp Phím Tắt", C_PANEL_ALT, C_PRIMARY_HOV, 12.5f, true, 0.35f)) {
+        if (GuiButton(btnHelpRect, "F1: Trợ Giúp Phím Tắt", C_PANEL_ALT, C_PRIMARY_HOVER, 12.5f, true, 0.35f)) {
             showHotkeyHelp = !showHotkeyHelp;
             g_modalInputLock = showHotkeyHelp;
         }
@@ -230,6 +234,13 @@ void chayChuongTrinh(TreeDocGia& rootDocGia, DanhSachDauSach& dsDauSach) {
         float panelH = (float)(screenH - panelY - 20);
         Rectangle panelRect = { panelX, panelY, panelW, panelH };
 
+        if (currentTab != previousTab) {
+            stOV.dirty = true;
+            stDG.dirty = true;
+            stDS.dirty = true;
+            previousTab = currentTab;
+        }
+
         switch (currentTab) {
             case TAB_TONG_QUAN:
                 renderTabOverview(rootDocGia, dsDauSach, stOV, panelRect, screenW, screenH);
@@ -238,7 +249,7 @@ void chayChuongTrinh(TreeDocGia& rootDocGia, DanhSachDauSach& dsDauSach) {
                 renderTabDocGia(rootDocGia, stDG, panelRect);
                 break;
             case TAB_DAU_SACH:
-                renderTabDauSach(dsDauSach, stDS, panelRect, screenW, screenH);
+                renderTabDauSach(rootDocGia, dsDauSach, stDS, panelRect, screenW, screenH);
                 break;
             case TAB_MUON_TRA:
                 renderTabMuonTra(rootDocGia, dsDauSach, stMT, panelRect);
@@ -248,10 +259,11 @@ void chayChuongTrinh(TreeDocGia& rootDocGia, DanhSachDauSach& dsDauSach) {
         }
 
         // ====================================================================
-        // 4. RENDER DATE PICKER OVERLAY & HOTKEY HELP
+        // 4. RENDER DATE PICKER OVERLAY & HOTKEY HELP & NATIVE MODAL DIALOG
         // ====================================================================
         GuiDatePickerOverlay();
-        RenderHotkeyHelpModal(showHotkeyHelp, screenW, screenH);
+        veModalHuongDanPhimTat(showHotkeyHelp, screenW, screenH);
+        GuiNativeDialogOverlay(screenW, screenH);
 
         EndDrawing();
     }

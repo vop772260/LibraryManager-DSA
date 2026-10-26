@@ -12,27 +12,45 @@
 #include "../DocGia/DocGia.h"
 
 // Tim luot muon dang muon (trangThai == 0) theo ma sach
-NodeMuonTra* timMuonTraDangMuon(NodeMuonTra* pHead, const char* maSach);
+NodeMuonTra* timMuonTraDangMuon(NodeMuonTra* danhSachMuonTra, const char* maSach);
 
-// Them luot muon vao dau danh sach lien ket
-void themMuonTraVaoDau(NodeMuonTra*& pHead, const MuonTra& mt);
+// Them luot muon vao dau danh sach lien ket (tra ve false neu cap phat bo nho that bai)
+bool themMuonTraVaoDau(NodeMuonTra*& danhSachMuonTra, const MuonTra& thongTinMuonTra);
 
-// Kiem tra dieu kien muon sach cua doc gia
-bool kiemTraDieuKienMuon(const TheDocGia& dg, const Date& ngayHienTai, char* lyDoLoi = nullptr, int maxLen = 0);
+// Kiem tra dieu kien muon sach cua doc gia (the hoat dong, khong giu sach qua han > 7 ngay, chua muon toi da 3 cuon, khong no sach bao mat)
+bool kiemTraDieuKienMuon(const TheDocGia& theDocGia, const Date& ngayHienTai, char* thongBaoLoi = nullptr, int doDaiLoiToiDa = 0);
+
+// Lay danh sach cac luot muon hien tai (dang muon hoac bao mat) cua doc gia phuc vu hien thi UI
+int layDanhSachMuonHienTai(const TheDocGia& theDocGia, MuonTra dsMuonHienTai[], int soLuongToiDa);
+
+// Thu thap danh sach cac ma sach doc gia dang giu (dang muon hoac lam mat)
+int layDanhSachMaSachDangMuon(const TheDocGia& theDocGia, char dsMaSach[][MAX_MASACH], int soLuongToiDa);
+
+// Kiem tra cuon sach maSach co phai la sach bao mat chua boi thuong cua doc gia khong
+bool laSachBaoMat(const TheDocGia& theDocGia, const char* maSach);
+
+// Đối soát đồng bộ dữ liệu mượn trả: cập nhật số lượt mượn và trạng thái các cuốn sách trong kho
+void doiSoatDuLieuHeThong(TreeDocGia nutGocDocGia, DanhSachDauSach& dsDauSach);
 
 // Thu thap doc gia muon sach qua han tu cay BST
-void thuThapDocGiaQuaHan(TreeDocGia root, const DanhSachDauSach& dsDauSach, const Date& ngayHT, DanhSachQuaHan& dsQuaHan);
+void thuThapDocGiaQuaHan(TreeDocGia nutGocDocGia, const DanhSachDauSach& dsDauSach, const Date& ngayHienTai, DanhSachQuaHan& dsQuaHan);
 
 // Sap xep danh sach doc gia qua han giam dan theo so ngay qua han
 void sapXepDocGiaQuaHanGiamDan(DanhSachQuaHan& dsQuaHan);
 
 // Nghiep vu: Muon sach (kiem tra du dieu kien -> ghi nhan muon sach)
-bool thucHienMuonSach(TreeDocGia rootDocGia, DanhSachDauSach& dsDauSach, int maThe, const char* maSach, const Date& ngayMuon, char* thongBaoLoi = nullptr, int maxLen = 0);
+bool thucHienMuonSach(TreeDocGia rootDocGia, DanhSachDauSach& dsDauSach, int maThe, const char* maSach, const Date& ngayMuon, char* thongBaoLoi = nullptr, int doDaiLoiToiDa = 0);
 
 // Nghiep vu: Tra sach (ghi nhan tra sach, tinh so ngay qua han neu co)
-bool thucHienTraSach(TreeDocGia rootDocGia, DanhSachDauSach& dsDauSach, int maThe, const char* maSach, const Date& ngayTra, int& quaHan, char* thongBaoLoi = nullptr, int maxLen = 0);
+bool thucHienTraSach(TreeDocGia rootDocGia, DanhSachDauSach& dsDauSach, int maThe, const char* maSach, const Date& ngayTra, int& soNgayQuaHan, char* thongBaoLoi = nullptr, int doDaiLoiToiDa = 0);
 
 // Nghiep vu: Bao lam mat sach
-bool thucHienBaoMatSach(TreeDocGia rootDocGia, DanhSachDauSach& dsDauSach, int maThe, const char* maSach, const Date& ngayBaoMat, char* thongBaoLoi = nullptr, int maxLen = 0);
+bool thucHienBaoMatSach(TreeDocGia rootDocGia, DanhSachDauSach& dsDauSach, int maThe, const char* maSach, const Date& ngayBaoMat, char* thongBaoLoi = nullptr, int doDaiLoiToiDa = 0);
+
+// Nghiep vu: Boi thuong sach da bao mat (tat toan sach mat de mo khoa quyen muon sach)
+bool thucHienBoiThuongMatSach(TreeDocGia rootDocGia, int maThe, const char* maSach, char* thongBaoLoi = nullptr, int doDaiLoiToiDa = 0);
+
+// Kiem tra dau sach (theo ISBN) co bat ky ban sao nao tung phat sinh lich su muon tra trong cay doc gia khong
+bool kiemTraDauSachCoTrongLichSu(TreeDocGia nutGocDocGia, const char* isbn);
 
 #endif // MUONTRA_H

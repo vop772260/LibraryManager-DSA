@@ -1,88 +1,99 @@
-#include "DauSach.h"   
- 
-bool themDauSachCoThuTu(DanhSachDauSach& ds, DauSach* pDS) {
-	if (ds.n >= MAX_DAUSACH) return false;
- 
+#include "DauSach.h"
+#include "../Library/SortUtil.h"
+
+bool themDauSachCoThuTu(DanhSachDauSach& ds, DauSach* dauSachMoi) {
+	if (ds.n >= MAX_DAUSACH || dauSachMoi == nullptr) return false;
+
 	if (ds.n == 0) {
-		ds.nodes[0] = pDS;
+		ds.nodes[0] = dauSachMoi;
 		ds.n++;
+		huyChiMuc();
 		return true;
 	}
- 
+
 	int i = ds.n - 1;
-	while (i >= 0 && strcmp(ds.nodes[i]->tenSach, pDS->tenSach) > 0) {
+	while (i >= 0 && soSanhTiengViet(ds.nodes[i]->tenSach, dauSachMoi->tenSach, true) > 0) {
 		ds.nodes[i + 1] = ds.nodes[i];
 		i--;
 	}
- 
-	ds.nodes[i + 1] = pDS;
+
+	ds.nodes[i + 1] = dauSachMoi;
 	ds.n++;
+	huyChiMuc();
 	return true;
 }
- 
-static bool taoMaSach(const char* isbn, int stt, char* maSach) {
-	int len = snprintf(maSach, MAX_MASACH, "%s-%02d", isbn, stt);
-	return len > 0 && len < MAX_MASACH;
+
+static bool taoMaSach(const char* isbn, int soThuTu, char* maSach) {
+	int doDai = snprintf(maSach, MAX_MASACH, "%s-%02d", isbn, soThuTu);
+	return doDai > 0 && doDai < MAX_MASACH;
 }
- 
-static int chiMucISBN[MAX_DAUSACH];
-static int soChiMuc = 0;
-static const DanhSachDauSach* chiMucCuaDS = nullptr;
-static const DanhSachDauSach* dsDangXay = nullptr;
-static bool chiMucHopLe = false;
- 
-static int soSanhViTriTheoISBN(const void* a, const void* b) {
-	return soSanhKhongPhanBietHoaThuong(dsDangXay->nodes[*(const int*)a]->ISBN,
-										dsDangXay->nodes[*(const int*)b]->ISBN);
+
+// Bảng chỉ mục phụ lưu thứ tự sắp xếp theo ISBN để tìm kiếm nhị phân O(log N)
+static int bangChiMucISBN[MAX_DAUSACH];
+static int soLuongChiMuc = 0;
+static const DanhSachDauSach* danhSachDaTaoChiMuc = nullptr;
+static const DanhSachDauSach* danhSachThamChieuSoSanh = nullptr;
+static bool daCoChiMucHopLe = false;
+
+static int soSanhChiMucISBN(int a, int b) {
+	return soSanhKhongPhanBietHoaThuong(danhSachThamChieuSoSanh->nodes[a]->ISBN, danhSachThamChieuSoSanh->nodes[b]->ISBN);
 }
- 
-static void xayChiMuc(const DanhSachDauSach& ds) {
-	for (int i = 0; i < ds.n; i++) chiMucISBN[i] = i;
-	dsDangXay = &ds;
-	qsort(chiMucISBN, ds.n, sizeof(int), soSanhViTriTheoISBN);
-	soChiMuc = ds.n;
-	chiMucCuaDS = &ds;
-	chiMucHopLe = true;
+
+static void quickSortChiMucISBN(int chiSoDau, int chiSoCuoi) {
+	if (chiSoDau >= chiSoCuoi) return;
+	quickSort(bangChiMucISBN, chiSoDau, chiSoCuoi, soSanhChiMucISBN);
 }
- 
-static void huyChiMuc() {
-	chiMucHopLe = false;
+
+static void xayChiMuc(const DanhSachDauSach& dsDauSach) {
+	for (int i = 0; i < dsDauSach.n; i++) bangChiMucISBN[i] = i;
+	danhSachThamChieuSoSanh = &dsDauSach;
+	if (dsDauSach.n > 1) {
+		quickSortChiMucISBN(0, dsDauSach.n - 1);
+	}
+	soLuongChiMuc = dsDauSach.n;
+	danhSachDaTaoChiMuc = &dsDauSach;
+	daCoChiMucHopLe = true;
 }
- 
-static bool isbnDaTonTai(const DanhSachDauSach& ds, const char* isbn) {
+
+void huyChiMuc() {
+	daCoChiMucHopLe = false;
+}
+
+bool isbnDaTonTai(const DanhSachDauSach& ds, const char* isbn) {
+	if (isbn == nullptr) return false;
 	for (int i = 0; i < ds.n; i++)
 		if (soSanhKhongPhanBietHoaThuong(ds.nodes[i]->ISBN, isbn) == 0) return true;
 	return false;
 }
- 
-NodeDanhMucSach* timDMSTheoMaSach(NodeDanhMucSach* pHead, const char* maSach) {
+
+NodeDanhMucSach* timDMSTheoMaSach(NodeDanhMucSach* danhSachDanhMuc, const char* maSach) {
 	if (maSach == nullptr) return nullptr;
-	for (NodeDanhMucSach* p = pHead; p != nullptr; p = p->pNext)
-		if (soSanhKhongPhanBietHoaThuong(p->data.maSach, maSach) == 0) return p;
+	for (NodeDanhMucSach* nutHienTai = danhSachDanhMuc; nutHienTai != nullptr; nutHienTai = nutHienTai->pNext)
+		if (soSanhKhongPhanBietHoaThuong(nutHienTai->data.maSach, maSach) == 0) return nutHienTai;
 	return nullptr;
 }
- 
+
 DauSach* timDauSachTheoISBN(const DanhSachDauSach& dsDauSach, const char* isbn) {
 	if (isbn == nullptr) return nullptr;
- 
-	bool vuaXay = false;
-	if (!chiMucHopLe || chiMucCuaDS != &dsDauSach || soChiMuc != dsDauSach.n) {
+
+	bool vuaXayChiMuc = false;
+	if (!daCoChiMucHopLe || danhSachDaTaoChiMuc != &dsDauSach || soLuongChiMuc != dsDauSach.n) {
 		xayChiMuc(dsDauSach);
-		vuaXay = true;
+		vuaXayChiMuc = true;
 	}
- 
-	int lo = 0, hi = dsDauSach.n - 1;
-	while (lo <= hi) {
-		int mid = lo + (hi - lo) / 2;
-		DauSach* p = dsDauSach.nodes[chiMucISBN[mid]];
-		int c = soSanhKhongPhanBietHoaThuong(p->ISBN, isbn);
-		if (c == 0) return p;
-		if (c < 0) lo = mid + 1;
-		else hi = mid - 1;
+
+	danhSachThamChieuSoSanh = &dsDauSach;
+	int (*soSanhISBN)(int, const char*) = [](int chiMuc, const char* khoaISBN) -> int {
+		return soSanhKhongPhanBietHoaThuong(danhSachThamChieuSoSanh->nodes[chiMuc]->ISBN, khoaISBN);
+	};
+	int chiMucTimThay = binarySearch(bangChiMucISBN, dsDauSach.n, isbn, soSanhISBN);
+	if (chiMucTimThay != -1) {
+		return dsDauSach.nodes[bangChiMucISBN[chiMucTimThay]];
 	}
- 
-	if (vuaXay) return nullptr;
- 
+
+	if (vuaXayChiMuc) return nullptr;
+
+	// Dự phòng: Tìm kiếm tuyến tính nếu bảng chỉ mục chưa kịp đồng bộ
 	for (int i = 0; i < dsDauSach.n; i++) {
 		if (soSanhKhongPhanBietHoaThuong(dsDauSach.nodes[i]->ISBN, isbn) == 0) {
 			huyChiMuc();
@@ -91,53 +102,62 @@ DauSach* timDauSachTheoISBN(const DanhSachDauSach& dsDauSach, const char* isbn) 
 	}
 	return nullptr;
 }
- 
-DauSach* timDauSachTheoMaSach(const DanhSachDauSach& dsDauSach, const char* maSach, NodeDanhMucSach*& outDMS) {
-	outDMS = nullptr;
+
+DauSach* timDauSachTheoMaSach(const DanhSachDauSach& dsDauSach, const char* maSach, NodeDanhMucSach*& nodeDanhMucKetQua) {
+	nodeDanhMucKetQua = nullptr;
 	if (maSach == nullptr) return nullptr;
- 
-	const char* gach = strrchr(maSach, '-');
-	if (gach == nullptr) return nullptr;
- 
-	char isbn[MAX_ISBN];
-	int len = gach - maSach;
-	if (len == 0 || len >= MAX_ISBN) return nullptr;
-	memcpy(isbn, maSach, len);
-	isbn[len] = '\0';
- 
-	DauSach* p = timDauSachTheoISBN(dsDauSach, isbn);
-	if (p == nullptr) return nullptr;
- 
-	outDMS = timDMSTheoMaSach(p->dms, maSach);
-	if (outDMS == nullptr) return nullptr;
-	return p;
-}
- 
-bool layTenSachTheoMa(const DanhSachDauSach& dsDauSach, const char* maSach, char* destTenSach, int maxLen) {
-	NodeDanhMucSach* q = nullptr;
-	DauSach* p = timDauSachTheoMaSach(dsDauSach, maSach, q);
-	if (p == nullptr || maxLen <= 0) return false;
-	saoChepChuoi(destTenSach, p->tenSach, maxLen);
-	return true;
-}
- 
-DauSach* timDauSachTheoTen(const DanhSachDauSach& dsDauSach, const char* tenSach) {
-	if (tenSach == nullptr) return nullptr;
- 
-	int lo = 0, hi = dsDauSach.n - 1;
-	while (lo <= hi) {
-		int mid = lo + (hi - lo) / 2;
-		int c = strcmp(dsDauSach.nodes[mid]->tenSach, tenSach);
-		if (c == 0) return dsDauSach.nodes[mid];
-		if (c < 0) lo = mid + 1;
-		else hi = mid - 1;
+
+	const char* viTriDauGach = strrchr(maSach, '-');
+	if (viTriDauGach != nullptr) {
+		char isbn[MAX_ISBN];
+		int doDaiIsbn = viTriDauGach - maSach;
+		if (doDaiIsbn > 0 && doDaiIsbn < MAX_ISBN) {
+			memcpy(isbn, maSach, doDaiIsbn);
+			isbn[doDaiIsbn] = '\0';
+			DauSach* dauSach = timDauSachTheoISBN(dsDauSach, isbn);
+			if (dauSach != nullptr) {
+				nodeDanhMucKetQua = timDMSTheoMaSach(dauSach->dms, maSach);
+				if (nodeDanhMucKetQua != nullptr) return dauSach;
+			}
+		}
 	}
- 
-	for (int i = 0; i < dsDauSach.n; i++)
-		if (strcmp(dsDauSach.nodes[i]->tenSach, tenSach) == 0) return dsDauSach.nodes[i];
+
+	// Cơ chế dự phòng: Quét tuyến tính qua toàn bộ đầu sách và danh mục sách
+	for (int i = 0; i < dsDauSach.n; ++i) {
+		DauSach* dauSachHienTai = dsDauSach.nodes[i];
+		if (dauSachHienTai == nullptr) continue;
+		NodeDanhMucSach* nutTimThay = timDMSTheoMaSach(dauSachHienTai->dms, maSach);
+		if (nutTimThay != nullptr) {
+			nodeDanhMucKetQua = nutTimThay;
+			return dauSachHienTai;
+		}
+	}
 	return nullptr;
 }
- 
+
+bool layTenSachTheoMa(const DanhSachDauSach& dsDauSach, const char* maSach, char* chuoiTenSachKetQua, int maxLen) {
+	NodeDanhMucSach* nutDMS = nullptr;
+	DauSach* dauSach = timDauSachTheoMaSach(dsDauSach, maSach, nutDMS);
+	if (dauSach == nullptr || maxLen <= 0) return false;
+	saoChepChuoi(chuoiTenSachKetQua, dauSach->tenSach, maxLen);
+	return true;
+}
+
+DauSach* timDauSachTheoTen(const DanhSachDauSach& dsDauSach, const char* tenSach) {
+	if (tenSach == nullptr) return nullptr;
+
+	int dau = 0, cuoi = dsDauSach.n - 1;
+	while (dau <= cuoi) {
+		int giua = dau + (cuoi - dau) / 2;
+		int ketQuaSoSanh = soSanhTiengViet(dsDauSach.nodes[giua]->tenSach, tenSach, true);
+		if (ketQuaSoSanh == 0) return dsDauSach.nodes[giua];
+		if (ketQuaSoSanh < 0) dau = giua + 1;
+		else cuoi = giua - 1;
+	}
+
+	return nullptr;
+}
+
 int timDauSachTheoTuKhoa(const DanhSachDauSach& ds, const char* tuKhoa, DauSach* ketQua[], int maxKetQua) {
 	int dem = 0;
 	for (int i = 0; i < ds.n && dem < maxKetQua; i++)
@@ -145,209 +165,494 @@ int timDauSachTheoTuKhoa(const DanhSachDauSach& ds, const char* tuKhoa, DauSach*
 			ketQua[dem++] = ds.nodes[i];
 	return dem;
 }
- 
-bool themDanhMucSach(DauSach* p, int soLuong, const char* viTri) {
-	if (p == nullptr || soLuong < 0) return false;
-	if (soLuong == 0) return true;
- 
-	NodeDanhMucSach* tail = nullptr;
-	int stt = 0;
-	for (NodeDanhMucSach* q = p->dms; q != nullptr; q = q->pNext) {
-		tail = q;
-		stt++;
+
+bool themDanhMucSach(DauSach* dauSach, int soLuong, const char* viTri, char* thongBaoLoi, int doDaiLoiToiDa) {
+	khoiTaoThongBaoLoi(thongBaoLoi, doDaiLoiToiDa);
+
+	if (dauSach == nullptr) {
+		ganThongBaoLoi(thongBaoLoi, doDaiLoiToiDa, "Đầu sách không hợp lệ!");
+		return false;
 	}
- 
-	NodeDanhMucSach* dau = nullptr;
-	NodeDanhMucSach* cuoi = nullptr;
+	if (soLuong <= 0 || soLuong > 100) {
+		ganThongBaoLoi(thongBaoLoi, doDaiLoiToiDa, "Số lượng bản sao phải là chữ số lớn hơn 0 và tối đa 100 (không chứa chữ)!");
+		return false;
+	}
+
+	char viTriChuan[MAX_VITRI];
+	saoChepChuoi(viTriChuan, (viTri && viTri[0] != '\0') ? viTri : "A-01", MAX_VITRI);
+	xoaKhoangTrangThua(viTriChuan);
+	loaiBoKyTuPhanTach(viTriChuan);
+
+	NodeDanhMucSach* nutCuoiDMS = nullptr;
+	int soThuTu = 0;
+	for (NodeDanhMucSach* nutHienTai = dauSach->dms; nutHienTai != nullptr; nutHienTai = nutHienTai->pNext) {
+		nutCuoiDMS = nutHienTai;
+		soThuTu++;
+	}
+
+	NodeDanhMucSach* danhSachMoiDau = nullptr;
+	NodeDanhMucSach* danhSachMoiCuoi = nullptr;
 	for (int k = 0; k < soLuong; k++) {
 		char maSach[MAX_MASACH];
 		bool hopLe;
 		do {
-			stt++;
-			hopLe = taoMaSach(p->ISBN, stt, maSach);
-		} while (hopLe && timDMSTheoMaSach(p->dms, maSach) != nullptr);
- 
-		NodeDanhMucSach* node = nullptr;
-		if (hopLe) node = taoNodeDanhMucSach(maSach, SACH_CHO_MUON, viTri);
-		if (node == nullptr) {
-			giaiPhongDMS(dau);
+			soThuTu++;
+			hopLe = taoMaSach(dauSach->ISBN, soThuTu, maSach);
+		} while (hopLe && timDMSTheoMaSach(dauSach->dms, maSach) != nullptr);
+
+		NodeDanhMucSach* nutMoi = nullptr;
+		if (hopLe) nutMoi = taoNodeDanhMucSach(maSach, SACH_CHO_MUON, viTriChuan);
+		if (nutMoi == nullptr) {
+			giaiPhongDMS(danhSachMoiDau);
+			ganThongBaoLoi(thongBaoLoi, doDaiLoiToiDa, "Hệ thống không đủ bộ nhớ để tạo bản sao sách!");
 			return false;
 		}
- 
-		if (dau == nullptr) dau = node;
-		else cuoi->pNext = node;
-		cuoi = node;
+
+		if (danhSachMoiDau == nullptr) danhSachMoiDau = nutMoi;
+		else danhSachMoiCuoi->pNext = nutMoi;
+		danhSachMoiCuoi = nutMoi;
 	}
- 
-	if (tail == nullptr) p->dms = dau;
-	else tail->pNext = dau;
+
+	if (nutCuoiDMS == nullptr) dauSach->dms = danhSachMoiDau;
+	else nutCuoiDMS->pNext = danhSachMoiDau;
 	return true;
 }
- 
-bool themDauSach(DanhSachDauSach& ds, const char* isbn, const char* tenSach, int soTrang, const char* tacGia, int namXuatBan, const char* theLoai, int soLuong, const char* viTri) {
-	if (ds.n >= MAX_DAUSACH) return false;
-	if (strlen(isbn) >= MAX_ISBN || strlen(tenSach) >= MAX_TENSACH ||
-		strlen(tacGia) >= MAX_TACGIA || strlen(theLoai) >= MAX_THELOAI ||
-		strlen(viTri) >= MAX_VITRI) return false;
-	if (soTrang <= 0 || namXuatBan <= 0 || namXuatBan > layNamHienTai() || soLuong < 0) return false;
- 
-	char bIsbn[MAX_ISBN], bTen[MAX_TENSACH], bTacGia[MAX_TACGIA], bTheLoai[MAX_THELOAI], bViTri[MAX_VITRI];
-	saoChepChuoi(bIsbn, isbn, MAX_ISBN);
-	saoChepChuoi(bTen, tenSach, MAX_TENSACH);
-	saoChepChuoi(bTacGia, tacGia, MAX_TACGIA);
-	saoChepChuoi(bTheLoai, theLoai, MAX_THELOAI);
-	saoChepChuoi(bViTri, viTri, MAX_VITRI);
-	chuanHoaMa(bIsbn);
-	xoaKhoangTrangThua(bTen);
-	xoaKhoangTrangThua(bTacGia);
-	xoaKhoangTrangThua(bTheLoai);
-	xoaKhoangTrangThua(bViTri);
- 
-	if (bIsbn[0] == '\0' || bTen[0] == '\0' || bTheLoai[0] == '\0' || bTacGia[0] == '\0') return false;
-	if (!laTenTacGiaHopLe(bTacGia)) return false;
-	if (isbnDaTonTai(ds, bIsbn)) return false;
- 
-	DauSach* p = taoDauSach(bIsbn, bTen, soTrang, bTacGia, namXuatBan, bTheLoai);
-	if (p == nullptr) return false;
-	if (soLuong > 0 && !themDanhMucSach(p, soLuong, bViTri)) {
-		delete p;
+
+bool themDauSach(DanhSachDauSach& ds, const char* isbn, const char* tenSach, int soTrang, const char* tacGia, int namXuatBan, const char* theLoai, int soLuong, const char* viTri, char* thongBaoLoi, int doDaiLoiToiDa) {
+	khoiTaoThongBaoLoi(thongBaoLoi, doDaiLoiToiDa);
+
+	if (ds.n >= MAX_DAUSACH) {
+		ganThongBaoLoi(thongBaoLoi, doDaiLoiToiDa, "Hệ thống đã đạt giới hạn tối đa đầu sách (10.000 đầu sách)!\nKhông thể thêm mới sách.");
 		return false;
 	}
-	if (!themDauSachCoThuTu(ds, p)) {
-		giaiPhongDMS(p->dms);
-		delete p;
+	if (isbn == nullptr || isbn[0] == '\0') {
+		ganThongBaoLoi(thongBaoLoi, doDaiLoiToiDa, "Mã ISBN không được để trống!");
+		return false;
+	}
+	if (!laISBNHopLe(isbn)) {
+		ganThongBaoLoi(thongBaoLoi, doDaiLoiToiDa, "Mã ISBN chỉ được chứa chữ cái, số và dấu gạch nối (-)!");
+		return false;
+	}
+	if (tenSach == nullptr || tenSach[0] == '\0') {
+		ganThongBaoLoi(thongBaoLoi, doDaiLoiToiDa, "Tên sách không được để trống!");
+		return false;
+	}
+	if (theLoai == nullptr || theLoai[0] == '\0') {
+		ganThongBaoLoi(thongBaoLoi, doDaiLoiToiDa, "Thể loại sách không được để trống!");
+		return false;
+	}
+	if (tacGia == nullptr || tacGia[0] == '\0') {
+		ganThongBaoLoi(thongBaoLoi, doDaiLoiToiDa, "Tên tác giả không được để trống!");
+		return false;
+	}
+	if (soTrang <= 0) {
+		ganThongBaoLoi(thongBaoLoi, doDaiLoiToiDa, "Số trang không hợp lệ! Số trang phải là số nguyên dương lớn hơn 0 (không chứa chữ).");
+		return false;
+	}
+	int namHT = layNamHienTai();
+	if (namXuatBan < 1000 || namXuatBan > namHT) {
+		ganThongBaoLoi(thongBaoLoi, doDaiLoiToiDa, "Năm xuất bản không hợp lệ! Năm XB phải là số nguyên dương từ năm 1000 đến năm hiện tại.");
+		return false;
+	}
+
+	char isbnChuan[MAX_ISBN], tenChuan[MAX_TENSACH], tacGiaChuan[MAX_TACGIA], theLoaiChuan[MAX_THELOAI], viTriChuan[MAX_VITRI];
+	saoChepChuoi(isbnChuan, isbn, MAX_ISBN);
+	saoChepChuoi(tenChuan, tenSach, MAX_TENSACH);
+	saoChepChuoi(tacGiaChuan, tacGia, MAX_TACGIA);
+	saoChepChuoi(theLoaiChuan, theLoai, MAX_THELOAI);
+	saoChepChuoi(viTriChuan, (viTri && viTri[0] != '\0') ? viTri : "A-01", MAX_VITRI);
+
+	chuanHoaMa(isbnChuan);
+	xoaKhoangTrangThua(tenChuan);
+	xoaKhoangTrangThua(tacGiaChuan);
+	xoaKhoangTrangThua(theLoaiChuan);
+	xoaKhoangTrangThua(viTriChuan);
+
+	loaiBoKyTuPhanTach(tenChuan);
+	loaiBoKyTuPhanTach(tacGiaChuan);
+	loaiBoKyTuPhanTach(theLoaiChuan);
+	loaiBoKyTuPhanTach(viTriChuan);
+
+	if (isbnChuan[0] == '\0') {
+		ganThongBaoLoi(thongBaoLoi, doDaiLoiToiDa, "Mã ISBN không được để trống!");
+		return false;
+	}
+	if (tenChuan[0] == '\0') {
+		ganThongBaoLoi(thongBaoLoi, doDaiLoiToiDa, "Tên sách không được để trống!");
+		return false;
+	}
+	if (theLoaiChuan[0] == '\0') {
+		ganThongBaoLoi(thongBaoLoi, doDaiLoiToiDa, "Thể loại sách không được để trống!");
+		return false;
+	}
+	if (tacGiaChuan[0] == '\0') {
+		ganThongBaoLoi(thongBaoLoi, doDaiLoiToiDa, "Tên tác giả không được để trống!");
+		return false;
+	}
+	if (!laTenTacGiaHopLe(tacGiaChuan)) {
+		ganThongBaoLoi(thongBaoLoi, doDaiLoiToiDa, "Tên tác giả không hợp lệ! Tác giả chỉ được chứa chữ cái, không được chứa chữ số hay ký tự đặc biệt.");
+		return false;
+	}
+	if (isbnDaTonTai(ds, isbnChuan)) {
+		ganThongBaoLoi(thongBaoLoi, doDaiLoiToiDa, "Mã ISBN này đã tồn tại trong danh sách đầu sách!\nMỗi đầu sách phải có mã ISBN duy nhất.");
+		return false;
+	}
+
+	DauSach* dauSachMoi = taoDauSach(isbnChuan, tenChuan, soTrang, tacGiaChuan, namXuatBan, theLoaiChuan);
+	if (dauSachMoi == nullptr) {
+		ganThongBaoLoi(thongBaoLoi, doDaiLoiToiDa, "Hệ thống không đủ bộ nhớ để tạo đầu sách mới!");
+		return false;
+	}
+	if (soLuong > 0 && !themDanhMucSach(dauSachMoi, soLuong, viTriChuan, thongBaoLoi, doDaiLoiToiDa)) {
+		delete dauSachMoi;
+		return false;
+	}
+	if (!themDauSachCoThuTu(ds, dauSachMoi)) {
+		giaiPhongDMS(dauSachMoi->dms);
+		delete dauSachMoi;
+		ganThongBaoLoi(thongBaoLoi, doDaiLoiToiDa, "Không thể thêm đầu sách vào danh sách!");
 		return false;
 	}
 	huyChiMuc();
 	return true;
 }
- 
-bool hieuChinhDauSach(DanhSachDauSach& ds, const char* isbn, const char* tenMoi, int soTrangMoi, const char* tacGiaMoi, int namXBMoi, const char* theLoaiMoi) {
-	if (isbn == nullptr || tenMoi == nullptr || tacGiaMoi == nullptr || theLoaiMoi == nullptr) return false;
-	if (soTrangMoi <= 0 || namXBMoi <= 0 || namXBMoi > layNamHienTai()) return false;
 
-	DauSach* p = timDauSachTheoISBN(ds, isbn);
-	if (p == nullptr) return false;
+bool hieuChinhDauSach(DanhSachDauSach& ds, const char* isbn, const char* tenMoi, int soTrangMoi, const char* tacGiaMoi, int namXBMoi, const char* theLoaiMoi, char* thongBaoLoi, int doDaiLoiToiDa) {
+	khoiTaoThongBaoLoi(thongBaoLoi, doDaiLoiToiDa);
 
-	char bTen[MAX_TENSACH], bTacGia[MAX_TACGIA], bTheLoai[MAX_THELOAI];
-	saoChepChuoi(bTen, tenMoi, MAX_TENSACH);
-	saoChepChuoi(bTacGia, tacGiaMoi, MAX_TACGIA);
-	saoChepChuoi(bTheLoai, theLoaiMoi, MAX_THELOAI);
-	xoaKhoangTrangThua(bTen);
-	xoaKhoangTrangThua(bTacGia);
-	xoaKhoangTrangThua(bTheLoai);
+	if (isbn == nullptr || isbn[0] == '\0') {
+		ganThongBaoLoi(thongBaoLoi, doDaiLoiToiDa, "Mã ISBN không hợp lệ!");
+		return false;
+	}
+	DauSach* dauSachCanSua = timDauSachTheoISBN(ds, isbn);
+	if (dauSachCanSua == nullptr) {
+		ganThongBaoLoi(thongBaoLoi, doDaiLoiToiDa, "Mã ISBN không tồn tại trong thư viện!");
+		return false;
+	}
 
-	if (bTen[0] == '\0' || bTheLoai[0] == '\0' || bTacGia[0] == '\0') return false;
-	if (!laTenTacGiaHopLe(bTacGia)) return false;
+	if (tenMoi == nullptr || tenMoi[0] == '\0') {
+		ganThongBaoLoi(thongBaoLoi, doDaiLoiToiDa, "Tên sách không được để trống!");
+		return false;
+	}
+	if (theLoaiMoi == nullptr || theLoaiMoi[0] == '\0') {
+		ganThongBaoLoi(thongBaoLoi, doDaiLoiToiDa, "Thể loại sách không được để trống!");
+		return false;
+	}
+	if (tacGiaMoi == nullptr || tacGiaMoi[0] == '\0') {
+		ganThongBaoLoi(thongBaoLoi, doDaiLoiToiDa, "Tên tác giả không được để trống!");
+		return false;
+	}
 
-	saoChepChuoi(p->tenSach, bTen, MAX_TENSACH);
-	saoChepChuoi(p->tacGia, bTacGia, MAX_TACGIA);
-	saoChepChuoi(p->theLoai, bTheLoai, MAX_THELOAI);
-	p->soTrang = soTrangMoi;
-	p->namXuatBan = namXBMoi;
+	char tenChuan[MAX_TENSACH], tacGiaChuan[MAX_TACGIA], theLoaiChuan[MAX_THELOAI];
+	saoChepChuoi(tenChuan, tenMoi, MAX_TENSACH);
+	saoChepChuoi(tacGiaChuan, tacGiaMoi, MAX_TACGIA);
+	saoChepChuoi(theLoaiChuan, theLoaiMoi, MAX_THELOAI);
 
-	// Sắp xếp lại danh sách theo tên sách
-	for (int i = 1; i < ds.n; ++i) {
-		DauSach* key = ds.nodes[i];
-		int j = i - 1;
-		while (j >= 0 && strcmp(ds.nodes[j]->tenSach, key->tenSach) > 0) {
-			ds.nodes[j + 1] = ds.nodes[j];
-			j--;
+	xoaKhoangTrangThua(tenChuan);
+	xoaKhoangTrangThua(tacGiaChuan);
+	xoaKhoangTrangThua(theLoaiChuan);
+
+	loaiBoKyTuPhanTach(tenChuan);
+	loaiBoKyTuPhanTach(tacGiaChuan);
+	loaiBoKyTuPhanTach(theLoaiChuan);
+
+	if (tenChuan[0] == '\0') {
+		ganThongBaoLoi(thongBaoLoi, doDaiLoiToiDa, "Tên sách không được để trống!");
+		return false;
+	}
+	if (theLoaiChuan[0] == '\0') {
+		ganThongBaoLoi(thongBaoLoi, doDaiLoiToiDa, "Thể loại sách không được để trống!");
+		return false;
+	}
+	if (tacGiaChuan[0] == '\0') {
+		ganThongBaoLoi(thongBaoLoi, doDaiLoiToiDa, "Tên tác giả không được để trống!");
+		return false;
+	}
+	if (!laTenTacGiaHopLe(tacGiaChuan)) {
+		ganThongBaoLoi(thongBaoLoi, doDaiLoiToiDa, "Tên tác giả không hợp lệ! Tác giả chỉ được chứa chữ cái, không được chứa chữ số hay ký tự đặc biệt.");
+		return false;
+	}
+
+	int namHT = layNamHienTai();
+	if (namXBMoi < 1000 || namXBMoi > namHT) {
+		ganThongBaoLoi(thongBaoLoi, doDaiLoiToiDa, "Năm xuất bản không hợp lệ! Năm XB phải là số nguyên dương từ năm 1000 đến năm hiện tại.");
+		return false;
+	}
+	if (soTrangMoi <= 0) {
+		ganThongBaoLoi(thongBaoLoi, doDaiLoiToiDa, "Số trang không hợp lệ! Số trang phải là số nguyên dương lớn hơn 0 (không chứa chữ).");
+		return false;
+	}
+
+	saoChepChuoi(dauSachCanSua->tenSach, tenChuan, MAX_TENSACH);
+	saoChepChuoi(dauSachCanSua->tacGia, tacGiaChuan, MAX_TACGIA);
+	saoChepChuoi(dauSachCanSua->theLoai, theLoaiChuan, MAX_THELOAI);
+	dauSachCanSua->soTrang = soTrangMoi;
+	dauSachCanSua->namXuatBan = namXBMoi;
+
+	// Tái chèn phần tử vừa sửa tên vào đúng vị trí để duy trì mảng luôn tăng dần theo tên sách
+	int viTriHienTai = -1;
+	for (int i = 0; i < ds.n; ++i) {
+		if (ds.nodes[i] == dauSachCanSua) {
+			viTriHienTai = i;
+			break;
 		}
-		ds.nodes[j + 1] = key;
+	}
+	if (viTriHienTai != -1) {
+		DauSach* nutDangXet = ds.nodes[viTriHienTai];
+		// Nếu tên mới nhỏ hơn phần tử đứng trước: dời các phần tử lớn hơn sang phải
+		while (viTriHienTai > 0 && soSanhTiengViet(ds.nodes[viTriHienTai - 1]->tenSach, nutDangXet->tenSach, true) > 0) {
+			ds.nodes[viTriHienTai] = ds.nodes[viTriHienTai - 1];
+			viTriHienTai--;
+		}
+		// Nếu tên mới lớn hơn phần tử đứng sau: dời các phần tử nhỏ hơn sang trái
+		while (viTriHienTai < ds.n - 1 && soSanhTiengViet(nutDangXet->tenSach, ds.nodes[viTriHienTai + 1]->tenSach, true) > 0) {
+			ds.nodes[viTriHienTai] = ds.nodes[viTriHienTai + 1];
+			viTriHienTai++;
+		}
+		ds.nodes[viTriHienTai] = nutDangXet;
 	}
 	huyChiMuc();
 	return true;
 }
- 
-bool xoaDauSach(DanhSachDauSach& ds, const char* isbn) {
-	int idx = -1;
-	for (int i = 0; i < ds.n && idx == -1; i++)
-		if (soSanhKhongPhanBietHoaThuong(ds.nodes[i]->ISBN, isbn) == 0) idx = i;
-	if (idx == -1) return false;
- 
-	for (NodeDanhMucSach* q = ds.nodes[idx]->dms; q != nullptr; q = q->pNext)
-		if (q->data.trangThai == SACH_DA_MUON) return false;
- 
-	giaiPhongDMS(ds.nodes[idx]->dms);
-	delete ds.nodes[idx];
- 
-	for (int j = idx; j < ds.n - 1; j++)
+
+bool coTheXoaDauSach(const DanhSachDauSach& ds, const char* isbn, char* thongBaoLoi, int doDaiLoiToiDa) {
+	khoiTaoThongBaoLoi(thongBaoLoi, doDaiLoiToiDa);
+
+	if (isbn == nullptr || isbn[0] == '\0') {
+		ganThongBaoLoi(thongBaoLoi, doDaiLoiToiDa, "Mã ISBN không hợp lệ!");
+		return false;
+	}
+
+	DauSach* dauSach = timDauSachTheoISBN(ds, isbn);
+	if (dauSach == nullptr) {
+		ganThongBaoLoi(thongBaoLoi, doDaiLoiToiDa, "Không tìm thấy đầu sách!");
+		return false;
+	}
+
+	for (NodeDanhMucSach* nutHienTai = dauSach->dms; nutHienTai != nullptr; nutHienTai = nutHienTai->pNext) {
+		if (nutHienTai->data.trangThai == SACH_DA_MUON) {
+			ganThongBaoLoi(thongBaoLoi, doDaiLoiToiDa, "Không thể xóa đầu sách này!\nNguyên nhân: Đang có cuốn sách thuộc đầu sách này được độc giả mượn.");
+			return false;
+		}
+	}
+
+	return true;
+}
+
+bool xoaDauSach(DanhSachDauSach& ds, const char* isbn, char* thongBaoLoi, int doDaiLoiToiDa) {
+	khoiTaoThongBaoLoi(thongBaoLoi, doDaiLoiToiDa);
+
+	if (!coTheXoaDauSach(ds, isbn, thongBaoLoi, doDaiLoiToiDa)) {
+		return false;
+	}
+
+	int viTriCanXoa = -1;
+	for (int i = 0; i < ds.n && viTriCanXoa == -1; i++) {
+		if (soSanhKhongPhanBietHoaThuong(ds.nodes[i]->ISBN, isbn) == 0) viTriCanXoa = i;
+	}
+	if (viTriCanXoa == -1) {
+		ganThongBaoLoi(thongBaoLoi, doDaiLoiToiDa, "Không tìm thấy đầu sách cần xóa!");
+		return false;
+	}
+
+	giaiPhongDMS(ds.nodes[viTriCanXoa]->dms);
+	delete ds.nodes[viTriCanXoa];
+
+	for (int j = viTriCanXoa; j < ds.n - 1; j++)
 		ds.nodes[j] = ds.nodes[j + 1];
 	ds.nodes[ds.n - 1] = nullptr;
 	ds.n--;
 	huyChiMuc();
 	return true;
 }
- 
-NodeDanhMucSach* laySachCoTheMuon(const DauSach* p) {
-	for (NodeDanhMucSach* q = p->dms; q != nullptr; q = q->pNext)
-		if (q->data.trangThai == SACH_CHO_MUON) return q;
+
+void khoiTaoTrangThaiKho(DanhSachDauSach& dsDauSach) {
+	for (int i = 0; i < dsDauSach.n; ++i) {
+		DauSach* dauSach = dsDauSach.nodes[i];
+		if (dauSach == nullptr) continue;
+		dauSach->soLuotMuon = 0;
+		for (NodeDanhMucSach* nutDMS = dauSach->dms; nutDMS != nullptr; nutDMS = nutDMS->pNext) {
+			if (nutDMS->data.trangThai != SACH_THANH_LY) {
+				nutDMS->data.trangThai = SACH_CHO_MUON;
+			}
+		}
+	}
+}
+
+bool tangLuotMuon(DanhSachDauSach& dsDauSach, const char* maSach) {
+	NodeDanhMucSach* nutDMS = nullptr;
+	DauSach* dauSach = timDauSachTheoMaSach(dsDauSach, maSach, nutDMS);
+	if (dauSach == nullptr) return false;
+	dauSach->soLuotMuon++;
+	return true;
+}
+
+int layTrangDanhMucSach(const DauSach* dauSach, int trang, int kichThuocTrang, DanhMucSach mangKetQua[], int& tongSoLuong) {
+	tongSoLuong = 0;
+	if (dauSach == nullptr || kichThuocTrang <= 0 || mangKetQua == nullptr) return 0;
+
+	for (NodeDanhMucSach* q = dauSach->dms; q != nullptr; q = q->pNext) {
+		tongSoLuong++;
+	}
+
+	int tongSoTrang = (tongSoLuong + kichThuocTrang - 1) / kichThuocTrang;
+	if (tongSoTrang <= 0) tongSoTrang = 1;
+	if (trang >= tongSoTrang) trang = tongSoTrang - 1;
+	if (trang < 0) trang = 0;
+
+	int skip = trang * kichThuocTrang;
+	int curIdx = 0;
+	int count = 0;
+
+	for (NodeDanhMucSach* q = dauSach->dms; q != nullptr; q = q->pNext) {
+		if (curIdx >= skip && count < kichThuocTrang) {
+			mangKetQua[count++] = q->data;
+		}
+		curIdx++;
+	}
+	return count;
+}
+
+bool timCuonSachTrongDauSach(const DauSach* dauSach, const char* maSach, DanhMucSach& ketQua) {
+	if (dauSach == nullptr || maSach == nullptr) return false;
+	NodeDanhMucSach* nut = timDMSTheoMaSach(dauSach->dms, maSach);
+	if (nut == nullptr) return false;
+	ketQua = nut->data;
+	return true;
+}
+
+NodeDanhMucSach* laySachCoTheMuon(const DauSach* dauSach) {
+	if (dauSach == nullptr) return nullptr;
+	for (NodeDanhMucSach* nutHienTai = dauSach->dms; nutHienTai != nullptr; nutHienTai = nutHienTai->pNext)
+		if (nutHienTai->data.trangThai == SACH_CHO_MUON) return nutHienTai;
 	return nullptr;
 }
- 
+
 bool muonSachTheoMa(DanhSachDauSach& ds, const char* maSach) {
-	NodeDanhMucSach* q = nullptr;
-	DauSach* p = timDauSachTheoMaSach(ds, maSach, q);
-	if (p == nullptr || q->data.trangThai != SACH_CHO_MUON) return false;
-	q->data.trangThai = SACH_DA_MUON;
-	p->soLuotMuon++;
+	NodeDanhMucSach* nutDMS = nullptr;
+	DauSach* dauSach = timDauSachTheoMaSach(ds, maSach, nutDMS);
+	if (dauSach == nullptr || nutDMS->data.trangThai != SACH_CHO_MUON) return false;
+	nutDMS->data.trangThai = SACH_DA_MUON;
+	dauSach->soLuotMuon++;
 	return true;
 }
- 
+
 bool traSachTheoMa(DanhSachDauSach& ds, const char* maSach) {
-	NodeDanhMucSach* q = nullptr;
-	DauSach* p = timDauSachTheoMaSach(ds, maSach, q);
-	if (p == nullptr || q->data.trangThai != SACH_DA_MUON) return false;
-	q->data.trangThai = SACH_CHO_MUON;
+	NodeDanhMucSach* nutDMS = nullptr;
+	DauSach* dauSach = timDauSachTheoMaSach(ds, maSach, nutDMS);
+	if (dauSach == nullptr || nutDMS->data.trangThai != SACH_DA_MUON) return false;
+	nutDMS->data.trangThai = SACH_CHO_MUON;
 	return true;
 }
- 
-bool thanhLySachTheoMa(DanhSachDauSach& ds, const char* maSach) {
-	NodeDanhMucSach* q = nullptr;
-	DauSach* p = timDauSachTheoMaSach(ds, maSach, q);
-	if (p == nullptr || q->data.trangThai == SACH_THANH_LY) return false;
-	q->data.trangThai = SACH_THANH_LY;
-	return true;
-}
- 
-void sapXepTheoTheLoai(const DanhSachDauSach& ds, DauSach* out[]) {
-	for (int k = 0; k < ds.n; k++) {
-		DauSach* key = ds.nodes[k];
-		int j = k - 1;
-		while (j >= 0) {
-			int c = strcmp(out[j]->theLoai, key->theLoai);
-			if (c == 0) c = strcmp(out[j]->tenSach, key->tenSach);
-			if (c <= 0) break;
-			out[j + 1] = out[j];
-			j--;
-		}
-		out[j + 1] = key;
+
+bool thanhLySachTheoMa(DanhSachDauSach& ds, const char* maSach, char* thongBaoLoi, int doDaiLoiToiDa) {
+	khoiTaoThongBaoLoi(thongBaoLoi, doDaiLoiToiDa);
+
+	NodeDanhMucSach* nutDMS = nullptr;
+	DauSach* dauSach = timDauSachTheoMaSach(ds, maSach, nutDMS);
+	if (dauSach == nullptr || nutDMS == nullptr) {
+		ganThongBaoLoi(thongBaoLoi, doDaiLoiToiDa, "Mã sách không tồn tại trong thư viện!");
+		return false;
 	}
+	if (nutDMS->data.trangThai == SACH_DA_MUON) {
+		ganThongBaoLoi(thongBaoLoi, doDaiLoiToiDa, "Không thể thanh lý cuốn sách đang được độc giả mượn!");
+		return false;
+	}
+	if (nutDMS->data.trangThai == SACH_THANH_LY) {
+		ganThongBaoLoi(thongBaoLoi, doDaiLoiToiDa, "Cuốn sách này đã được thanh lý từ trước!");
+		return false;
+	}
+	if (nutDMS->data.trangThai != SACH_CHO_MUON) {
+		ganThongBaoLoi(thongBaoLoi, doDaiLoiToiDa, "Chỉ cho phép thanh lý sách khi sách đang ở trong kho (sẵn sàng cho mượn)!");
+		return false;
+	}
+	nutDMS->data.trangThai = SACH_THANH_LY;
+	return true;
 }
- 
-void layTopLuotMuon(const DanhSachDauSach& ds, DanhSachThongKeSach& out) {
-	DauSach* top[TOP_SACH_MUON];
-	int soLuong = 0;
+
+static int soSanhTheLoaiTenSach(const DauSach* a, const DauSach* b) {
+	int ketQuaTheLoai = soSanhTiengViet(a->theLoai, b->theLoai, true);
+	if (ketQuaTheLoai != 0) return ketQuaTheLoai;
+	return soSanhTiengViet(a->tenSach, b->tenSach, true);
+}
+
+void sapXepTheoTheLoai(const DanhSachDauSach& ds, DauSach* danhSachXuat[]) {
+	if (ds.n <= 0) return;
+	for (int i = 0; i < ds.n; ++i) {
+		danhSachXuat[i] = ds.nodes[i];
+	}
+	if (ds.n <= 1) return;
+
+	quickSort(danhSachXuat, 0, ds.n - 1, soSanhTheLoaiTenSach);
+}
+
+void layTopLuotMuon(const DanhSachDauSach& ds, DanhSachThongKeSach& danhSachThongKe) {
+	DauSach* danhSachTop[TOP_SACH_MUON];
+	int soLuongTop = 0;
 	for (int i = 0; i < ds.n; i++) {
-		int j = soLuong;
-		if (soLuong < TOP_SACH_MUON) soLuong++;
-		else if (ds.nodes[i]->soLuotMuon <= top[TOP_SACH_MUON - 1]->soLuotMuon) continue;
+		int j = soLuongTop;
+		if (soLuongTop < TOP_SACH_MUON) soLuongTop++;
+		else if (ds.nodes[i]->soLuotMuon <= danhSachTop[TOP_SACH_MUON - 1]->soLuotMuon) continue;
 		else j = TOP_SACH_MUON - 1;
- 
-		while (j > 0 && top[j - 1]->soLuotMuon < ds.nodes[i]->soLuotMuon) {
-			top[j] = top[j - 1];
+
+		while (j > 0 && danhSachTop[j - 1]->soLuotMuon < ds.nodes[i]->soLuotMuon) {
+			danhSachTop[j] = danhSachTop[j - 1];
 			j--;
 		}
-		top[j] = ds.nodes[i];
+		danhSachTop[j] = ds.nodes[i];
 	}
- 
-	out.n = soLuong;
-	for (int i = 0; i < soLuong; i++) {
-		saoChepChuoi(out.nodes[i].ISBN, top[i]->ISBN, MAX_ISBN);
-		saoChepChuoi(out.nodes[i].tenSach, top[i]->tenSach, MAX_TENSACH);
-		saoChepChuoi(out.nodes[i].tacGia, top[i]->tacGia, MAX_TACGIA);
-		saoChepChuoi(out.nodes[i].theLoai, top[i]->theLoai, MAX_THELOAI);
-		out.nodes[i].soLuotMuon = top[i]->soLuotMuon;
+
+	danhSachThongKe.n = soLuongTop;
+	for (int i = 0; i < soLuongTop; i++) {
+		saoChepChuoi(danhSachThongKe.nodes[i].ISBN, danhSachTop[i]->ISBN, MAX_ISBN);
+		saoChepChuoi(danhSachThongKe.nodes[i].tenSach, danhSachTop[i]->tenSach, MAX_TENSACH);
+		saoChepChuoi(danhSachThongKe.nodes[i].tacGia, danhSachTop[i]->tacGia, MAX_TACGIA);
+		saoChepChuoi(danhSachThongKe.nodes[i].theLoai, danhSachTop[i]->theLoai, MAX_THELOAI);
+		danhSachThongKe.nodes[i].soLuotMuon = danhSachTop[i]->soLuotMuon;
+	}
+}
+
+void timGoiYSach(const DanhSachDauSach& dsDauSach, const char* tuKhoa, SuggestSach* danhSachGoiY, int soLuongToiDa, int& soLuongTimDuoc) {
+	soLuongTimDuoc = 0;
+	if (soLuongToiDa <= 0 || danhSachGoiY == nullptr) return;
+
+	for (int i = 0; i < dsDauSach.n && soLuongTimDuoc < soLuongToiDa; ++i) {
+		DauSach* dauSach = dsDauSach.nodes[i];
+		if (dauSach == nullptr) continue;
+
+		for (NodeDanhMucSach* nutDMS = dauSach->dms; nutDMS != nullptr && soLuongTimDuoc < soLuongToiDa; nutDMS = nutDMS->pNext) {
+			if (nutDMS->data.trangThai != SACH_CHO_MUON) continue;
+
+			bool khopTuKhoa = false;
+			if (tuKhoa == nullptr || tuKhoa[0] == '\0') {
+				khopTuKhoa = true;
+			} else {
+				if (chuaChuoiConKhongPhanBietHoaThuong(nutDMS->data.maSach, tuKhoa) ||
+					chuaChuoiConKhongPhanBietHoaThuong(dauSach->tenSach, tuKhoa)) {
+					khopTuKhoa = true;
+				}
+			}
+
+			if (khopTuKhoa) {
+				saoChepChuoi(danhSachGoiY[soLuongTimDuoc].maSach, nutDMS->data.maSach, MAX_MASACH);
+				saoChepChuoi(danhSachGoiY[soLuongTimDuoc].tenSach, dauSach->tenSach, MAX_TENSACH);
+				saoChepChuoi(danhSachGoiY[soLuongTimDuoc].viTri, nutDMS->data.viTri, MAX_VITRI);
+				soLuongTimDuoc++;
+			}
+		}
+	}
+}
+
+void thongKeKhoDauSach(const DanhSachDauSach& dsDauSach, ThongKeDauSach& ketQua) {
+	ketQua = ThongKeDauSach();
+	ketQua.tongDauSach = dsDauSach.n;
+	for (int i = 0; i < dsDauSach.n; ++i) {
+		if (dsDauSach.nodes[i] == nullptr) continue;
+		for (NodeDanhMucSach* pDMS = dsDauSach.nodes[i]->dms; pDMS != nullptr; pDMS = pDMS->pNext) {
+			ketQua.tongBanSao++;
+			if (pDMS->data.trangThai == SACH_CHO_MUON) {
+				ketQua.banSaoChoMuonDuoc++;
+			}
+		}
 	}
 }

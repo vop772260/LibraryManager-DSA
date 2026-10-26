@@ -11,82 +11,8 @@
 #include <cmath>
 #include <cstdlib>
 #include <cctype>
-#include <string>
-#include <vector>
-#include <algorithm>
-#include <functional>
 
-#ifdef _WIN32
-extern "C" __declspec(dllimport) int __stdcall MessageBoxW(void* hWnd, const wchar_t* lpText, const wchar_t* lpCaption, unsigned int uType);
-extern "C" __declspec(dllimport) int __stdcall MultiByteToWideChar(unsigned int CodePage, unsigned long dwFlags, const char* lpMultiByteStr, int cbMultiByte, wchar_t* lpWideCharStr, int cchWideChar);
-
-#define MB_OK 0x00000000L
-#define MB_YESNO 0x00000004L
-#define MB_ICONERROR 0x00000010L
-#define MB_ICONWARNING 0x00000030L
-#define MB_ICONINFORMATION 0x00000040L
-#define MB_TOPMOST 0x00040000L
-#define IDYES 6
-
-inline std::wstring utf8ToWide(const char* str) {
-    if (!str || str[0] == '\0') return L"";
-    int len = MultiByteToWideChar(65001 /* CP_UTF8 */, 0, str, -1, NULL, 0);
-    if (len <= 0) return L"";
-    std::wstring wstr(len, 0);
-    MultiByteToWideChar(65001, 0, str, -1, &wstr[0], len);
-    return wstr;
-}
-#else
-#include <sys/wait.h>
-
-inline std::string escapeShellArg(const std::string& str) {
-    std::string res = "'";
-    for (char c : str) {
-        if (c == '\'') res += "'\\''";
-        else res += c;
-    }
-    res += "'";
-    return res;
-}
-
-inline bool isKdeDesktop() {
-    const char* desktop = std::getenv("XDG_CURRENT_DESKTOP");
-    std::string name = desktop ? desktop : "";
-    std::transform(name.begin(), name.end(), name.begin(), [](unsigned char c) { return (char)std::tolower(c); });
-    const char* kdeSession = std::getenv("KDE_FULL_SESSION");
-    return name.find("kde") != std::string::npos || name.find("plasma") != std::string::npos ||
-           (kdeSession != nullptr && kdeSession[0] != '\0');
-}
-#endif
-
-// Hop thoai xac nhan he dieu hanh
-inline bool ShowNativeConfirmDialog(const char* title, const char* message,
-                                    const char* okLabel, const char* cancelLabel) {
-#ifdef _WIN32
-    (void)okLabel; (void)cancelLabel;
-    std::wstring wMsg = utf8ToWide(message ? message : "");
-    std::wstring wTitle = utf8ToWide(title ? title : "Cảnh Báo");
-    int res = MessageBoxW(NULL, wMsg.c_str(), wTitle.c_str(), MB_YESNO | MB_ICONWARNING | MB_TOPMOST);
-    return (res == IDYES);
-#else
-    std::string escTitle = escapeShellArg(title ? title : "Cảnh Báo");
-    std::string escMsg = escapeShellArg(message ? message : "");
-    std::string escOk = escapeShellArg(okLabel ? okLabel : "Xác Nhận");
-    std::string escCancel = escapeShellArg(cancelLabel ? cancelLabel : "Hủy Bỏ");
-    std::string cmd;
-    if (isKdeDesktop()) {
-        std::string kdeCmd = "kdialog --title " + escTitle + " --yesno " + escMsg + " 2>/dev/null";
-        std::string gtkCmd = "zenity --question --no-wrap --title=" + escTitle + " --text=" + escMsg +
-                             " --ok-label=" + escOk + " --cancel-label=" + escCancel + " 2>/dev/null";
-        cmd = "if command -v kdialog >/dev/null 2>&1; then " + kdeCmd + "; else " + gtkCmd + "; fi";
-    } else {
-        cmd = "zenity --question --no-wrap --title=" + escTitle + " --text=" + escMsg +
-              " --ok-label=" + escOk + " --cancel-label=" + escCancel + " 2>/dev/null";
-    }
-    int ret = std::system(cmd.c_str());
-    return ret != -1 && WIFEXITED(ret) && WEXITSTATUS(ret) == 0;
-#endif
-}
+inline bool g_nativeDialogActive = false;
 
 inline const char* layTieuDeMacDinh(PopupType type) {
     switch (type) {
@@ -98,60 +24,65 @@ inline const char* layTieuDeMacDinh(PopupType type) {
     }
 }
 
-// Hop thoai thong bao he dieu hanh
-inline void ShowNativeMsgDialog(PopupType type, const char* title, const char* message) {
-    const char* useTitle = (title && title[0] != '\0') ? title : layTieuDeMacDinh(type);
-#ifdef _WIN32
-    unsigned int uType = MB_OK | MB_TOPMOST;
-    if (type == POPUP_ERROR) uType |= MB_ICONERROR;
-    else if (type == POPUP_WARNING) uType |= MB_ICONWARNING;
-    else uType |= MB_ICONINFORMATION;
-    std::wstring wMsg = utf8ToWide(message ? message : "");
-    std::wstring wTitle = utf8ToWide(useTitle);
-    MessageBoxW(NULL, wMsg.c_str(), wTitle.c_str(), uType);
-#else
-    std::string escTitle = escapeShellArg(useTitle);
-    std::string escMsg = escapeShellArg(message ? message : "");
-    const char* zenityType = "--info";
-    const char* kdeType = "--msgbox";
-    if (type == POPUP_ERROR) {
-        zenityType = "--error";
-        kdeType = "--error";
-    } else if (type == POPUP_WARNING) {
-        zenityType = "--warning";
-        kdeType = "--sorry";
-    }
+typedef void (*NativeDialogCallback)(void* context);
 
-    std::string zenityCmd = std::string("zenity ") + zenityType + " --no-wrap --title=" + escTitle + " --text=" + escMsg + " 2>/dev/null";
-    std::string cmd = zenityCmd;
-    if (isKdeDesktop()) {
-        std::string kdeCmd = std::string("kdialog ") + kdeType + " " + escMsg + " --title " + escTitle + " 2>/dev/null";
-        cmd = "if command -v kdialog >/dev/null 2>&1; then " + kdeCmd + "; else " + zenityCmd + "; fi";
-    }
-    std::system(cmd.c_str());
-#endif
-}
+// Cấu trúc quản lý Hộp thoại thông báo & Xác nhận thuần Raylib (Native In-Engine Dialogs)
+struct NativeModalDialog {
+    bool active = false;
+    bool openedThisFrame = false;
+    bool isConfirm = false;
+    PopupType type = POPUP_INFO;
+    char title[128] = "";
+    char message[1024] = "";
+    char okLabel[64] = "Đồng Ý";
+    char cancelLabel[64] = "Hủy Bỏ";
+    NativeDialogCallback onConfirm = nullptr;
+    NativeDialogCallback onCancel = nullptr;
+    char contextBuffer[128] = {0};
+};
+
+inline NativeModalDialog g_nativeDialog;
 
 inline void showPopup(PopupType type, const char* title, const char* message) {
     g_nativeDialogShownThisFrame = true;
-    ShowNativeMsgDialog(type, title, message);
+    g_nativeDialogActive = true;
+    g_nativeDialog.active = true;
+    g_nativeDialog.openedThisFrame = true;
+    g_nativeDialog.isConfirm = false;
+    g_nativeDialog.type = type;
+    saoChepChuoi(g_nativeDialog.title, (title && title[0] != '\0') ? title : layTieuDeMacDinh(type), sizeof(g_nativeDialog.title));
+    saoChepChuoi(g_nativeDialog.message, message ? message : "", sizeof(g_nativeDialog.message));
+    saoChepChuoi(g_nativeDialog.okLabel, "Đồng Ý", sizeof(g_nativeDialog.okLabel));
+    g_nativeDialog.onConfirm = nullptr;
+    g_nativeDialog.onCancel = nullptr;
+    g_nativeDialog.contextBuffer[0] = '\0';
 }
 
 inline void showPopup(PopupType type, const char* message) {
     showPopup(type, layTieuDeMacDinh(type), message);
 }
 
+template <typename T>
 inline void showConfirmDanger(const char* title, const char* message,
-                              std::function<void()> onConfirm,
+                              void (*onConfirm)(T*),
+                              const T& contextData,
                               const char* confirmBtnText = "Xác Nhận",
                               const char* cancelBtnText = "Hủy Bỏ",
-                              std::function<void()> onCancel = nullptr) {
+                              void (*onCancel)(T*) = nullptr) {
+    static_assert(sizeof(T) <= sizeof(g_nativeDialog.contextBuffer), "Kích thước context vượt quá contextBuffer");
     g_nativeDialogShownThisFrame = true;
-    if (ShowNativeConfirmDialog(title, message, confirmBtnText, cancelBtnText)) {
-        if (onConfirm) onConfirm();
-    } else if (onCancel) {
-        onCancel();
-    }
+    g_nativeDialogActive = true;
+    g_nativeDialog.active = true;
+    g_nativeDialog.openedThisFrame = true;
+    g_nativeDialog.isConfirm = true;
+    g_nativeDialog.type = POPUP_WARNING;
+    saoChepChuoi(g_nativeDialog.title, title ? title : "Cảnh Báo", sizeof(g_nativeDialog.title));
+    saoChepChuoi(g_nativeDialog.message, message ? message : "", sizeof(g_nativeDialog.message));
+    saoChepChuoi(g_nativeDialog.okLabel, confirmBtnText ? confirmBtnText : "Xác Nhận", sizeof(g_nativeDialog.okLabel));
+    saoChepChuoi(g_nativeDialog.cancelLabel, cancelBtnText ? cancelBtnText : "Hủy Bỏ", sizeof(g_nativeDialog.cancelLabel));
+    memcpy(g_nativeDialog.contextBuffer, &contextData, sizeof(T));
+    g_nativeDialog.onConfirm = (NativeDialogCallback)onConfirm;
+    g_nativeDialog.onCancel = (NativeDialogCallback)onCancel;
 }
 
 // Kiem tra nhan phim Enter
@@ -189,9 +120,9 @@ inline bool GuiButton(Rectangle rect, const char* text, Color bg, Color fg, floa
     bool hovered = !IsUIInputBlocked() && CheckCollisionPointRec(mousePos, rect);
     Color drawBg = bg;
     if (hovered) {
-        drawBg.r = (unsigned char)std::min(255, bg.r + 25);
-        drawBg.g = (unsigned char)std::min(255, bg.g + 25);
-        drawBg.b = (unsigned char)std::min(255, bg.b + 25);
+        drawBg.r = (unsigned char)timMin(255, bg.r + 25);
+        drawBg.g = (unsigned char)timMin(255, bg.g + 25);
+        drawBg.b = (unsigned char)timMin(255, bg.b + 25);
     }
     DrawRectangleRounded(rect, roundness, 8, drawBg);
     DrawRectangleRoundedLinesEx(rect, roundness, 8, 1.0f, C_PANEL_BORDER);
@@ -205,7 +136,7 @@ inline bool GuiButton(Rectangle rect, const char* text, Color bg, Color fg, floa
 }
 
 // Di chuyen lui 1 ky tu UTF-8
-inline int utf8Prev(const char* buf, int pos) {
+inline int luiKyTuUTF8(const char* buf, int pos) {
     if (pos <= 0) return 0;
     pos--;
     while (pos > 0 && ((unsigned char)buf[pos] & 0xC0) == 0x80) {
@@ -215,7 +146,7 @@ inline int utf8Prev(const char* buf, int pos) {
 }
 
 // Di chuyen toi 1 ky tu UTF-8
-inline int utf8Next(const char* buf, int pos, int len) {
+inline int toiKyTuUTF8(const char* buf, int pos, int len) {
     if (pos >= len) return len;
     unsigned char c = (unsigned char)buf[pos];
     int charSize = 1;
@@ -229,45 +160,45 @@ inline int utf8Next(const char* buf, int pos, int len) {
 }
 
 // Kiem tra ky tu hop le cua 1 tu (ho tro tieng Viet UTF-8 da byte)
-inline bool isWordCharUTF8(const char* buf, int pos, int charBytes) {
+inline bool laKyTuHopLeCuaTuUTF8(const char* buf, int pos, int charBytes) {
     if (charBytes > 1) return true; // Ky tu UTF-8 da byte (nguyen am co dau tieng Viet,...)
     unsigned char c = (unsigned char)buf[pos];
     return (isalnum(c) || c == '_');
 }
 
 // Nhay con tro lui ve dau tu phia truoc (Ctrl + Left)
-inline int prevWordPos(const char* buf, int pos) {
+inline int timDauTuPhiaTruoc(const char* buf, int pos) {
     if (pos <= 0) return 0;
     // Buoc 1: Bo qua khoang trang hoac ky tu phan tach phia sau tu
     while (pos > 0) {
-        int prev = utf8Prev(buf, pos);
+        int prev = luiKyTuUTF8(buf, pos);
         int bytes = pos - prev;
-        if (isWordCharUTF8(buf, prev, bytes)) break;
+        if (laKyTuHopLeCuaTuUTF8(buf, prev, bytes)) break;
         pos = prev;
     }
     // Buoc 2: Bo qua cac ky tu cua tu de ve dau tu
     while (pos > 0) {
-        int prev = utf8Prev(buf, pos);
+        int prev = luiKyTuUTF8(buf, pos);
         int bytes = pos - prev;
-        if (!isWordCharUTF8(buf, prev, bytes)) break;
+        if (!laKyTuHopLeCuaTuUTF8(buf, prev, bytes)) break;
         pos = prev;
     }
     return pos;
 }
 
 // Nhay con tro toi ve dau tu ke tiep (Ctrl + Right)
-inline int nextWordPos(const char* buf, int pos, int len) {
+inline int timDauTuKeTiep(const char* buf, int pos, int len) {
     if (pos >= len) return len;
     // Buoc 1: Bo qua cac ky tu cua tu hien tai
     while (pos < len) {
-        int next = utf8Next(buf, pos, len);
+        int next = toiKyTuUTF8(buf, pos, len);
         int bytes = next - pos;
-        if (!isWordCharUTF8(buf, pos, bytes)) break;
+        if (!laKyTuHopLeCuaTuUTF8(buf, pos, bytes)) break;
         pos = next;
     }
     // Buoc 2: Bo qua khoang trang de den dau tu tiep theo
     while (pos < len) {
-        int next = utf8Next(buf, pos, len);
+        int next = toiKyTuUTF8(buf, pos, len);
         int bytes = next - pos;
         unsigned char c = (unsigned char)buf[pos];
         if (bytes > 1 || !isspace(c)) break;
@@ -277,7 +208,7 @@ inline int nextWordPos(const char* buf, int pos, int len) {
 }
 
 // Xac dinh vi tri con tro chuot (byte offset) dua tren toa do X
-inline int GetCursorFromMouseX(Font font, const char* buffer, int len, float fontSize, float localMouseX) {
+inline int layViTriConTroTuToaDoChuotX(Font font, const char* buffer, int len, float fontSize, float localMouseX) {
     if (localMouseX <= 0.0f || len <= 0) return 0;
 
     float totalW = MeasureTextEx(font, buffer, fontSize, 1.0f).x;
@@ -300,10 +231,27 @@ inline int GetCursorFromMouseX(Font font, const char* buffer, int len, float fon
             }
         }
         if (curr >= len) break;
-        curr = utf8Next(buffer, curr, len);
+        curr = toiKyTuUTF8(buffer, curr, len);
     }
     return bestPos;
 }
+
+const int MAX_THU_TU_INPUT = 32;
+
+struct DanhSachThuTuInput {
+    int mangId[MAX_THU_TU_INPUT];
+    int soLuong = 0;
+
+    void xoaSach() {
+        soLuong = 0;
+    }
+
+    void them(int id) {
+        if (soLuong < MAX_THU_TU_INPUT) {
+            mangId[soLuong++] = id;
+        }
+    }
+};
 
 struct GuiInputState {
     int activeInputId = -1;
@@ -317,8 +265,8 @@ struct GuiInputState {
     char undoBuffer[512] = "";
     int  undoCursorPos = 0;
     bool hasUndo = false;
-    std::vector<int> previousInputOrder;
-    std::vector<int> currentInputOrder;
+    DanhSachThuTuInput previousInputOrder;
+    DanhSachThuTuInput currentInputOrder;
 
     bool hasSelection() const {
         return (selStart >= 0 && selEnd >= 0 && selStart != selEnd);
@@ -337,6 +285,42 @@ struct GuiInputState {
             start = selEnd;
             end = selStart;
         }
+    }
+
+    void saveUndo(const char* buf, int cPos) {
+        saoChepChuoi(undoBuffer, buf, sizeof(undoBuffer));
+        undoCursorPos = cPos;
+        hasUndo = true;
+    }
+
+    bool deleteSelection(char* buffer, int& len) {
+        if (!hasSelection()) return false;
+        int s = 0, e = 0;
+        getSelectionBounds(s, e);
+        if (s < 0) s = 0;
+        if (e > len) e = len;
+        if (e > s) {
+            saveUndo(buffer, cursorPos);
+            memmove(buffer + s, buffer + e, len - e + 1);
+            len -= (e - s);
+            cursorPos = s;
+        }
+        clearSelection();
+        blinkTimer = (float)GetTime();
+        return true;
+    }
+
+    void moveCursor(int newPos, bool shift) {
+        if (shift) {
+            if (!hasSelection()) {
+                selStart = cursorPos;
+            }
+            selEnd = newPos;
+        } else {
+            clearSelection();
+        }
+        cursorPos = newPos;
+        blinkTimer = (float)GetTime();
     }
 };
 
@@ -366,8 +350,8 @@ inline int RenderContextMenu(const char* const items[], int itemCount) {
     Rectangle menu = { g_contextMenu.position.x, g_contextMenu.position.y, menuW, itemH * itemCount };
     if (menu.x + menu.width > screenW) menu.x = screenW - menu.width - 4.0f;
     if (menu.y + menu.height > screenH) menu.y = screenH - menu.height - 4.0f;
-    menu.x = std::max(4.0f, menu.x);
-    menu.y = std::max(4.0f, menu.y);
+    menu.x = timMax(4.0f, menu.x);
+    menu.y = timMax(4.0f, menu.y);
 
     DrawRectangleRounded(menu, 0.08f, 6, C_PANEL);
     DrawRectangleRoundedLinesEx(menu, 0.08f, 6, 1.0f, C_PANEL_BORDER);
@@ -388,15 +372,15 @@ inline int RenderContextMenu(const char* const items[], int itemCount) {
 
 inline void BeginGuiInputFrame() {
     GuiInputState& state = GetGuiInputState();
-    state.previousInputOrder.swap(state.currentInputOrder);
-    state.currentInputOrder.clear();
+    state.previousInputOrder = state.currentInputOrder;
+    state.currentInputOrder.xoaSach();
 }
 
 // O nhap van ban (ho tro chuot click/keo boi den, double click chon tu, phim mui ten, Home, End,
 // Backspace, Delete, Ctrl+A, Ctrl+C, Ctrl+X, Ctrl+V, Ctrl+Z, Ctrl+Backspace/W, Ctrl+Delete, Ctrl+U/K, Ctrl+Left/Right, Tab/Shift+Tab, UTF-8)
-inline void GuiTextInput(Rectangle rect, char* buffer, int maxLen, int inputId, int& activeId, const char* placeholder) {
+inline void GuiTextInput(Rectangle rect, char* buffer, int maxLen, int inputId, int& activeId, const char* placeholder, bool onlyNumbers = false) {
     GuiInputState& state = GetGuiInputState();
-    state.currentInputOrder.push_back(inputId);
+    state.currentInputOrder.them(inputId);
     Vector2 mousePos = GetMousePosition();
     int len = (int)strlen(buffer);
     float fontSize = 14.5f;
@@ -408,7 +392,7 @@ inline void GuiTextInput(Rectangle rect, char* buffer, int maxLen, int inputId, 
                 activeId = inputId;
                 state.activeInputId = inputId;
                 float localMouseX = mousePos.x - (rect.x + 8.0f) + state.scrollOffset;
-                state.cursorPos = GetCursorFromMouseX(g_fontBold, buffer, len, fontSize, localMouseX);
+                state.cursorPos = layViTriConTroTuToaDoChuotX(g_fontBold, buffer, len, fontSize, localMouseX);
                 state.selStart = state.cursorPos;
                 state.selEnd = state.cursorPos;
                 state.blinkTimer = (float)GetTime();
@@ -418,8 +402,8 @@ inline void GuiTextInput(Rectangle rect, char* buffer, int maxLen, int inputId, 
                 static int   lastClickId = -1;
                 float curTime = (float)GetTime();
                 if (curTime - lastClickTime < 0.35f && lastClickId == inputId && len > 0) {
-                    state.selStart = prevWordPos(buffer, state.cursorPos);
-                    state.selEnd = nextWordPos(buffer, state.selStart, len);
+                    state.selStart = timDauTuPhiaTruoc(buffer, state.cursorPos);
+                    state.selEnd = timDauTuKeTiep(buffer, state.selStart, len);
                     state.cursorPos = state.selEnd;
                 }
                 lastClickTime = curTime;
@@ -431,7 +415,7 @@ inline void GuiTextInput(Rectangle rect, char* buffer, int maxLen, int inputId, 
             }
         } else if (IsMouseButtonDown(MOUSE_BUTTON_LEFT) && activeId == inputId && CheckCollisionPointRec(mousePos, rect)) {
             float localMouseX = mousePos.x - (rect.x + 8.0f) + state.scrollOffset;
-            state.cursorPos = GetCursorFromMouseX(g_fontBold, buffer, len, fontSize, localMouseX);
+            state.cursorPos = layViTriConTroTuToaDoChuotX(g_fontBold, buffer, len, fontSize, localMouseX);
             state.selEnd = state.cursorPos;
             state.blinkTimer = (float)GetTime();
         } else if (IsMouseButtonReleased(MOUSE_BUTTON_LEFT) && activeId == inputId) {
@@ -463,56 +447,20 @@ inline void GuiTextInput(Rectangle rect, char* buffer, int maxLen, int inputId, 
         bool isCtrlDown = IsKeyDown(KEY_LEFT_CONTROL) || IsKeyDown(KEY_RIGHT_CONTROL);
         bool isShiftDown = IsKeyDown(KEY_LEFT_SHIFT) || IsKeyDown(KEY_RIGHT_SHIFT);
 
-        auto saveUndo = [&](const char* buf, int cPos) {
-            saoChepChuoi(state.undoBuffer, buf, sizeof(state.undoBuffer));
-            state.undoCursorPos = cPos;
-            state.hasUndo = true;
-        };
-
-        auto deleteSelection = [&]() -> bool {
-            if (!state.hasSelection()) return false;
-            int s = 0, e = 0;
-            state.getSelectionBounds(s, e);
-            if (s < 0) s = 0;
-            if (e > len) e = len;
-            if (e > s) {
-                saveUndo(buffer, state.cursorPos);
-                memmove(buffer + s, buffer + e, len - e + 1);
-                len -= (e - s);
-                state.cursorPos = s;
-            }
-            state.clearSelection();
-            state.blinkTimer = (float)GetTime();
-            return true;
-        };
-
         // 1. Phim dieu huong mui ten Trai / Phai, Home, End (co ho tro Shift boi den va Ctrl nhay tu)
-        auto moveCursor = [&](int newPos, bool shift) {
-            if (shift) {
-                if (!state.hasSelection()) {
-                    state.selStart = state.cursorPos;
-                }
-                state.selEnd = newPos;
-            } else {
-                state.clearSelection();
-            }
-            state.cursorPos = newPos;
-            state.blinkTimer = (float)GetTime();
-        };
-
         if (IsKeyPressed(KEY_LEFT) || IsKeyPressedRepeat(KEY_LEFT)) {
-            int target = isCtrlDown ? prevWordPos(buffer, state.cursorPos) : utf8Prev(buffer, state.cursorPos);
-            moveCursor(target, isShiftDown);
+            int target = isCtrlDown ? timDauTuPhiaTruoc(buffer, state.cursorPos) : luiKyTuUTF8(buffer, state.cursorPos);
+            state.moveCursor(target, isShiftDown);
         }
         if (IsKeyPressed(KEY_RIGHT) || IsKeyPressedRepeat(KEY_RIGHT)) {
-            int target = isCtrlDown ? nextWordPos(buffer, state.cursorPos, len) : utf8Next(buffer, state.cursorPos, len);
-            moveCursor(target, isShiftDown);
+            int target = isCtrlDown ? timDauTuKeTiep(buffer, state.cursorPos, len) : toiKyTuUTF8(buffer, state.cursorPos, len);
+            state.moveCursor(target, isShiftDown);
         }
         if (IsKeyPressed(KEY_HOME)) {
-            moveCursor(0, isShiftDown);
+            state.moveCursor(0, isShiftDown);
         }
         if (IsKeyPressed(KEY_END)) {
-            moveCursor(len, isShiftDown);
+            state.moveCursor(len, isShiftDown);
         }
 
         // 2. Ctrl + A: Chon toan bo chuoi
@@ -529,7 +477,7 @@ inline void GuiTextInput(Rectangle rect, char* buffer, int maxLen, int inputId, 
                 int s = 0, e = 0;
                 state.getSelectionBounds(s, e);
                 char copyBuf[512];
-                int copyLen = std::min(e - s, (int)sizeof(copyBuf) - 1);
+                int copyLen = timMin(e - s, (int)sizeof(copyBuf) - 1);
                 if (copyLen > 0) {
                     memcpy(copyBuf, buffer + s, copyLen);
                     copyBuf[copyLen] = '\0';
@@ -546,16 +494,16 @@ inline void GuiTextInput(Rectangle rect, char* buffer, int maxLen, int inputId, 
                 int s = 0, e = 0;
                 state.getSelectionBounds(s, e);
                 char copyBuf[512];
-                int copyLen = std::min(e - s, (int)sizeof(copyBuf) - 1);
+                int copyLen = timMin(e - s, (int)sizeof(copyBuf) - 1);
                 if (copyLen > 0) {
                     memcpy(copyBuf, buffer + s, copyLen);
                     copyBuf[copyLen] = '\0';
                     SetClipboardText(copyBuf);
                 }
-                deleteSelection();
+                state.deleteSelection(buffer, len);
             } else if (len > 0) {
                 SetClipboardText(buffer);
-                saveUndo(buffer, state.cursorPos);
+                state.saveUndo(buffer, state.cursorPos);
                 buffer[0] = '\0';
                 len = 0;
                 state.cursorPos = 0;
@@ -568,8 +516,8 @@ inline void GuiTextInput(Rectangle rect, char* buffer, int maxLen, int inputId, 
         if (isCtrlDown && IsKeyPressed(KEY_V)) {
             const char* clip = GetClipboardText();
             if (clip != nullptr && clip[0] != '\0') {
-                deleteSelection();
-                saveUndo(buffer, state.cursorPos);
+                state.deleteSelection(buffer, len);
+                state.saveUndo(buffer, state.cursorPos);
                 int clipLen = (int)strlen(clip);
                 for (int i = 0; i < clipLen && len < maxLen - 1; ) {
                     unsigned char c = (unsigned char)clip[i];
@@ -580,6 +528,9 @@ inline void GuiTextInput(Rectangle rect, char* buffer, int maxLen, int inputId, 
                     else if ((c & 0xF8) == 0xF0) sz = 4;
                     if (i + sz > clipLen) break;
                     if (c >= 32 && len + sz < maxLen) {
+                        if (c == '|') { i += sz; continue; }
+                        if (onlyNumbers && (sz > 1 || c < '0' || c > '9')) { i += sz; continue; }
+
                         memmove(buffer + state.cursorPos + sz, buffer + state.cursorPos, len - state.cursorPos + 1);
                         memcpy(buffer + state.cursorPos, clip + i, sz);
                         state.cursorPos += sz;
@@ -601,7 +552,7 @@ inline void GuiTextInput(Rectangle rect, char* buffer, int maxLen, int inputId, 
 
                 saoChepChuoi(buffer, state.undoBuffer, maxLen);
                 len = (int)strlen(buffer);
-                state.cursorPos = std::min(state.undoCursorPos, len);
+                state.cursorPos = timMin(state.undoCursorPos, len);
                 state.clearSelection();
 
                 saoChepChuoi(state.undoBuffer, tmp, sizeof(state.undoBuffer));
@@ -612,9 +563,9 @@ inline void GuiTextInput(Rectangle rect, char* buffer, int maxLen, int inputId, 
 
         // 7. Ctrl + Backspace hoac Ctrl + W: Xoa tu phia truoc
         if (isCtrlDown && (IsKeyPressed(KEY_BACKSPACE) || IsKeyPressedRepeat(KEY_BACKSPACE) || IsKeyPressed(KEY_W))) {
-            if (!deleteSelection() && state.cursorPos > 0) {
-                saveUndo(buffer, state.cursorPos);
-                int p = prevWordPos(buffer, state.cursorPos);
+            if (!state.deleteSelection(buffer, len) && state.cursorPos > 0) {
+                state.saveUndo(buffer, state.cursorPos);
+                int p = timDauTuPhiaTruoc(buffer, state.cursorPos);
                 int bytesToRemove = state.cursorPos - p;
                 memmove(buffer + p, buffer + state.cursorPos, len - state.cursorPos + 1);
                 state.cursorPos = p;
@@ -625,9 +576,9 @@ inline void GuiTextInput(Rectangle rect, char* buffer, int maxLen, int inputId, 
 
         // 8. Ctrl + Delete: Xoa tu phia sau
         if (isCtrlDown && (IsKeyPressed(KEY_DELETE) || IsKeyPressedRepeat(KEY_DELETE))) {
-            if (!deleteSelection() && state.cursorPos < len) {
-                saveUndo(buffer, state.cursorPos);
-                int n = nextWordPos(buffer, state.cursorPos, len);
+            if (!state.deleteSelection(buffer, len) && state.cursorPos < len) {
+                state.saveUndo(buffer, state.cursorPos);
+                int n = timDauTuKeTiep(buffer, state.cursorPos, len);
                 int bytesToRemove = n - state.cursorPos;
                 memmove(buffer + state.cursorPos, buffer + n, len - n + 1);
                 len -= bytesToRemove;
@@ -638,7 +589,7 @@ inline void GuiTextInput(Rectangle rect, char* buffer, int maxLen, int inputId, 
         // 9. Ctrl + U: Xoa toan bo noi dung
         if (isCtrlDown && IsKeyPressed(KEY_U)) {
             if (len > 0) {
-                saveUndo(buffer, state.cursorPos);
+                state.saveUndo(buffer, state.cursorPos);
                 buffer[0] = '\0';
                 len = 0;
                 state.cursorPos = 0;
@@ -650,7 +601,7 @@ inline void GuiTextInput(Rectangle rect, char* buffer, int maxLen, int inputId, 
         // 10. Ctrl + K: Xoa tu con tro den cuoi dong
         if (isCtrlDown && IsKeyPressed(KEY_K)) {
             if (state.cursorPos < len) {
-                saveUndo(buffer, state.cursorPos);
+                state.saveUndo(buffer, state.cursorPos);
                 buffer[state.cursorPos] = '\0';
                 len = state.cursorPos;
                 state.clearSelection();
@@ -661,9 +612,9 @@ inline void GuiTextInput(Rectangle rect, char* buffer, int maxLen, int inputId, 
         // 11. Xoa ky tu (Backspace va Delete thong thuong)
         if (!isCtrlDown) {
             if (IsKeyPressed(KEY_BACKSPACE) || IsKeyPressedRepeat(KEY_BACKSPACE)) {
-                if (!deleteSelection() && state.cursorPos > 0) {
-                    saveUndo(buffer, state.cursorPos);
-                    int prevPos = utf8Prev(buffer, state.cursorPos);
+                if (!state.deleteSelection(buffer, len) && state.cursorPos > 0) {
+                    state.saveUndo(buffer, state.cursorPos);
+                    int prevPos = luiKyTuUTF8(buffer, state.cursorPos);
                     int bytesToRemove = state.cursorPos - prevPos;
                     memmove(buffer + prevPos, buffer + state.cursorPos, len - state.cursorPos + 1);
                     state.cursorPos = prevPos;
@@ -672,9 +623,9 @@ inline void GuiTextInput(Rectangle rect, char* buffer, int maxLen, int inputId, 
                 }
             }
             if (IsKeyPressed(KEY_DELETE) || IsKeyPressedRepeat(KEY_DELETE)) {
-                if (!deleteSelection() && state.cursorPos < len) {
-                    saveUndo(buffer, state.cursorPos);
-                    int nextPos = utf8Next(buffer, state.cursorPos, len);
+                if (!state.deleteSelection(buffer, len) && state.cursorPos < len) {
+                    state.saveUndo(buffer, state.cursorPos);
+                    int nextPos = toiKyTuUTF8(buffer, state.cursorPos, len);
                     int bytesToRemove = nextPos - state.cursorPos;
                     memmove(buffer + state.cursorPos, buffer + nextPos, len - nextPos + 1);
                     len -= bytesToRemove;
@@ -688,8 +639,16 @@ inline void GuiTextInput(Rectangle rect, char* buffer, int maxLen, int inputId, 
             int key = GetCharPressed();
             while (key > 0) {
                 if (key >= 32 && len < maxLen - 1) {
-                    deleteSelection();
-                    saveUndo(buffer, state.cursorPos);
+                    if (key == '|') {
+                        key = GetCharPressed();
+                        continue;
+                    }
+                    if (onlyNumbers && (key < '0' || key > '9')) {
+                        key = GetCharPressed();
+                        continue;
+                    }
+                    state.deleteSelection(buffer, len);
+                    state.saveUndo(buffer, state.cursorPos);
                     int utf8Size = 0;
                     const char* utf8 = CodepointToUTF8(key, &utf8Size);
                     if (utf8Size > 0 && len + utf8Size < maxLen) {
@@ -709,8 +668,8 @@ inline void GuiTextInput(Rectangle rect, char* buffer, int maxLen, int inputId, 
 
         // 13. Phim TAB / Shift + TAB chuyen o nhap lieu
         if (IsKeyPressed(KEY_TAB)) {
-            const std::vector<int>& order = state.previousInputOrder;
-            auto groupForInput = [](int id) {
+            const DanhSachThuTuInput& order = state.previousInputOrder;
+            int (*groupForInput)(int) = [](int id) -> int {
                 if (id >= 40 && id <= 43) return 0;
                 if (id < 150) return 1;
                 if (id < 200) return 2;
@@ -720,16 +679,24 @@ inline void GuiTextInput(Rectangle rect, char* buffer, int maxLen, int inputId, 
                 if (id < 600) return 6;
                 return 7;
             };
-            std::vector<int> groupInputs;
-            for (int id : order) {
-                if (groupForInput(id) == groupForInput(inputId)) groupInputs.push_back(id);
+            int groupInputs[MAX_THU_TU_INPUT];
+            int groupCount = 0;
+            for (int i = 0; i < order.soLuong; ++i) {
+                if (groupForInput(order.mangId[i]) == groupForInput(inputId)) {
+                    groupInputs[groupCount++] = order.mangId[i];
+                }
             }
-            auto current = std::find(groupInputs.begin(), groupInputs.end(), inputId);
-            if (current != groupInputs.end()) {
-                int index = (int)(current - groupInputs.begin());
+            int index = -1;
+            for (int i = 0; i < groupCount; ++i) {
+                if (groupInputs[i] == inputId) {
+                    index = i;
+                    break;
+                }
+            }
+            if (index != -1) {
                 int step = isShiftDown ? -1 : 1;
                 int nextIndex = index + step;
-                activeId = (nextIndex >= 0 && nextIndex < (int)groupInputs.size()) ? groupInputs[nextIndex] : -1;
+                activeId = (nextIndex >= 0 && nextIndex < groupCount) ? groupInputs[nextIndex] : -1;
             }
             state.activeInputId = -1;
             state.clearSelection();
@@ -787,20 +754,20 @@ inline void GuiTextInput(Rectangle rect, char* buffer, int maxLen, int inputId, 
     if (isActive && state.hasSelection() && len > 0) {
         int s = 0, e = 0;
         state.getSelectionBounds(s, e);
-        s = std::min(s, len);
-        e = std::min(e, len);
+        s = timMin(s, len);
+        e = timMin(e, len);
 
         float selStartX = 0.0f;
         float selEndX = 0.0f;
         char subBuf[512];
         if (s > 0) {
-            int cPos = std::min(s, (int)sizeof(subBuf) - 1);
+            int cPos = timMin(s, (int)sizeof(subBuf) - 1);
             memcpy(subBuf, buffer, cPos);
             subBuf[cPos] = '\0';
             selStartX = MeasureTextEx(g_fontBold, subBuf, fontSize, 1.0f).x;
         }
         if (e > 0) {
-            int cPos = std::min(e, (int)sizeof(subBuf) - 1);
+            int cPos = timMin(e, (int)sizeof(subBuf) - 1);
             memcpy(subBuf, buffer, cPos);
             subBuf[cPos] = '\0';
             selEndX = MeasureTextEx(g_fontBold, subBuf, fontSize, 1.0f).x;
@@ -989,21 +956,52 @@ inline void GuiDropdownOverlay(Rectangle rect, const char* const items[], int it
     }
 }
 
+struct KeyEntry { const char* key; const char* desc; };
+
+static void veHangPhimTat(Font fBold, float rx, float ry, const char* keyStr, const char* descStr, Color keyCol) {
+    float badgeW = 126.0f;
+    float badgeH = 20.0f;
+    Rectangle bRect = { rx, ry, badgeW, badgeH };
+    DrawRectangleRounded(bRect, 0.30f, 4, C_PANEL);
+    DrawRectangleRoundedLinesEx(bRect, 0.30f, 4, 1.0f, C_PANEL_BORDER);
+
+    Vector2 kSz = MeasureTextEx(fBold, keyStr, 11.5f, 1.0f);
+    DrawTextEx(fBold, keyStr, { rx + (badgeW - kSz.x) / 2.0f, ry + 3.0f }, 11.5f, 1.0f, keyCol);
+    DrawTextEx(fBold, descStr, { rx + badgeW + 10.0f, ry + 3.0f }, 12.5f, 1.0f, C_TEXT);
+}
+
+static void veKhungNhomPhimTat(Font fBold, float bx, float by, float bw, float bh, const char* title, Color accentCol,
+                              const KeyEntry* items, int itemCount) {
+    Rectangle cardRect = { bx, by, bw, bh };
+    DrawRectangleRounded(cardRect, 0.05f, 6, C_PANEL_ALT);
+    DrawRectangleRoundedLinesEx(cardRect, 0.05f, 6, 1.0f, C_PANEL_BORDER);
+
+    // Header tieu de the
+    DrawRectangleRounded({ bx, by, bw, 28.0f }, 0.15f, 6, C_PANEL_ALT);
+    DrawTextEx(fBold, title, { bx + 14.0f, by + 6.0f }, 13.0f, 1.0f, accentCol);
+    DrawLine((int)bx, (int)by + 28, (int)(bx + bw), (int)by + 28, C_PANEL_BORDER);
+
+    float itemY = by + 34.0f;
+    for (int ki = 0; ki < itemCount; ++ki) {
+        veHangPhimTat(fBold, bx + 10.0f, itemY, items[ki].key, items[ki].desc, accentCol);
+        itemY += 24.0f;
+    }
+}
+
 // Modal Huong Dan Phim Tat He Thong (Cheat Sheet)
-inline void RenderHotkeyHelpModal(bool& showModal, int screenW, int screenH) {
+inline void veModalHuongDanPhimTat(bool& showModal, int screenW, int screenH) {
     if (!showModal) return;
     ModalInputScope modalInputScope;
 
     DrawRectangle(0, 0, screenW, screenH, Color{ 0, 0, 0, 210 });
-    if (IsMouseButtonPressed(MOUSE_BUTTON_LEFT) || IsMouseButtonPressed(MOUSE_BUTTON_RIGHT)) {}
 
     if (IsKeyPressed(KEY_ESCAPE) || IsKeyPressed(KEY_F1)) {
         showModal = false;
         return;
     }
 
-    float mw = std::min(1060.0f, (float)screenW - 40.0f);
-    float mh = std::min(660.0f, (float)screenH - 24.0f);
+    float mw = timMin(1060.0f, (float)screenW - 40.0f);
+    float mh = timMin(660.0f, (float)screenH - 24.0f);
     float mx = ((float)screenW - mw) / 2.0f;
     float my = ((float)screenH - mh) / 2.0f;
     Rectangle mRect = { mx, my, mw, mh };
@@ -1031,38 +1029,6 @@ inline void RenderHotkeyHelpModal(bool& showModal, int screenW, int screenH) {
     float colW = (mw - pad * 2.0f - gap) / 2.0f;
     float colH = (totalCardH - gap) / 2.0f;
 
-    auto drawKeyRow = [&](float rx, float ry, const char* keyStr, const char* descStr, Color keyCol) {
-        float badgeW = 126.0f;
-        float badgeH = 20.0f;
-        Rectangle bRect = { rx, ry, badgeW, badgeH };
-        DrawRectangleRounded(bRect, 0.30f, 4, C_PANEL);
-        DrawRectangleRoundedLinesEx(bRect, 0.30f, 4, 1.0f, C_PANEL_BORDER);
-
-        Vector2 kSz = MeasureTextEx(fBold, keyStr, 11.5f, 1.0f);
-        DrawTextEx(fBold, keyStr, { rx + (badgeW - kSz.x) / 2.0f, ry + 3.0f }, 11.5f, 1.0f, keyCol);
-        DrawTextEx(fBold, descStr, { rx + badgeW + 10.0f, ry + 3.0f }, 12.5f, 1.0f, C_TEXT);
-    };
-
-    // drawCategoryBox khong dung std::vector: truyen mang C fixed-size
-    struct KeyEntry { const char* key; const char* desc; };
-    auto drawCategoryBox = [&](float bx, float by, float bw, float bh, const char* title, Color accentCol,
-                               const KeyEntry* items, int itemCount) {
-        Rectangle cardRect = { bx, by, bw, bh };
-        DrawRectangleRounded(cardRect, 0.05f, 6, C_PANEL_ALT);
-        DrawRectangleRoundedLinesEx(cardRect, 0.05f, 6, 1.0f, C_PANEL_BORDER);
-
-        // Header tieu de the
-        DrawRectangleRounded({ bx, by, bw, 28.0f }, 0.15f, 6, C_PANEL_ALT);
-        DrawTextEx(fBold, title, { bx + 14.0f, by + 6.0f }, 13.0f, 1.0f, accentCol);
-        DrawLine((int)bx, (int)by + 28, (int)(bx + bw), (int)by + 28, C_PANEL_BORDER);
-
-        float itemY = by + 34.0f;
-        for (int ki = 0; ki < itemCount; ++ki) {
-            drawKeyRow(bx + 10.0f, itemY, items[ki].key, items[ki].desc, accentCol);
-            itemY += 24.0f;
-        }
-    };
-
     // Card 1: Toan cuc & Chuyen Tab
     float x1 = mx + pad;
     float y1 = contentY;
@@ -1074,7 +1040,7 @@ inline void RenderHotkeyHelpModal(bool& showModal, int screenW, int screenH) {
             { "F11",           "Bật / Tắt chế độ toàn màn hình" },
             { "ESC",           "Hủy thao tác / Đóng cửa sổ / Bỏ chọn" }
         };
-        drawCategoryBox(x1, y1, colW, colH, "1. HỆ THỐNG & TOÀN CỤC", C_PRIMARY, c1, 5);
+        veKhungNhomPhimTat(fBold, x1, y1, colW, colH, "1. HỆ THỐNG & TOÀN CỤC", C_PRIMARY, c1, 5);
     }
 
     // Card 2: Bang du lieu & Danh sach
@@ -1092,7 +1058,7 @@ inline void RenderHotkeyHelpModal(bool& showModal, int screenW, int screenH) {
             { "Ctrl + F",        "Nhảy nhanh con trỏ vào ô tìm kiếm / lọc" },
             { "F5  /  Ctrl+R",   "Xóa trắng bộ lọc & làm mới danh sách" }
         };
-        drawCategoryBox(x2, y2, colW, colH, "2. BẢNG DỮ LIỆU & PHÂN TRANG", C_SUCCESS, c2, 9);
+        veKhungNhomPhimTat(fBold, x2, y2, colW, colH, "2. BẢNG DỮ LIỆU & PHÂN TRANG", C_SUCCESS, c2, 9);
     }
 
     // Card 3: Bo loc & Dropdown
@@ -1104,7 +1070,7 @@ inline void RenderHotkeyHelpModal(bool& showModal, int screenW, int screenH) {
             { "Enter / Space","Xác nhận chọn giá trị và đóng dropdown" },
             { "ESC",          "Đóng danh sách lựa chọn mà không thay đổi" }
         };
-        drawCategoryBox(x1, y3, colW, colH, "3. BỘ LỌC ĐA TRƯỜNG & DROPDOWN", C_WARNING, c3, 4);
+        veKhungNhomPhimTat(fBold, x1, y3, colW, colH, "3. BỘ LỌC ĐA TRƯỜNG & DROPDOWN", C_WARNING, c3, 4);
     }
 
     // Card 4: Soan thao van ban & Nhap lieu
@@ -1120,7 +1086,7 @@ inline void RenderHotkeyHelpModal(bool& showModal, int screenW, int screenH) {
             { "Ctrl + U / K",    "Xóa toàn bộ dòng / Xóa đến cuối dòng" },
             { "Tab / Shift+Tab", "Chuyển focus sang ô kế tiếp / ô trước đó" }
         };
-        drawCategoryBox(x2, y3, colW, colH, "4. SOẠN THẢO VĂN BẢN (Ô NHẬP LIỆU)", Color{ 147, 197, 253, 255 }, c4, 9);
+        veKhungNhomPhimTat(fBold, x2, y3, colW, colH, "4. SOẠN THẢO VĂN BẢN (Ô NHẬP LIỆU)", Color{ 147, 197, 253, 255 }, c4, 9);
     }
 
     // Footer
@@ -1130,6 +1096,120 @@ inline void RenderHotkeyHelpModal(bool& showModal, int screenW, int screenH) {
 
     if (GuiButton({ mx + mw - 140.0f, footY + 6.0f, 120.0f, 32.0f }, "Đóng (ESC)", C_PRIMARY, C_TEXT, 13.5f, true, 0.35f)) {
         showModal = false;
+    }
+}
+
+// Hộp thoại thông báo và xác nhận in-engine
+inline void GuiNativeDialogOverlay(int screenW, int screenH) {
+    if (!g_nativeDialog.active) {
+        g_nativeDialogActive = false;
+        return;
+    }
+    g_nativeDialogActive = true;
+    NativeDialogInputScope dialogScope;
+
+    bool allowInteraction = !g_nativeDialog.openedThisFrame;
+    g_nativeDialog.openedThisFrame = false;
+
+    // 1. Phủ màn đen mờ toàn màn hình
+    DrawRectangle(0, 0, screenW, screenH, Color{ 0, 0, 0, 185 });
+
+    // 2. Kích thước và vị trí hộp thoại
+    int lineCount = 1;
+    for (const char* p = g_nativeDialog.message; *p != '\0'; ++p) {
+        if (*p == '\n') lineCount++;
+    }
+    float boxW = 560.0f;
+    float boxH = 140.0f + (float)lineCount * 26.0f;
+    if (boxH < 220.0f) boxH = 220.0f;
+    if (boxH > (float)screenH - 60.0f) boxH = (float)screenH - 60.0f;
+    float boxX = ((float)screenW - boxW) / 2.0f;
+    float boxY = ((float)screenH - boxH) / 2.0f;
+    Rectangle boxRect = { boxX, boxY, boxW, boxH };
+
+    // Bóng đổ hộp thoại
+    DrawRectangleRounded({ boxX - 4.0f, boxY - 2.0f, boxW + 8.0f, boxH + 8.0f }, 0.06f, 6, Color{ 0, 0, 0, 160 });
+
+    // Màu sắc theo loại thông báo
+    Color headerAccent = C_PRIMARY;
+    if (g_nativeDialog.type == POPUP_SUCCESS) headerAccent = C_SUCCESS;
+    else if (g_nativeDialog.type == POPUP_ERROR) headerAccent = C_DANGER;
+    else if (g_nativeDialog.type == POPUP_WARNING) headerAccent = Color{ 245, 158, 11, 255 };
+
+    // Nền hộp thoại & đường viền
+    DrawRectangleRounded(boxRect, 0.06f, 6, C_PANEL);
+    DrawRectangleRoundedLinesEx(boxRect, 0.06f, 6, 1.5f, headerAccent);
+
+    // Header bar
+    Rectangle headerRect = { boxX, boxY, boxW, 44.0f };
+    DrawRectangleRounded(headerRect, 0.06f, 6, C_SIDEBAR);
+    DrawLine((int)boxX, (int)boxY + 44, (int)boxX + (int)boxW, (int)boxY + 44, C_PANEL_BORDER);
+
+    // Tiêu đề & thanh điểm nhấn màu
+    DrawRectangleRounded({ boxX + 18.0f, boxY + 14.0f, 6.0f, 16.0f }, 0.5f, 4, headerAccent);
+    DrawTextEx(g_fontBold, g_nativeDialog.title, { boxX + 32.0f, boxY + 12.0f }, 16.5f, 1.0f, C_TEXT);
+
+    // Nội dung thông báo (tách từng dòng theo '\n')
+    float msgY = boxY + 62.0f;
+    const char* pMsg = g_nativeDialog.message;
+    char lineBuf[256];
+    int lineIdx = 0;
+    while (*pMsg != '\0') {
+        if (*pMsg == '\n' || lineIdx >= (int)sizeof(lineBuf) - 1) {
+            lineBuf[lineIdx] = '\0';
+            DrawTextEx(g_fontBold, lineBuf, { boxX + 24.0f, msgY }, 14.0f, 1.0f, C_TEXT);
+            msgY += 22.0f;
+            lineIdx = 0;
+            if (*pMsg == '\n') pMsg++;
+        } else {
+            lineBuf[lineIdx++] = *pMsg++;
+        }
+    }
+    if (lineIdx > 0) {
+        lineBuf[lineIdx] = '\0';
+        DrawTextEx(g_fontBold, lineBuf, { boxX + 24.0f, msgY }, 14.0f, 1.0f, C_TEXT);
+    }
+
+    // Các nút thao tác ở đáy hộp thoại
+    float btnH = 36.0f;
+    float btnY = boxY + boxH - btnH - 18.0f;
+
+    if (g_nativeDialog.isConfirm) {
+        float btnW = 130.0f;
+        Rectangle cancelRect = { boxX + boxW - 2 * btnW - 32.0f, btnY, btnW, btnH };
+        Rectangle confirmRect = { boxX + boxW - btnW - 20.0f, btnY, btnW, btnH };
+
+        bool clickedCancel = GuiButton(cancelRect, g_nativeDialog.cancelLabel, C_PANEL_ALT, C_TEXT, 14.0f, true, 0.35f);
+        bool clickedConfirm = GuiButton(confirmRect, g_nativeDialog.okLabel, headerAccent, C_TEXT, 14.0f, true, 0.35f);
+
+        if (allowInteraction) {
+            if (clickedCancel || IsKeyPressed(KEY_ESCAPE)) {
+                NativeDialogCallback onCancelCb = g_nativeDialog.onCancel;
+                g_nativeDialog.onConfirm = nullptr;
+                g_nativeDialog.onCancel = nullptr;
+                g_nativeDialog.active = false;
+                g_nativeDialogActive = false;
+                if (onCancelCb) onCancelCb(g_nativeDialog.contextBuffer);
+            } else if (clickedConfirm || IsKeyPressed(KEY_ENTER) || IsKeyPressed(KEY_KP_ENTER)) {
+                NativeDialogCallback onConfirmCb = g_nativeDialog.onConfirm;
+                g_nativeDialog.onConfirm = nullptr;
+                g_nativeDialog.onCancel = nullptr;
+                g_nativeDialog.active = false;
+                g_nativeDialogActive = false;
+                if (onConfirmCb) onConfirmCb(g_nativeDialog.contextBuffer);
+            }
+        }
+    } else {
+        float btnW = 120.0f;
+        Rectangle okRect = { boxX + (boxW - btnW) / 2.0f, btnY, btnW, btnH };
+        bool clickedOk = GuiButton(okRect, g_nativeDialog.okLabel, headerAccent, C_TEXT, 14.0f, true, 0.35f);
+
+        if (allowInteraction) {
+            if (clickedOk || IsKeyPressed(KEY_ENTER) || IsKeyPressed(KEY_KP_ENTER) || IsKeyPressed(KEY_ESCAPE)) {
+                g_nativeDialog.active = false;
+                g_nativeDialogActive = false;
+            }
+        }
     }
 }
 

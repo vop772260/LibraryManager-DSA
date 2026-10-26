@@ -42,6 +42,8 @@ struct StateDocGia {
     int  activeInputId = -1;
     int  contextTargetMaThe = -1;
     int  contextTargetField = -1;
+    bool dirty = true;
+    int  lastSortMode = -1;
 };
 
 // Trang thai Tab Quan ly Dau Sach
@@ -93,6 +95,10 @@ struct StateDauSach {
     int  contextTargetField = -1;
     int  contextMenuKind = 0;
     char contextTargetMaSach[MAX_MASACH] = "";
+    bool dirty = true;
+    int  lastViewMode = -1;
+    int  dmsPage = 0;
+    const int dmsPageSize = 10;
 };
 
 // Trang thai Tab Muon Tra Sach
@@ -112,6 +118,15 @@ struct StateOverview {
     bool showFullOverdueModal = false;  // Man hinh rieng xem toan bo doc gia qua han
     int  overduePage = 0;
     const int overduePageSize = 10;
+    bool dirty = true;
+    int  tongDocGia = 0;
+    int  theHoatDong = 0;
+    int  theBiKhoa = 0;
+    int  docGiaDangMuon = 0;
+    int  tongSoSachDangMuon = 0;
+    int  tongDauSach = 0;
+    int  tongBanSao = 0;
+    int  banSaoChoMuonDuoc = 0;
 };
 
 #endif // UI_STATE_H

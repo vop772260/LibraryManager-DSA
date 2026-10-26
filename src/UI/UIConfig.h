@@ -33,6 +33,7 @@ inline bool g_modalInputLock = false;
 inline bool g_modalControlsEnabled = false;
 inline bool g_nativeDialogShownThisFrame = false;
 inline bool g_contextMenuControlsEnabled = false;
+inline bool g_nativeDialogControlsEnabled = false;
 struct ContextMenuState {
     bool open = false;
     Vector2 position = { 0, 0 };
@@ -47,7 +48,7 @@ inline Color C_PANEL_BORDER    = { 49, 50, 68, 255 };
 inline Color C_TEXT            = { 226, 234, 254, 255 };
 inline Color C_MUTED           = { 176, 186, 214, 255 };
 inline Color C_PRIMARY         = { 59, 130, 246, 255 };
-inline Color C_PRIMARY_HOV     = { 96, 165, 250, 255 };
+inline Color C_PRIMARY_HOVER   = { 96, 165, 250, 255 };
 inline Color C_SELECTED_BG     = { 38, 48, 72, 255 };
 inline Color C_SELECTED_BORDER = { 96, 165, 250, 220 };
 inline Color C_SUCCESS         = { 34, 197, 94, 255 };
@@ -66,7 +67,7 @@ inline void SetUITheme(bool light) {
         C_TEXT = { 30, 41, 59, 255 };
         C_MUTED = { 100, 116, 139, 255 };
         C_PRIMARY = { 37, 99, 235, 255 };
-        C_PRIMARY_HOV = { 29, 78, 216, 255 };
+        C_PRIMARY_HOVER = { 29, 78, 216, 255 };
         C_SELECTED_BG = { 219, 234, 254, 255 };
         C_SELECTED_BORDER = { 37, 99, 235, 220 };
         C_INPUT_BG = { 255, 255, 255, 255 };
@@ -79,7 +80,7 @@ inline void SetUITheme(bool light) {
         C_TEXT = { 226, 234, 254, 255 };
         C_MUTED = { 176, 186, 214, 255 };
         C_PRIMARY = { 59, 130, 246, 255 };
-        C_PRIMARY_HOV = { 96, 165, 250, 255 };
+        C_PRIMARY_HOVER = { 96, 165, 250, 255 };
         C_SELECTED_BG = { 38, 48, 72, 255 };
         C_SELECTED_BORDER = { 96, 165, 250, 220 };
         C_INPUT_BG = { 17, 17, 27, 255 };
@@ -108,9 +109,11 @@ struct DatePickerState {
     Rectangle anchorBtnRect = { 0, 0, 0, 0 };
 };
 extern DatePickerState g_datePicker;
+extern bool g_nativeDialogActive;
 
 inline bool IsUIInputBlocked() {
-    if (g_nativeDialogShownThisFrame) return true;
+    if (g_nativeDialogControlsEnabled) return false;
+    if (g_nativeDialogActive || g_nativeDialogShownThisFrame) return true;
     if (g_contextMenu.open) return !g_contextMenuControlsEnabled;
     return !g_modalControlsEnabled && (g_modalInputLock || g_datePicker.active);
 }
@@ -125,6 +128,12 @@ struct ContextMenuInputScope {
     bool previous = g_contextMenuControlsEnabled;
     ContextMenuInputScope() { g_contextMenuControlsEnabled = true; }
     ~ContextMenuInputScope() { g_contextMenuControlsEnabled = previous; }
+};
+
+struct NativeDialogInputScope {
+    bool previous = g_nativeDialogControlsEnabled;
+    NativeDialogInputScope() { g_nativeDialogControlsEnabled = true; }
+    ~NativeDialogInputScope() { g_nativeDialogControlsEnabled = previous; }
 };
 
 #endif // UI_CONFIG_H

@@ -18,7 +18,8 @@ struct Date {
     Date() : ngay(0), thang(0), nam(0) {}
 
     // Khởi tạo có tham số
-    Date(int d, int m, int y) : ngay(d), thang(m), nam(y) {}
+    Date(int ngayBanDau, int thangBanDau, int namBanDau)
+        : ngay(ngayBanDau), thang(thangBanDau), nam(namBanDau) {}
 };
 
 // --- KIỂM TRA NĂM NHUẬN ---
@@ -49,58 +50,58 @@ inline bool laNgayHopLe(int ngay, int thang, int nam) {
     return true;
 }
 
-inline bool laNgayHopLe(const Date& d) {
-    return laNgayHopLe(d.ngay, d.thang, d.nam);
+inline bool laNgayHopLe(const Date& ngayKiemTra) {
+    return laNgayHopLe(ngayKiemTra.ngay, ngayKiemTra.thang, ngayKiemTra.nam);
 }
 
 // --- KIỂM TRA NGÀY RỖNG (CHƯA ĐƯỢC THIẾT LẬP HOẶC ĐÃ RESET) ---
-inline bool laNgayRong(const Date& d) {
-    return (d.ngay == 0 && d.thang == 0 && d.nam == 0);
+inline bool laNgayRong(const Date& ngayKiemTra) {
+    return (ngayKiemTra.ngay == 0 && ngayKiemTra.thang == 0 && ngayKiemTra.nam == 0);
 }
 
 // --- LẤY NGÀY HIỆN TẠI TỪ HỆ THỐNG MÁY TÍNH ---
 inline Date layNgayHienTai() {
-    time_t t = time(NULL);
-    tm* now = localtime(&t);
-    Date d;
-    d.ngay = now->tm_mday;
-    d.thang = now->tm_mon + 1;
-    d.nam = now->tm_year + 1900;
-    return d;
+    time_t thoiGianHeThong = time(NULL);
+    tm* thoiGianHienTai = localtime(&thoiGianHeThong);
+    Date ngayHienTai;
+    ngayHienTai.ngay = thoiGianHienTai->tm_mday;
+    ngayHienTai.thang = thoiGianHienTai->tm_mon + 1;
+    ngayHienTai.nam = thoiGianHienTai->tm_year + 1900;
+    return ngayHienTai;
 }
 
 // --- LẤY NĂM HIỆN TẠI ---
 inline int layNamHienTai() {
-    time_t t = time(NULL);
-    tm* now = localtime(&t);
-    return now ? (now->tm_year + 1900) : 2026;
+    time_t thoiGianHeThong = time(NULL);
+    tm* thoiGianHienTai = localtime(&thoiGianHeThong);
+    return thoiGianHienTai ? (thoiGianHienTai->tm_year + 1900) : 2026;
 }
 
 // --- SO SÁNH 2 MỐC THỜI GIAN ---
 // Trả về:
-//  -1 nếu d1 < d2 (d1 xảy ra trước d2)
-//   0 nếu d1 == d2
-//   1 nếu d1 > d2 (d1 xảy ra sau d2)
-inline int soSanhNgay(const Date& d1, const Date& d2) {
-    if (d1.nam != d2.nam)
-        return (d1.nam < d2.nam) ? -1 : 1;
-    if (d1.thang != d2.thang)
-        return (d1.thang < d2.thang) ? -1 : 1;
-    if (d1.ngay != d2.ngay)
-        return (d1.ngay < d2.ngay) ? -1 : 1;
+//  -1 nếu ngayThuNhat < ngayThuHai (ngayThuNhat xảy ra trước ngayThuHai)
+//   0 nếu ngayThuNhat == ngayThuHai
+//   1 nếu ngayThuNhat > ngayThuHai (ngayThuNhat xảy ra sau ngayThuHai)
+inline int soSanhNgay(const Date& ngayThuNhat, const Date& ngayThuHai) {
+    if (ngayThuNhat.nam != ngayThuHai.nam)
+        return (ngayThuNhat.nam < ngayThuHai.nam) ? -1 : 1;
+    if (ngayThuNhat.thang != ngayThuHai.thang)
+        return (ngayThuNhat.thang < ngayThuHai.thang) ? -1 : 1;
+    if (ngayThuNhat.ngay != ngayThuHai.ngay)
+        return (ngayThuNhat.ngay < ngayThuHai.ngay) ? -1 : 1;
     return 0;
 }
 
-// --- TÍNH TỔNG SỐ NGÀY TỪ MỐC CHUẨN ĐẾN NGÀY D (Rata Die Algorithm) ---
+// --- TÍNH TỔNG SỐ NGÀY TỪ MỐC CHUẨN ĐẾN NGÀY CAN TINH (Rata Die Algorithm) ---
 // Giải thuật chuẩn tính toán lịch Gregory để tính hiệu ngày chính xác tuyệt đối
-inline long long soNgayTuMoc0(const Date& d) {
-    int y = d.nam;
-    int m = d.thang;
-    if (m <= 2) {
-        y -= 1;
-        m += 12;
+inline long long soNgayTuMoc0(const Date& ngayCanTinh) {
+    int nam = ngayCanTinh.nam;
+    int thang = ngayCanTinh.thang;
+    if (thang <= 2) {
+        nam -= 1;
+        thang += 12;
     }
-    return 365LL * y + y / 4 - y / 100 + y / 400 + (153 * (m + 1)) / 5 + d.ngay - 1;
+    return 365LL * nam + nam / 4 - nam / 100 + nam / 400 + (153 * (thang + 1)) / 5 + ngayCanTinh.ngay - 1;
 }
 
 // --- TÍNH KHOẢNG CÁCH NGÀY GIỮA 2 MỐC THỜI GIAN (denNgay - tuNgay) ---
@@ -121,64 +122,72 @@ inline int tinhSoNgayQuaHan(const Date& ngayMuon, const Date& ngayHienTai, int s
     return 0;
 }
 
-// --- CỘNG THÊM SỐ NGÀY VÀO MỘT DATE ---
-inline Date congNgay(Date d, int soNgay) {
-    d.ngay += soNgay;
-    while (d.ngay > soNgayTrongThang(d.thang, d.nam)) {
-        d.ngay -= soNgayTrongThang(d.thang, d.nam);
-        d.thang++;
-        if (d.thang > 12) {
-            d.thang = 1;
-            d.nam++;
+// --- CỘNG / TRỪ SỐ NGÀY VÀO MỘT DATE (HỖ TRỢ CẢ SỐ NGÀY ÂM VÀ DƯƠNG) ---
+inline Date congNgay(Date ngayGoc, int soNgay) {
+    ngayGoc.ngay += soNgay;
+    while (ngayGoc.ngay > soNgayTrongThang(ngayGoc.thang, ngayGoc.nam)) {
+        ngayGoc.ngay -= soNgayTrongThang(ngayGoc.thang, ngayGoc.nam);
+        ngayGoc.thang++;
+        if (ngayGoc.thang > 12) {
+            ngayGoc.thang = 1;
+            ngayGoc.nam++;
         }
     }
-    return d;
+    while (ngayGoc.ngay <= 0) {
+        ngayGoc.thang--;
+        if (ngayGoc.thang < 1) {
+            ngayGoc.thang = 12;
+            ngayGoc.nam--;
+        }
+        ngayGoc.ngay += soNgayTrongThang(ngayGoc.thang, ngayGoc.nam);
+    }
+    return ngayGoc;
 }
 
 // --- ĐỊNH DẠNG NGÀY THÀNH CHUỖI "DD/MM/YYYY" ---
-inline void dinhDangNgay(const Date& d, char* dest, int maxLen = 12) {
-    if (dest == nullptr || maxLen < 11) return;
-    if (laNgayRong(d)) {
-        dest[0] = '\0';
+inline void dinhDangNgay(const Date& ngayCanDinhDang, char* chuoiKetQua, int doDaiToiDa = 12) {
+    if (chuoiKetQua == nullptr || doDaiToiDa < 11) return;
+    if (laNgayRong(ngayCanDinhDang)) {
+        chuoiKetQua[0] = '\0';
         return;
     }
-    snprintf(dest, maxLen, "%02d/%02d/%04d", d.ngay, d.thang, d.nam);
+    snprintf(chuoiKetQua, doDaiToiDa, "%02d/%02d/%04d", ngayCanDinhDang.ngay, ngayCanDinhDang.thang, ngayCanDinhDang.nam);
 }
 
 // --- ĐỌC NGÀY TỪ CHUỖI KÝ TỰ ---
-inline bool docNgayTuChuoi(const char* str, Date& d) {
-    if (str == nullptr || str[0] == '\0') return false;
-    char buf[32];
-    int len = 0;
-    while (str[len] != '\0' && len < (int)sizeof(buf) - 1) {
-        buf[len] = str[len];
-        len++;
+inline bool docNgayTuChuoi(const char* chuoiNgay, Date& ngayKetQua) {
+    if (chuoiNgay == nullptr || chuoiNgay[0] == '\0') return false;
+    char boDem[32];
+    int doDai = 0;
+    while (chuoiNgay[doDai] != '\0' && doDai < (int)sizeof(boDem) - 1) {
+        boDem[doDai] = chuoiNgay[doDai];
+        doDai++;
     }
-    buf[len] = '\0';
+    boDem[doDai] = '\0';
 
     // Xóa khoảng trắng đầu cuối
-    while (len > 0 && (buf[len - 1] == ' ' || buf[len - 1] == '\t' || buf[len - 1] == '\r' || buf[len - 1] == '\n')) {
-        buf[len - 1] = '\0';
-        len--;
+    while (doDai > 0 && (boDem[doDai - 1] == ' ' || boDem[doDai - 1] == '\t' || boDem[doDai - 1] == '\r' || boDem[doDai - 1] == '\n')) {
+        boDem[doDai - 1] = '\0';
+        doDai--;
     }
-    int start = 0;
-    while (start < len && (buf[start] == ' ' || buf[start] == '\t')) start++;
-    if (start > 0) {
-        for (int i = 0; start + i <= len; ++i) buf[i] = buf[start + i];
+    int viTriDau = 0;
+    while (viTriDau < doDai && (boDem[viTriDau] == ' ' || boDem[viTriDau] == '\t')) viTriDau++;
+    if (viTriDau > 0) {
+        for (int i = 0; viTriDau + i <= doDai; ++i) boDem[i] = boDem[viTriDau + i];
     }
-    if (buf[0] == '\0') return false;
+    if (boDem[0] == '\0') return false;
 
-    for (int i = 0; buf[i] != '\0'; ++i) {
-        if ((buf[i] < '0' || buf[i] > '9') && buf[i] != '/') return false;
+    for (int i = 0; boDem[i] != '\0'; ++i) {
+        if ((boDem[i] < '0' || boDem[i] > '9') && boDem[i] != '/') return false;
     }
 
     int ngay = 0, thang = 0, nam = 0;
-    char extra = '\0';
-    if (sscanf(buf, "%d/%d/%d %c", &ngay, &thang, &nam, &extra) == 3) {
+    char kyTuThua = '\0';
+    if (sscanf(boDem, "%d/%d/%d %c", &ngay, &thang, &nam, &kyTuThua) == 3) {
         if (laNgayHopLe(ngay, thang, nam)) {
-            d.ngay = ngay;
-            d.thang = thang;
-            d.nam = nam;
+            ngayKetQua.ngay = ngay;
+            ngayKetQua.thang = thang;
+            ngayKetQua.nam = nam;
             return true;
         }
     }

@@ -34,53 +34,53 @@ typedef NodeDanhMucSach* DanhSachDanhMucSach;
 
 // Tạo Node Danh mục sách mới
 inline NodeDanhMucSach* taoNodeDanhMucSach(const DanhMucSach& dms) {
-    NodeDanhMucSach* p = new (std::nothrow) NodeDanhMucSach;
-    if (p != nullptr) {
-        p->data = dms;
-        p->pNext = nullptr;
+    NodeDanhMucSach* nutMoi = new (std::nothrow) NodeDanhMucSach;
+    if (nutMoi != nullptr) {
+        nutMoi->data = dms;
+        nutMoi->pNext = nullptr;
     }
-    return p;
+    return nutMoi;
 }
 
 inline NodeDanhMucSach* taoNodeDanhMucSach(const char* maSach, int trangThai, const char* viTri) {
-    NodeDanhMucSach* p = new (std::nothrow) NodeDanhMucSach;
-    if (p != nullptr) {
-        saoChepChuoi(p->data.maSach, maSach, MAX_MASACH);
-        p->data.trangThai = trangThai;
-        saoChepChuoi(p->data.viTri, viTri, MAX_VITRI);
-        p->pNext = nullptr;
+    NodeDanhMucSach* nutMoi = new (std::nothrow) NodeDanhMucSach;
+    if (nutMoi != nullptr) {
+        saoChepChuoi(nutMoi->data.maSach, maSach, MAX_MASACH);
+        nutMoi->data.trangThai = trangThai;
+        saoChepChuoi(nutMoi->data.viTri, viTri, MAX_VITRI);
+        nutMoi->pNext = nullptr;
     }
-    return p;
+    return nutMoi;
 }
 
 // Giải phóng toàn bộ danh sách liên kết đơn Danh mục sách
-inline void giaiPhongDMS(NodeDanhMucSach*& pHead) {
-    while (pHead != nullptr) {
-        NodeDanhMucSach* temp = pHead;
-        pHead = pHead->pNext;
-        delete temp;
+inline void giaiPhongDMS(NodeDanhMucSach*& conTroDau) {
+    while (conTroDau != nullptr) {
+        NodeDanhMucSach* nutTam = conTroDau;
+        conTroDau = conTroDau->pNext;
+        delete nutTam;
     }
-    pHead = nullptr;
+    conTroDau = nullptr;
 }
 
 // Đếm tổng số cuốn sách thuộc 1 đầu sách
-inline int demSoLuongDMS(NodeDanhMucSach* pHead) {
-    int count = 0;
-    for (NodeDanhMucSach* p = pHead; p != nullptr; p = p->pNext) {
-        count++;
+inline int demSoLuongDMS(NodeDanhMucSach* conTroDau) {
+    int soLuong = 0;
+    for (NodeDanhMucSach* nutHienTai = conTroDau; nutHienTai != nullptr; nutHienTai = nutHienTai->pNext) {
+        soLuong++;
     }
-    return count;
+    return soLuong;
 }
 
 // Đếm số lượng cuốn sách hiện có thể cho mượn (trangThai == 0)
-inline int demSoLuongCoTheMuon(NodeDanhMucSach* pHead) {
-    int count = 0;
-    for (NodeDanhMucSach* p = pHead; p != nullptr; p = p->pNext) {
-        if (p->data.trangThai == SACH_CHO_MUON) {
-            count++;
+inline int demSoLuongCoTheMuon(NodeDanhMucSach* conTroDau) {
+    int soLuong = 0;
+    for (NodeDanhMucSach* nutHienTai = conTroDau; nutHienTai != nullptr; nutHienTai = nutHienTai->pNext) {
+        if (nutHienTai->data.trangThai == SACH_CHO_MUON) {
+            soLuong++;
         }
     }
-    return count;
+    return soLuong;
 }
 
 
@@ -110,53 +110,41 @@ struct NodeMuonTra {
 typedef NodeMuonTra* DanhSachMuonTra;
 
 // Tạo Node Mượn Trả mới
-inline NodeMuonTra* taoNodeMuonTra(const MuonTra& mt) {
-    NodeMuonTra* p = new (std::nothrow) NodeMuonTra;
-    if (p != nullptr) {
-        p->data = mt;
-        p->pNext = nullptr;
+inline NodeMuonTra* taoNodeMuonTra(const MuonTra& thongTinMuonTra) {
+    NodeMuonTra* nutMoi = new (std::nothrow) NodeMuonTra;
+    if (nutMoi != nullptr) {
+        nutMoi->data = thongTinMuonTra;
+        nutMoi->pNext = nullptr;
     }
-    return p;
-}
-
-inline NodeMuonTra* taoNodeMuonTra(const char* maSach, const Date& ngayMuon, const Date& ngayTra, int trangThai) {
-    NodeMuonTra* p = new (std::nothrow) NodeMuonTra;
-    if (p != nullptr) {
-        saoChepChuoi(p->data.maSach, maSach, MAX_MASACH);
-        p->data.ngayMuon = ngayMuon;
-        p->data.ngayTra = ngayTra;
-        p->data.trangThai = trangThai;
-        p->pNext = nullptr;
-    }
-    return p;
+    return nutMoi;
 }
 
 // Giải phóng danh sách liên kết đơn Mượn Trả
-inline void giaiPhongMuonTra(NodeMuonTra*& pHead) {
-    while (pHead != nullptr) {
-        NodeMuonTra* temp = pHead;
-        pHead = pHead->pNext;
-        delete temp;
+inline void giaiPhongMuonTra(NodeMuonTra*& conTroDau) {
+    while (conTroDau != nullptr) {
+        NodeMuonTra* nutTam = conTroDau;
+        conTroDau = conTroDau->pNext;
+        delete nutTam;
     }
-    pHead = nullptr;
+    conTroDau = nullptr;
 }
 
 // Đếm số lượng sách độc giả hiện đang mượn (trạng thái = 0)
-inline int demSachDangMuon(NodeMuonTra* pHead) {
-    int count = 0;
-    for (NodeMuonTra* p = pHead; p != nullptr; p = p->pNext) {
-        if (p->data.trangThai == MUON_DANG_MUON) {
-            count++;
+inline int demSachDangMuon(NodeMuonTra* conTroDau) {
+    int soLuong = 0;
+    for (NodeMuonTra* nutHienTai = conTroDau; nutHienTai != nullptr; nutHienTai = nutHienTai->pNext) {
+        if (nutHienTai->data.trangThai == MUON_DANG_MUON) {
+            soLuong++;
         }
     }
-    return count;
+    return soLuong;
 }
 
 // Kiểm tra độc giả có sách nào đang mượn bị quá hạn (> 7 ngày) không
-inline bool coSachQuaHan(NodeMuonTra* pHead, const Date& ngayHienTai) {
-    for (NodeMuonTra* p = pHead; p != nullptr; p = p->pNext) {
-        if (p->data.trangThai == MUON_DANG_MUON) {
-            if (tinhSoNgayQuaHan(p->data.ngayMuon, ngayHienTai) > 0) {
+inline bool coSachQuaHan(NodeMuonTra* conTroDau, const Date& ngayHienTai) {
+    for (NodeMuonTra* nutHienTai = conTroDau; nutHienTai != nullptr; nutHienTai = nutHienTai->pNext) {
+        if (nutHienTai->data.trangThai == MUON_DANG_MUON) {
+            if (tinhSoNgayQuaHan(nutHienTai->data.ngayMuon, ngayHienTai) > 0) {
                 return true;
             }
         }
@@ -177,7 +165,7 @@ struct DauSach {
     int namXuatBan;               // Năm xuất bản
     char theLoai[MAX_THELOAI];    // Thể loại sách
     NodeDanhMucSach* dms;         // Con trỏ trỏ đến DSLK đơn các cuốn sách cụ thể
-    int soLuotMuon;               // Tổng số lượt mượn (phục vụ chức năng j: In 10 sách mượn nhiều nhất)
+    int soLuotMuon;               // Tổng số lượt mượn sách
 
     DauSach() {
         ISBN[0] = '\0';
@@ -203,40 +191,49 @@ struct DanhSachDauSach {
 };
 
 // Khởi tạo danh sách đầu sách
-inline void khoiTaoDanhSachDauSach(DanhSachDauSach& ds) {
-    ds.n = 0;
+inline void khoiTaoDanhSachDauSach(DanhSachDauSach& danhSach) {
+    danhSach.n = 0;
     for (int i = 0; i < MAX_DAUSACH; ++i) {
-        ds.nodes[i] = nullptr;
+        danhSach.nodes[i] = nullptr;
     }
 }
 
 // Cấp phát một đầu sách mới
 inline DauSach* taoDauSach(const char* isbn, const char* ten, int soTrang,
-                           const char* tacGia, int nxb, const char* theLoai) {
-    DauSach* ds = new (std::nothrow) DauSach;
-    if (ds != nullptr) {
-        saoChepChuoi(ds->ISBN, isbn, MAX_ISBN);
-        saoChepChuoi(ds->tenSach, ten, MAX_TENSACH);
-        ds->soTrang = soTrang;
-        saoChepChuoi(ds->tacGia, tacGia, MAX_TACGIA);
-        ds->namXuatBan = nxb;
-        saoChepChuoi(ds->theLoai, theLoai, MAX_THELOAI);
-        ds->dms = nullptr;
-        ds->soLuotMuon = 0;
+                           const char* tacGia, int namXuatBan, const char* theLoai) {
+    DauSach* dauSachMoi = new (std::nothrow) DauSach;
+    if (dauSachMoi != nullptr) {
+        saoChepChuoi(dauSachMoi->ISBN, isbn, MAX_ISBN);
+        saoChepChuoi(dauSachMoi->tenSach, ten, MAX_TENSACH);
+        dauSachMoi->soTrang = soTrang;
+        saoChepChuoi(dauSachMoi->tacGia, tacGia, MAX_TACGIA);
+        dauSachMoi->namXuatBan = namXuatBan;
+        saoChepChuoi(dauSachMoi->theLoai, theLoai, MAX_THELOAI);
+        dauSachMoi->dms = nullptr;
+        dauSachMoi->soLuotMuon = 0;
     }
-    return ds;
+    return dauSachMoi;
 }
 
 // Giải phóng toàn bộ bộ nhớ của Danh sách đầu sách và các DMS liên kết
-inline void giaiPhongDanhSachDauSach(DanhSachDauSach& ds) {
-    for (int i = 0; i < ds.n; ++i) {
-        if (ds.nodes[i] != nullptr) {
-            giaiPhongDMS(ds.nodes[i]->dms);
-            delete ds.nodes[i];
-            ds.nodes[i] = nullptr;
+inline void giaiPhongDanhSachDauSach(DanhSachDauSach& danhSach) {
+    for (int i = 0; i < danhSach.n; ++i) {
+        if (danhSach.nodes[i] != nullptr) {
+            giaiPhongDMS(danhSach.nodes[i]->dms);
+            delete danhSach.nodes[i];
+            danhSach.nodes[i] = nullptr;
         }
     }
-    ds.n = 0;
+    danhSach.n = 0;
+}
+
+// Đếm tổng số bản sao và số bản sao cho mượn được của một đầu sách
+inline int demSoLuongBanSao(const DauSach* dauSach) {
+    return dauSach ? demSoLuongDMS(dauSach->dms) : 0;
+}
+
+inline int demSoLuongChoMuonDuoc(const DauSach* dauSach) {
+    return dauSach ? demSoLuongCoTheMuon(dauSach->dms) : 0;
 }
 
 
@@ -273,35 +270,44 @@ struct NodeDocGia {
 typedef NodeDocGia* TreeDocGia;
 
 // Khởi tạo Cây độc giả
-inline void khoiTaoTree(TreeDocGia& root) {
-    root = nullptr;
+inline void khoiTaoTree(TreeDocGia& nutGoc) {
+    nutGoc = nullptr;
 }
 
 // Cấp phát một Node độc giả mới
-inline NodeDocGia* taoNodeDocGia(const TheDocGia& dg) {
-    NodeDocGia* p = new (std::nothrow) NodeDocGia;
-    if (p != nullptr) {
-        p->data = dg;
-        p->pLeft = nullptr;
-        p->pRight = nullptr;
+inline NodeDocGia* taoNodeDocGia(const TheDocGia& theDocGia) {
+    NodeDocGia* nutMoi = new (std::nothrow) NodeDocGia;
+    if (nutMoi != nullptr) {
+        nutMoi->data = theDocGia;
+        nutMoi->pLeft = nullptr;
+        nutMoi->pRight = nullptr;
     }
-    return p;
+    return nutMoi;
 }
 
 // Giải phóng toàn bộ cây BST độc giả và danh sách mượn trả của từng độc giả
-inline void giaiPhongTreeDocGia(TreeDocGia& root) {
-    if (root == nullptr) return;
-    giaiPhongTreeDocGia(root->pLeft);
-    giaiPhongTreeDocGia(root->pRight);
-    giaiPhongMuonTra(root->data.dsMuonTra);
-    delete root;
-    root = nullptr;
+inline void giaiPhongTreeDocGia(TreeDocGia& nutGoc) {
+    if (nutGoc == nullptr) return;
+    giaiPhongTreeDocGia(nutGoc->pLeft);
+    giaiPhongTreeDocGia(nutGoc->pRight);
+    giaiPhongMuonTra(nutGoc->data.dsMuonTra);
+    delete nutGoc;
+    nutGoc = nullptr;
 }
 
 // Đếm tổng số lượng độc giả trong cây
-inline int demSoLuongDocGia(TreeDocGia root) {
-    if (root == nullptr) return 0;
-    return 1 + demSoLuongDocGia(root->pLeft) + demSoLuongDocGia(root->pRight);
+inline int demSoLuongDocGia(TreeDocGia nutGoc) {
+    if (nutGoc == nullptr) return 0;
+    return 1 + demSoLuongDocGia(nutGoc->pLeft) + demSoLuongDocGia(nutGoc->pRight);
+}
+
+// Đếm số lượng sách độc giả hiện đang mượn
+inline int demSachDangMuon(const TheDocGia& theDocGia) {
+    return demSachDangMuon(theDocGia.dsMuonTra);
+}
+
+inline int demSachDangMuonDocGia(const TheDocGia& theDocGia) {
+    return demSachDangMuon(theDocGia.dsMuonTra);
 }
 
 

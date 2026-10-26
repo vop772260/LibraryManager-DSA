@@ -8,54 +8,89 @@
 #include "../Library/StringUtil.h"
 
 // Them dau sach co thu tu theo ten sach
-bool themDauSachCoThuTu(DanhSachDauSach& ds, DauSach* pDS);
+bool themDauSachCoThuTu(DanhSachDauSach& dsDauSach, DauSach* dauSachMoi);
 
 // Tim cuon sach trong danh muc sach cua mot dau sach
-NodeDanhMucSach* timDMSTheoMaSach(NodeDanhMucSach* pHead, const char* maSach);
+NodeDanhMucSach* timDMSTheoMaSach(NodeDanhMucSach* danhSachDanhMuc, const char* maSach);
 
 // Tim dau sach theo ISBN
+bool isbnDaTonTai(const DanhSachDauSach& dsDauSach, const char* isbn);
+void huyChiMuc();
 DauSach* timDauSachTheoISBN(const DanhSachDauSach& dsDauSach, const char* isbn);
 
 // Tim dau sach va cuon sach cu the theo ma sach tren toan thu vien
-DauSach* timDauSachTheoMaSach(const DanhSachDauSach& dsDauSach, const char* maSach, NodeDanhMucSach*& outDMS);
+DauSach* timDauSachTheoMaSach(const DanhSachDauSach& dsDauSach, const char* maSach, NodeDanhMucSach*& nutDanhMucKetQua);
 
 // Lay ten sach tu ma sach
-bool layTenSachTheoMa(const DanhSachDauSach& dsDauSach, const char* maSach, char* destTenSach, int maxLen);
+bool layTenSachTheoMa(const DanhSachDauSach& dsDauSach, const char* maSach, char* chuoiTenSachKetQua, int doDaiToiDa);
 
 // Tim dau sach theo ten sach
 DauSach* timDauSachTheoTen(const DanhSachDauSach& dsDauSach, const char* tenSach);
 
 // Tim danh sach dau sach theo tu khoa ten sach
-int timDauSachTheoTuKhoa(const DanhSachDauSach& ds, const char* tuKhoa, DauSach* ketQua[], int maxKetQua);
+int timDauSachTheoTuKhoa(const DanhSachDauSach& dsDauSach, const char* tuKhoa, DauSach* mangKetQua[], int soLuongKetQuaToiDa);
 
 // Them danh muc sach (cac cuon sach cu the) vao dau sach
-bool themDanhMucSach(DauSach* p, int soLuong, const char* viTri);
+bool themDanhMucSach(DauSach* dauSach, int soLuong, const char* viTri, char* thongBaoLoi = nullptr, int doDaiLoiToiDa = 0);
 
 // Them dau sach moi vao danh sach
-bool themDauSach(DanhSachDauSach& ds, const char* isbn, const char* tenSach, int soTrang, const char* tacGia, int namXuatBan, const char* theLoai, int soLuong, const char* viTri);
+bool themDauSach(DanhSachDauSach& dsDauSach, const char* isbn, const char* tenSach, int soTrang, const char* tacGia, int namXuatBan, const char* theLoai, int soLuong, const char* viTri, char* thongBaoLoi = nullptr, int doDaiLoiToiDa = 0);
 
 // Hieu chinh thong tin dau sach (tu dong sap xep lai theo ten sach)
-bool hieuChinhDauSach(DanhSachDauSach& ds, const char* isbn, const char* tenMoi, int soTrangMoi, const char* tacGiaMoi, int namXBMoi, const char* theLoaiMoi);
+bool hieuChinhDauSach(DanhSachDauSach& dsDauSach, const char* isbn, const char* tenMoi, int soTrangMoi, const char* tacGiaMoi, int namXBMoi, const char* theLoaiMoi, char* thongBaoLoi = nullptr, int doDaiLoiToiDa = 0);
+
+// Kiem tra dau sach co the xoa duoc khoi kho khong (ton tai va khong co cuon sach nao dang cho muon)
+bool coTheXoaDauSach(const DanhSachDauSach& dsDauSach, const char* isbn, char* thongBaoLoi = nullptr, int doDaiLoiToiDa = 0);
 
 // Xoa dau sach theo ISBN
-bool xoaDauSach(DanhSachDauSach& ds, const char* isbn);
+bool xoaDauSach(DanhSachDauSach& dsDauSach, const char* isbn, char* thongBaoLoi = nullptr, int doDaiLoiToiDa = 0);
+
+// Khoi tao lai trang thai toan bo ban sao trong kho ve san sang cho muon (phuc vu doi soat)
+void khoiTaoTrangThaiKho(DanhSachDauSach& dsDauSach);
+
+// Tang so luot muon cua dau sach chua maSach
+bool tangLuotMuon(DanhSachDauSach& dsDauSach, const char* maSach);
+
+// Phan trang danh muc sach cua dau sach (tra ve so luong ban sao cua trang)
+int layTrangDanhMucSach(const DauSach* dauSach, int trang, int kichThuocTrang, DanhMucSach mangKetQua[], int& tongSoLuong);
+
+// Tim thong tin chi tiet mot cuon sach trong dau sach theo ma sach
+bool timCuonSachTrongDauSach(const DauSach* dauSach, const char* maSach, DanhMucSach& ketQua);
 
 // Lay cuon sach co the muon
-NodeDanhMucSach* laySachCoTheMuon(const DauSach* p);
+NodeDanhMucSach* laySachCoTheMuon(const DauSach* dauSach);
 
 // Cap nhat trang thai muon / tra / thanh ly theo ma sach
-bool muonSachTheoMa(DanhSachDauSach& ds, const char* maSach);
-bool traSachTheoMa(DanhSachDauSach& ds, const char* maSach);
-bool thanhLySachTheoMa(DanhSachDauSach& ds, const char* maSach);
+bool muonSachTheoMa(DanhSachDauSach& dsDauSach, const char* maSach);
+bool traSachTheoMa(DanhSachDauSach& dsDauSach, const char* maSach);
+bool thanhLySachTheoMa(DanhSachDauSach& dsDauSach, const char* maSach, char* thongBaoLoi = nullptr, int doDaiLoiToiDa = 0);
 
 // Sap xep dau sach theo The loai, sau do theo Ten sach tang dan
-void sapXepTheoTheLoai(const DanhSachDauSach& ds, DauSach* out[]);
+void sapXepTheoTheLoai(const DanhSachDauSach& dsDauSach, DauSach* danhSachXuat[]);
 
 // Thong ke top sach co luot muon nhieu nhat
-void layTopLuotMuon(const DanhSachDauSach& ds, DanhSachThongKeSach& out);
+void layTopLuotMuon(const DanhSachDauSach& dsDauSach, DanhSachThongKeSach& danhSachThongKe);
 
-// Đầu sách và danh mục cuốn sách được lưu chung theo nhóm
-bool docFileDauSach(DanhSachDauSach& ds, const char* fileName);
-bool ghiFileDauSach(const DanhSachDauSach& ds, const char* fileName);
+// Thong ke tong quan kho dau sach
+struct ThongKeDauSach {
+    int tongDauSach = 0;
+    int tongBanSao = 0;
+    int banSaoChoMuonDuoc = 0;
+};
+void thongKeKhoDauSach(const DanhSachDauSach& dsDauSach, ThongKeDauSach& ketQua);
+
+// Cấu trúc gợi ý tìm kiếm sách nhanh cho giao diện
+struct SuggestSach {
+    char maSach[MAX_MASACH];
+    char tenSach[MAX_TENSACH];
+    char viTri[MAX_VITRI];
+};
+
+// Tìm danh sách gợi ý sách sẵn sàng cho mượn theo từ khóa
+void timGoiYSach(const DanhSachDauSach& dsDauSach, const char* tuKhoa, SuggestSach* danhSachGoiY, int soLuongToiDa, int& soLuongTimDuoc);
+
+// Lưu trữ và nạp dữ liệu đầu sách
+bool docFileDauSach(DanhSachDauSach& dsDauSach, const char* tenTepTin);
+bool ghiFileDauSach(const DanhSachDauSach& dsDauSach, const char* tenTepTin);
 
 #endif // DAUSACH_H

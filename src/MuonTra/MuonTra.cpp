@@ -1,287 +1,396 @@
 #include "MuonTra.h"
+#include "../Library/SortUtil.h"
 
-// Tim luot muon dang muon theo ma sach
-NodeMuonTra* timMuonTraDangMuon(NodeMuonTra* pHead, const char* maSach) {
+// Tìm lượt mượn đang mượn theo mã sách
+NodeMuonTra* timMuonTraDangMuon(NodeMuonTra* danhSachMuonTra, const char* maSach) {
     if (maSach == nullptr || maSach[0] == '\0') return nullptr;
-    for (NodeMuonTra* p = pHead; p != nullptr; p = p->pNext) {
-        if (p->data.trangThai == MUON_DANG_MUON && soSanhKhongPhanBietHoaThuong(p->data.maSach, maSach) == 0) {
-            return p;
+    for (NodeMuonTra* nutHienTai = danhSachMuonTra; nutHienTai != nullptr; nutHienTai = nutHienTai->pNext) {
+        if (nutHienTai->data.trangThai == MUON_DANG_MUON && soSanhKhongPhanBietHoaThuong(nutHienTai->data.maSach, maSach) == 0) {
+            return nutHienTai;
         }
     }
     return nullptr;
 }
 
-// Them luot muon vao dau danh sach lien ket
-void themMuonTraVaoDau(NodeMuonTra*& pHead, const MuonTra& mt) {
-    NodeMuonTra* pNew = taoNodeMuonTra(mt);
-    if (pNew == nullptr) return;
-    pNew->pNext = pHead;
-    pHead = pNew;
+// Thêm lượt mượn vào đầu danh sách liên kết
+bool themMuonTraVaoDau(NodeMuonTra*& danhSachMuonTra, const MuonTra& thongTinMuonTra) {
+    NodeMuonTra* nutMoi = taoNodeMuonTra(thongTinMuonTra);
+    if (nutMoi == nullptr) return false;
+    nutMoi->pNext = danhSachMuonTra;
+    danhSachMuonTra = nutMoi;
+    return true;
 }
 
-// Kiem tra dieu kien muon sach cua doc gia
-bool kiemTraDieuKienMuon(const TheDocGia& dg, const Date& ngayHienTai, char* lyDoLoi, int maxLen) {
-    if (dg.trangThai == THE_KHOA) {
-        if (lyDoLoi && maxLen > 0) {
-            saoChepChuoi(lyDoLoi, "Thẻ độc giả đang bị KHÓA, không thể mượn sách!", maxLen);
-        }
+// Kiểm tra điều kiện mượn sách của độc giả
+bool kiemTraDieuKienMuon(const TheDocGia& theDocGia, const Date& ngayHienTai, char* thongBaoLoi, int doDaiLoiToiDa) {
+    khoiTaoThongBaoLoi(thongBaoLoi, doDaiLoiToiDa);
+
+    if (theDocGia.trangThai == THE_KHOA) {
+        ganThongBaoLoi(thongBaoLoi, doDaiLoiToiDa, "Thẻ độc giả đang bị KHÓA, không thể mượn sách!");
         return false;
     }
 
-    if (coSachQuaHan(dg.dsMuonTra, ngayHienTai)) {
-        if (lyDoLoi && maxLen > 0) {
-            saoChepChuoi(lyDoLoi, "Độc giả đang giữ sách quá hạn (> 7 ngày), không thể mượn thêm!", maxLen);
+    // Chặn mượn nếu độc giả đang có sách báo mất chưa giải quyết bồi thường
+    for (NodeMuonTra* nutHienTai = theDocGia.dsMuonTra; nutHienTai != nullptr; nutHienTai = nutHienTai->pNext) {
+        if (nutHienTai->data.trangThai == MUON_LAM_MAT) {
+            ganThongBaoLoi(thongBaoLoi, doDaiLoiToiDa, "Độc giả đang có sách báo mất chưa thanh toán bồi hoàn, không thể mượn thêm!");
+            return false;
         }
+    }
+
+    if (coSachQuaHan(theDocGia.dsMuonTra, ngayHienTai)) {
+        ganThongBaoLoi(thongBaoLoi, doDaiLoiToiDa, "Độc giả đang giữ sách quá hạn (> 7 ngày), không thể mượn thêm!");
         return false;
     }
 
-    if (demSachDangMuon(dg.dsMuonTra) >= SO_SACH_MUON_TOI_DA) {
-        if (lyDoLoi && maxLen > 0) {
-            saoChepChuoi(lyDoLoi, "Độc giả đã mượn tối đa 3 cuốn sách, không thể mượn thêm!", maxLen);
-        }
+    if (demSachDangMuon(theDocGia.dsMuonTra) >= SO_SACH_MUON_TOI_DA) {
+        ganThongBaoLoi(thongBaoLoi, doDaiLoiToiDa, "Độc giả đã mượn tối đa 3 cuốn sách, không thể mượn thêm!");
         return false;
     }
 
     return true;
 }
 
-// Thu thap doc gia muon sach qua han tu cay BST (moi doc gia chi ghi nhan 1 lan voi so ngay qua han lon nhat)
-void thuThapDocGiaQuaHan(TreeDocGia root, const DanhSachDauSach& dsDauSach, const Date& ngayHT, DanhSachQuaHan& dsQuaHan) {
-    if (root == nullptr) return;
-
-    thuThapDocGiaQuaHan(root->pLeft, dsDauSach, ngayHT, dsQuaHan);
-
-    NodeMuonTra* pMaxQuaHan = nullptr;
-    int maxQuaHan = 0;
-
-    for (NodeMuonTra* p = root->data.dsMuonTra; p != nullptr; p = p->pNext) {
-        if (p->data.trangThai == MUON_DANG_MUON) {
-            int quaHan = tinhSoNgayQuaHan(p->data.ngayMuon, ngayHT);
-            if (quaHan > 0 && quaHan > maxQuaHan) {
-                maxQuaHan = quaHan;
-                pMaxQuaHan = p;
-            }
+int layDanhSachMuonHienTai(const TheDocGia& theDocGia, MuonTra dsMuonHienTai[], int soLuongToiDa) {
+    if (soLuongToiDa <= 0 || dsMuonHienTai == nullptr) return 0;
+    int dem = 0;
+    for (NodeMuonTra* nut = theDocGia.dsMuonTra; nut != nullptr && dem < soLuongToiDa; nut = nut->pNext) {
+        if (nut->data.trangThai == MUON_DANG_MUON || nut->data.trangThai == MUON_LAM_MAT) {
+            dsMuonHienTai[dem++] = nut->data;
         }
     }
-
-    if (pMaxQuaHan != nullptr && dsQuaHan.n < MAX_DOCGIA) {
-        DocGiaQuaHan& item = dsQuaHan.nodes[dsQuaHan.n++];
-        item.maThe = root->data.maThe;
-        snprintf(item.hoTen, sizeof(item.hoTen), "%s %s", root->data.ho, root->data.ten);
-        saoChepChuoi(item.phai, root->data.phai, MAX_PHAI);
-        saoChepChuoi(item.maSach, pMaxQuaHan->data.maSach, MAX_MASACH);
-        layTenSachTheoMa(dsDauSach, pMaxQuaHan->data.maSach, item.tenSach, MAX_TENSACH);
-        item.ngayMuon = pMaxQuaHan->data.ngayMuon;
-        item.soNgayQuaHan = maxQuaHan;
-    }
-
-    thuThapDocGiaQuaHan(root->pRight, dsDauSach, ngayHT, dsQuaHan);
+    return dem;
 }
 
-// Sap xep danh sach doc gia qua han giam dan theo so ngay qua han
-void sapXepDocGiaQuaHanGiamDan(DanhSachQuaHan& dsQuaHan) {
-    for (int i = 0; i < dsQuaHan.n - 1; ++i) {
-        int maxIdx = i;
-        for (int j = i + 1; j < dsQuaHan.n; ++j) {
-            if (dsQuaHan.nodes[j].soNgayQuaHan > dsQuaHan.nodes[maxIdx].soNgayQuaHan) {
-                maxIdx = j;
-            } else if (dsQuaHan.nodes[j].soNgayQuaHan == dsQuaHan.nodes[maxIdx].soNgayQuaHan) {
-                if (dsQuaHan.nodes[j].maThe < dsQuaHan.nodes[maxIdx].maThe) {
-                    maxIdx = j;
+int layDanhSachMaSachDangMuon(const TheDocGia& theDocGia, char dsMaSach[][MAX_MASACH], int soLuongToiDa) {
+    if (soLuongToiDa <= 0 || dsMaSach == nullptr) return 0;
+    int dem = 0;
+    for (NodeMuonTra* nut = theDocGia.dsMuonTra; nut != nullptr && dem < soLuongToiDa; nut = nut->pNext) {
+        if (nut->data.trangThai == MUON_DANG_MUON || nut->data.trangThai == MUON_LAM_MAT) {
+            saoChepChuoi(dsMaSach[dem++], nut->data.maSach, MAX_MASACH);
+        }
+    }
+    return dem;
+}
+
+bool laSachBaoMat(const TheDocGia& theDocGia, const char* maSach) {
+    if (maSach == nullptr || maSach[0] == '\0') return false;
+    for (NodeMuonTra* nut = theDocGia.dsMuonTra; nut != nullptr; nut = nut->pNext) {
+        if (nut->data.trangThai == MUON_LAM_MAT && strcmp(nut->data.maSach, maSach) == 0) {
+            return true;
+        }
+    }
+    return false;
+}
+
+// Thu thập độc giả mượn sách quá hạn từ cây BST (mỗi độc giả chỉ ghi nhận 1 lần với số ngày quá hạn lớn nhất)
+void thuThapDocGiaQuaHan(TreeDocGia nutGocDocGia, const DanhSachDauSach& dsDauSach, const Date& ngayHienTai, DanhSachQuaHan& dsQuaHan) {
+    dsQuaHan.n = 0;
+    if (nutGocDocGia == nullptr) return;
+
+    duyetCayDocGia(nutGocDocGia, [&](const TheDocGia& theDocGia) {
+        NodeMuonTra* nutMuonTraQuaHanNhat = nullptr;
+        int soNgayQuaHanLonNhat = 0;
+
+        for (NodeMuonTra* nutHienTai = theDocGia.dsMuonTra; nutHienTai != nullptr; nutHienTai = nutHienTai->pNext) {
+            if (nutHienTai->data.trangThai == MUON_DANG_MUON) {
+                int soNgayQuaHan = tinhSoNgayQuaHan(nutHienTai->data.ngayMuon, ngayHienTai);
+                if (soNgayQuaHan > 0 && soNgayQuaHan > soNgayQuaHanLonNhat) {
+                    soNgayQuaHanLonNhat = soNgayQuaHan;
+                    nutMuonTraQuaHanNhat = nutHienTai;
                 }
             }
         }
-        if (maxIdx != i) {
-            DocGiaQuaHan temp = dsQuaHan.nodes[i];
-            dsQuaHan.nodes[i] = dsQuaHan.nodes[maxIdx];
-            dsQuaHan.nodes[maxIdx] = temp;
+
+        if (nutMuonTraQuaHanNhat != nullptr && dsQuaHan.n < MAX_DOCGIA) {
+            DocGiaQuaHan& phanTuQuaHan = dsQuaHan.nodes[dsQuaHan.n++];
+            phanTuQuaHan.maThe = theDocGia.maThe;
+            snprintf(phanTuQuaHan.hoTen, sizeof(phanTuQuaHan.hoTen), "%s %s", theDocGia.ho, theDocGia.ten);
+            saoChepChuoi(phanTuQuaHan.phai, theDocGia.phai, MAX_PHAI);
+            saoChepChuoi(phanTuQuaHan.maSach, nutMuonTraQuaHanNhat->data.maSach, MAX_MASACH);
+            phanTuQuaHan.tenSach[0] = '\0';
+            if (!layTenSachTheoMa(dsDauSach, nutMuonTraQuaHanNhat->data.maSach, phanTuQuaHan.tenSach, MAX_TENSACH)) {
+                saoChepChuoi(phanTuQuaHan.tenSach, "[Sách không xác định]", MAX_TENSACH);
+            }
+            phanTuQuaHan.ngayMuon = nutMuonTraQuaHanNhat->data.ngayMuon;
+            phanTuQuaHan.soNgayQuaHan = soNgayQuaHanLonNhat;
         }
-    }
+    });
 }
 
-// Nghiep vu: Muon sach
-bool thucHienMuonSach(TreeDocGia rootDocGia, DanhSachDauSach& dsDauSach, int maThe, const char* maSach, const Date& ngayMuon, char* thongBaoLoi, int maxLen) {
-    auto setLoi = [&](const char* msg) {
-        if (thongBaoLoi && maxLen > 0) saoChepChuoi(thongBaoLoi, msg, maxLen);
-    };
+// Đối soát đồng bộ dữ liệu mượn trả: cập nhật số lượt mượn và trạng thái các cuốn sách trong kho
+void doiSoatDuLieuHeThong(TreeDocGia nutGocDocGia, DanhSachDauSach& dsDauSach) {
+    khoiTaoTrangThaiKho(dsDauSach);
+    duyetCayDocGia(nutGocDocGia, [&](const TheDocGia& theDocGia) {
+        for (NodeMuonTra* nutMuonTra = theDocGia.dsMuonTra; nutMuonTra != nullptr; nutMuonTra = nutMuonTra->pNext) {
+            tangLuotMuon(dsDauSach, nutMuonTra->data.maSach);
+            if (nutMuonTra->data.trangThai == MUON_DANG_MUON) {
+                muonSachTheoMa(dsDauSach, nutMuonTra->data.maSach);
+            } else if (nutMuonTra->data.trangThai == MUON_LAM_MAT) {
+                thanhLySachTheoMa(dsDauSach, nutMuonTra->data.maSach);
+            }
+        }
+    });
+}
+
+// Sắp xếp danh sách độc giả quá hạn giảm dần theo số ngày quá hạn
+static int soSanhQuaHanGiamDan(const DocGiaQuaHan& a, const DocGiaQuaHan& b) {
+    if (a.soNgayQuaHan > b.soNgayQuaHan) return -1;
+    if (a.soNgayQuaHan < b.soNgayQuaHan) return 1;
+    if (a.maThe < b.maThe) return -1;
+    if (a.maThe > b.maThe) return 1;
+    return 0;
+}
+
+void sapXepDocGiaQuaHanGiamDan(DanhSachQuaHan& dsQuaHan) {
+    if (dsQuaHan.n <= 1) return;
+    quickSort(dsQuaHan.nodes, 0, dsQuaHan.n - 1, soSanhQuaHanGiamDan);
+}
+
+// Nghiệp vụ: Mượn sách
+bool thucHienMuonSach(TreeDocGia rootDocGia, DanhSachDauSach& dsDauSach, int maThe, const char* maSach, const Date& ngayMuon, char* thongBaoLoi, int doDaiLoiToiDa) {
+    khoiTaoThongBaoLoi(thongBaoLoi, doDaiLoiToiDa);
 
     if (rootDocGia == nullptr) {
-        setLoi("Hệ thống chưa có độc giả nào!");
+        ganThongBaoLoi(thongBaoLoi, doDaiLoiToiDa, "Hệ thống chưa có độc giả nào!");
         return false;
     }
     if (dsDauSach.n == 0) {
-        setLoi("Thư viện chưa có đầu sách nào!");
+        ganThongBaoLoi(thongBaoLoi, doDaiLoiToiDa, "Thư viện chưa có đầu sách nào!");
         return false;
     }
 
-    NodeDocGia* pNodeDG = timKiemDocGia(rootDocGia, maThe);
-    if (pNodeDG == nullptr) {
-        setLoi("Mã thẻ độc giả không tồn tại!");
+    NodeDocGia* nutDocGia = timKiemDocGia(rootDocGia, maThe);
+    if (nutDocGia == nullptr) {
+        ganThongBaoLoi(thongBaoLoi, doDaiLoiToiDa, "Mã thẻ độc giả không tồn tại!");
         return false;
     }
 
-    TheDocGia& dg = pNodeDG->data;
-    Date today = layNgayHienTai();
-    if (soSanhNgay(ngayMuon, today) > 0) {
-        setLoi("Ngày mượn không thể lớn hơn ngày hiện tại!");
+    TheDocGia& theDocGia = nutDocGia->data;
+    if (!laNgayHopLe(ngayMuon)) {
+        ganThongBaoLoi(thongBaoLoi, doDaiLoiToiDa, "Ngày mượn không hợp lệ theo lịch chuẩn!");
+        return false;
+    }
+    Date ngayHienTai = layNgayHienTai();
+    if (soSanhNgay(ngayMuon, ngayHienTai) > 0) {
+        ganThongBaoLoi(thongBaoLoi, doDaiLoiToiDa, "Ngày mượn không thể lớn hơn ngày hiện tại!");
         return false;
     }
 
-    if (!kiemTraDieuKienMuon(dg, ngayMuon, thongBaoLoi, maxLen)) {
+    if (!kiemTraDieuKienMuon(theDocGia, ngayHienTai, thongBaoLoi, doDaiLoiToiDa)) {
         return false;
     }
 
-    char cleanMaSach[MAX_MASACH];
-    saoChepChuoi(cleanMaSach, maSach, MAX_MASACH);
-    xoaKhoangTrangDauCuoi(cleanMaSach);
-    chuanHoaMa(cleanMaSach);
+    char maSachChuanHoa[MAX_MASACH];
+    chuanHoaVaSaoChepMa(maSachChuanHoa, maSach, MAX_MASACH);
 
-    if (cleanMaSach[0] == '\0') {
-        setLoi("Mã sách không được để trống!");
+    if (maSachChuanHoa[0] == '\0') {
+        ganThongBaoLoi(thongBaoLoi, doDaiLoiToiDa, "Mã sách không được để trống!");
         return false;
     }
 
-    NodeDanhMucSach* pDMS = nullptr;
-    DauSach* pDauSach = timDauSachTheoMaSach(dsDauSach, cleanMaSach, pDMS);
+    NodeDanhMucSach* nutDanhMucSach = nullptr;
+    DauSach* dauSach = timDauSachTheoMaSach(dsDauSach, maSachChuanHoa, nutDanhMucSach);
 
-    if (pDauSach == nullptr || pDMS == nullptr) {
-        setLoi("Mã sách không tồn tại trong thư viện!");
+    if (dauSach == nullptr || nutDanhMucSach == nullptr) {
+        ganThongBaoLoi(thongBaoLoi, doDaiLoiToiDa, "Mã sách không tồn tại trong thư viện!");
         return false;
     }
 
-    if (pDMS->data.trangThai == SACH_DA_MUON) {
-        setLoi("Sách này đã có độc giả khác mượn!");
+    if (nutDanhMucSach->data.trangThai == SACH_DA_MUON) {
+        ganThongBaoLoi(thongBaoLoi, doDaiLoiToiDa, "Sách này đã có độc giả khác mượn!");
         return false;
     }
 
-    if (pDMS->data.trangThai == SACH_THANH_LY) {
-        setLoi("Sách này đã thanh lý, không thể cho mượn!");
+    if (nutDanhMucSach->data.trangThai == SACH_THANH_LY) {
+        ganThongBaoLoi(thongBaoLoi, doDaiLoiToiDa, "Sách này đã thanh lý, không thể cho mượn!");
         return false;
     }
 
-    // Kiem tra doc gia da dang muon cuon sach nao thuoc cung dau sach nay chua
-    for (NodeMuonTra* p = dg.dsMuonTra; p != nullptr; p = p->pNext) {
-        if (p->data.trangThai == MUON_DANG_MUON) {
-            NodeDanhMucSach* dummyDMS = nullptr;
-            DauSach* dsDangMuon = timDauSachTheoMaSach(dsDauSach, p->data.maSach, dummyDMS);
-            if (dsDangMuon != nullptr && dsDangMuon == pDauSach) {
-                setLoi("Độc giả đang mượn 1 cuốn thuộc đầu sách này rồi!");
+    // Kiểm tra độc giả đã đang mượn hoặc báo mất cuốn sách nào thuộc cùng đầu sách này chưa
+    for (NodeMuonTra* nutHienTai = theDocGia.dsMuonTra; nutHienTai != nullptr; nutHienTai = nutHienTai->pNext) {
+        if (nutHienTai->data.trangThai == MUON_DANG_MUON || nutHienTai->data.trangThai == MUON_LAM_MAT) {
+            NodeDanhMucSach* nutDanhMucPhu = nullptr;
+            DauSach* dauSachDangMuon = timDauSachTheoMaSach(dsDauSach, nutHienTai->data.maSach, nutDanhMucPhu);
+            if (dauSachDangMuon != nullptr && dauSachDangMuon == dauSach) {
+                if (nutHienTai->data.trangThai == MUON_DANG_MUON) {
+                    ganThongBaoLoi(thongBaoLoi, doDaiLoiToiDa, "Độc giả đang mượn 1 cuốn thuộc đầu sách này rồi!");
+                } else {
+                    ganThongBaoLoi(thongBaoLoi, doDaiLoiToiDa, "Độc giả đã làm mất 1 cuốn thuộc đầu sách này và chưa giải quyết bồi thường!");
+                }
                 return false;
             }
         }
     }
 
-    // Ghi nhan muon sach vao danh sach (them vao dau)
-    MuonTra mt;
-    saoChepChuoi(mt.maSach, pDMS->data.maSach, MAX_MASACH);
-    mt.ngayMuon = ngayMuon;
-    mt.ngayTra = Date(0, 0, 0);
-    mt.trangThai = MUON_DANG_MUON;
+    // Ghi nhận mượn sách vào danh sách (thêm vào đầu)
+    MuonTra thongTinMuonTra;
+    saoChepChuoi(thongTinMuonTra.maSach, nutDanhMucSach->data.maSach, MAX_MASACH);
+    thongTinMuonTra.ngayMuon = ngayMuon;
+    thongTinMuonTra.ngayTra = Date(0, 0, 0);
+    thongTinMuonTra.trangThai = MUON_DANG_MUON;
 
-    themMuonTraVaoDau(dg.dsMuonTra, mt);
-    pDMS->data.trangThai = SACH_DA_MUON;
-    pDauSach->soLuotMuon++;
+    if (!themMuonTraVaoDau(theDocGia.dsMuonTra, thongTinMuonTra)) {
+        ganThongBaoLoi(thongBaoLoi, doDaiLoiToiDa, "Hệ thống không đủ bộ nhớ để ghi nhận lượt mượn!");
+        return false;
+    }
+    muonSachTheoMa(dsDauSach, maSachChuanHoa);
 
     return true;
 }
 
-// Nghiep vu: Tra sach
-bool thucHienTraSach(TreeDocGia rootDocGia, DanhSachDauSach& dsDauSach, int maThe, const char* maSach, const Date& ngayTra, int& quaHan, char* thongBaoLoi, int maxLen) {
-    auto setLoi = [&](const char* msg) {
-        if (thongBaoLoi && maxLen > 0) saoChepChuoi(thongBaoLoi, msg, maxLen);
-    };
+// Nghiệp vụ: Trả sách
+bool thucHienTraSach(TreeDocGia rootDocGia, DanhSachDauSach& dsDauSach, int maThe, const char* maSach, const Date& ngayTra, int& soNgayQuaHan, char* thongBaoLoi, int doDaiLoiToiDa) {
+    khoiTaoThongBaoLoi(thongBaoLoi, doDaiLoiToiDa);
 
-    quaHan = 0;
+    soNgayQuaHan = 0;
     if (rootDocGia == nullptr) {
-        setLoi("Hệ thống chưa có độc giả nào!");
+        ganThongBaoLoi(thongBaoLoi, doDaiLoiToiDa, "Hệ thống chưa có độc giả nào!");
         return false;
     }
 
-    NodeDocGia* pNodeDG = timKiemDocGia(rootDocGia, maThe);
-    if (pNodeDG == nullptr) {
-        setLoi("Mã thẻ độc giả không tồn tại!");
+    NodeDocGia* nutDocGia = timKiemDocGia(rootDocGia, maThe);
+    if (nutDocGia == nullptr) {
+        ganThongBaoLoi(thongBaoLoi, doDaiLoiToiDa, "Mã thẻ độc giả không tồn tại!");
         return false;
     }
 
-    TheDocGia& dg = pNodeDG->data;
-    char cleanMaSach[MAX_MASACH];
-    saoChepChuoi(cleanMaSach, maSach, MAX_MASACH);
-    xoaKhoangTrangDauCuoi(cleanMaSach);
-    chuanHoaMa(cleanMaSach);
+    TheDocGia& theDocGia = nutDocGia->data;
+    char maSachChuanHoa[MAX_MASACH];
+    chuanHoaVaSaoChepMa(maSachChuanHoa, maSach, MAX_MASACH);
 
-    NodeMuonTra* pMT = timMuonTraDangMuon(dg.dsMuonTra, cleanMaSach);
-    if (pMT == nullptr) {
-        setLoi("Không tìm thấy sách trong danh sách đang mượn của độc giả!");
+    NodeMuonTra* nutMuonTra = timMuonTraDangMuon(theDocGia.dsMuonTra, maSachChuanHoa);
+    if (nutMuonTra == nullptr) {
+        ganThongBaoLoi(thongBaoLoi, doDaiLoiToiDa, "Không tìm thấy sách trong danh sách đang mượn của độc giả!");
         return false;
     }
 
-    Date today = layNgayHienTai();
-    if (soSanhNgay(ngayTra, today) > 0) {
-        setLoi("Ngày trả không thể lớn hơn ngày hiện tại!");
+    Date ngayHienTai = layNgayHienTai();
+    if (!laNgayHopLe(ngayTra)) {
+        ganThongBaoLoi(thongBaoLoi, doDaiLoiToiDa, "Ngày trả không hợp lệ theo lịch chuẩn!");
+        return false;
+    }
+    if (soSanhNgay(ngayTra, ngayHienTai) > 0) {
+        ganThongBaoLoi(thongBaoLoi, doDaiLoiToiDa, "Ngày trả không thể lớn hơn ngày hiện tại!");
         return false;
     }
 
-    if (soSanhNgay(ngayTra, pMT->data.ngayMuon) < 0) {
-        setLoi("Ngày trả không thể trước ngày mượn!");
+    if (soSanhNgay(ngayTra, nutMuonTra->data.ngayMuon) < 0) {
+        ganThongBaoLoi(thongBaoLoi, doDaiLoiToiDa, "Ngày trả không thể trước ngày mượn!");
         return false;
     }
 
-    pMT->data.ngayTra = ngayTra;
-    pMT->data.trangThai = MUON_DA_TRA;
+    nutMuonTra->data.ngayTra = ngayTra;
+    nutMuonTra->data.trangThai = MUON_DA_TRA;
 
-    NodeDanhMucSach* pDMS = nullptr;
-    timDauSachTheoMaSach(dsDauSach, pMT->data.maSach, pDMS);
-    if (pDMS != nullptr) {
-        pDMS->data.trangThai = SACH_CHO_MUON;
-    }
+    traSachTheoMa(dsDauSach, maSachChuanHoa);
 
-    quaHan = tinhSoNgayQuaHan(pMT->data.ngayMuon, ngayTra);
+    soNgayQuaHan = tinhSoNgayQuaHan(nutMuonTra->data.ngayMuon, ngayTra);
     return true;
 }
 
-// Nghiep vu: Bao lam mat sach
-bool thucHienBaoMatSach(TreeDocGia rootDocGia, DanhSachDauSach& dsDauSach, int maThe, const char* maSach, const Date& ngayBaoMat, char* thongBaoLoi, int maxLen) {
-    auto setLoi = [&](const char* msg) {
-        if (thongBaoLoi && maxLen > 0) saoChepChuoi(thongBaoLoi, msg, maxLen);
-    };
+// Nghiệp vụ: Báo làm mất sách
+bool thucHienBaoMatSach(TreeDocGia rootDocGia, DanhSachDauSach& dsDauSach, int maThe, const char* maSach, const Date& ngayBaoMat, char* thongBaoLoi, int doDaiLoiToiDa) {
+    khoiTaoThongBaoLoi(thongBaoLoi, doDaiLoiToiDa);
 
     if (rootDocGia == nullptr) {
-        setLoi("Hệ thống chưa có độc giả nào!");
+        ganThongBaoLoi(thongBaoLoi, doDaiLoiToiDa, "Hệ thống chưa có độc giả nào!");
         return false;
     }
 
-    NodeDocGia* pNodeDG = timKiemDocGia(rootDocGia, maThe);
-    if (pNodeDG == nullptr) {
-        setLoi("Mã thẻ độc giả không tồn tại!");
+    NodeDocGia* nutDocGia = timKiemDocGia(rootDocGia, maThe);
+    if (nutDocGia == nullptr) {
+        ganThongBaoLoi(thongBaoLoi, doDaiLoiToiDa, "Mã thẻ độc giả không tồn tại!");
         return false;
     }
 
-    TheDocGia& dg = pNodeDG->data;
-    char cleanMaSach[MAX_MASACH];
-    saoChepChuoi(cleanMaSach, maSach, MAX_MASACH);
-    xoaKhoangTrangDauCuoi(cleanMaSach);
-    chuanHoaMa(cleanMaSach);
+    TheDocGia& theDocGia = nutDocGia->data;
+    char maSachChuanHoa[MAX_MASACH];
+    chuanHoaVaSaoChepMa(maSachChuanHoa, maSach, MAX_MASACH);
 
-    NodeMuonTra* pMT = timMuonTraDangMuon(dg.dsMuonTra, cleanMaSach);
-    if (pMT == nullptr) {
-        setLoi("Không tìm thấy sách trong danh sách đang mượn của độc giả!");
+    NodeMuonTra* nutMuonTra = timMuonTraDangMuon(theDocGia.dsMuonTra, maSachChuanHoa);
+    if (nutMuonTra == nullptr) {
+        ganThongBaoLoi(thongBaoLoi, doDaiLoiToiDa, "Không tìm thấy sách trong danh sách đang mượn của độc giả!");
         return false;
     }
 
-    Date today = layNgayHienTai();
-    if (soSanhNgay(ngayBaoMat, today) > 0) {
-        setLoi("Ngày báo mất không thể lớn hơn ngày hiện tại!");
+    Date ngayHienTai = layNgayHienTai();
+    if (!laNgayHopLe(ngayBaoMat)) {
+        ganThongBaoLoi(thongBaoLoi, doDaiLoiToiDa, "Ngày báo mất không hợp lệ theo lịch chuẩn!");
+        return false;
+    }
+    if (soSanhNgay(ngayBaoMat, ngayHienTai) > 0) {
+        ganThongBaoLoi(thongBaoLoi, doDaiLoiToiDa, "Ngày báo mất không thể lớn hơn ngày hiện tại!");
         return false;
     }
 
-    pMT->data.ngayTra = ngayBaoMat;
-    pMT->data.trangThai = MUON_LAM_MAT;
-
-    NodeDanhMucSach* pDMS = nullptr;
-    timDauSachTheoMaSach(dsDauSach, pMT->data.maSach, pDMS);
-    if (pDMS != nullptr) {
-        pDMS->data.trangThai = SACH_THANH_LY;
+    if (soSanhNgay(ngayBaoMat, nutMuonTra->data.ngayMuon) < 0) {
+        ganThongBaoLoi(thongBaoLoi, doDaiLoiToiDa, "Ngày báo mất không thể trước ngày mượn!");
+        return false;
     }
+
+    nutMuonTra->data.ngayTra = ngayBaoMat;
+    nutMuonTra->data.trangThai = MUON_LAM_MAT;
+
+    thanhLySachTheoMa(dsDauSach, maSachChuanHoa);
 
     return true;
+}
+
+// Nghiệp vụ: Bồi thường sách đã báo mất (tất toán để mở khóa quyền mượn sách)
+bool thucHienBoiThuongMatSach(TreeDocGia rootDocGia, int maThe, const char* maSach, char* thongBaoLoi, int doDaiLoiToiDa) {
+    khoiTaoThongBaoLoi(thongBaoLoi, doDaiLoiToiDa);
+
+    if (rootDocGia == nullptr) {
+        ganThongBaoLoi(thongBaoLoi, doDaiLoiToiDa, "Hệ thống chưa có độc giả nào!");
+        return false;
+    }
+
+    NodeDocGia* nutDocGia = timKiemDocGia(rootDocGia, maThe);
+    if (nutDocGia == nullptr) {
+        ganThongBaoLoi(thongBaoLoi, doDaiLoiToiDa, "Mã thẻ độc giả không tồn tại!");
+        return false;
+    }
+
+    char maSachChuanHoa[MAX_MASACH];
+    chuanHoaVaSaoChepMa(maSachChuanHoa, maSach, MAX_MASACH);
+
+    for (NodeMuonTra* nutHienTai = nutDocGia->data.dsMuonTra; nutHienTai != nullptr; nutHienTai = nutHienTai->pNext) {
+        if (nutHienTai->data.trangThai == MUON_LAM_MAT && soSanhKhongPhanBietHoaThuong(nutHienTai->data.maSach, maSachChuanHoa) == 0) {
+            nutHienTai->data.trangThai = MUON_DA_TRA; // Đã giải quyết tất toán bồi thường
+            return true;
+        }
+    }
+
+    ganThongBaoLoi(thongBaoLoi, doDaiLoiToiDa, "Không tìm thấy cuốn sách báo mất cần bồi thường!");
+    return false;
+}
+
+// Kiểm tra đầu sách (theo ISBN) có bất kỳ bản sao nào từng phát sinh lịch sử mượn trả trong cây độc giả không
+static bool docGiaCoChuaMaSachTheoISBN(NodeMuonTra* danhSachMuonTra, const char* isbn) {
+    if (danhSachMuonTra == nullptr || isbn == nullptr || isbn[0] == '\0') return false;
+    int doDaiIsbn = (int)strlen(isbn);
+    for (NodeMuonTra* nutHienTai = danhSachMuonTra; nutHienTai != nullptr; nutHienTai = nutHienTai->pNext) {
+        const char* viTriGachNoi = strrchr(nutHienTai->data.maSach, '-');
+        if (viTriGachNoi != nullptr) {
+            int doDaiTienTo = (int)(viTriGachNoi - nutHienTai->data.maSach);
+            if (doDaiTienTo == doDaiIsbn && strncasecmp(nutHienTai->data.maSach, isbn, doDaiIsbn) == 0) {
+                return true;
+            }
+        } else if (strcasecmp(nutHienTai->data.maSach, isbn) == 0) {
+            return true;
+        }
+    }
+    return false;
+}
+
+bool kiemTraDauSachCoTrongLichSu(TreeDocGia nutGocDocGia, const char* isbn) {
+    if (nutGocDocGia == nullptr || isbn == nullptr || isbn[0] == '\0') return false;
+    bool timThay = false;
+    duyetCayDocGia(nutGocDocGia, [&](const TheDocGia& theDocGia) {
+        if (!timThay && docGiaCoChuaMaSachTheoISBN(theDocGia.dsMuonTra, isbn)) {
+            timThay = true;
+        }
+    });
+    return timThay;
 }
