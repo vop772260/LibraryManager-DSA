@@ -14,6 +14,20 @@ NodeDocGia* timKiemDocGia(TreeDocGia nutGoc, int maTheCanTim) {
     }
 }
 
+TheDocGia* timDocGiaTheoMa(TreeDocGia nutGoc, int maTheCanTim) {
+    NodeDocGia* nut = timKiemDocGia(nutGoc, maTheCanTim);
+    return nut ? &(nut->data) : nullptr;
+}
+
+bool timThongTinDocGia(TreeDocGia nutGoc, int maTheCanTim, TheDocGia& thongTinKetQua) {
+    TheDocGia* dg = timDocGiaTheoMa(nutGoc, maTheCanTim);
+    if (dg != nullptr) {
+        thongTinKetQua = *dg;
+        return true;
+    }
+    return false;
+}
+
 // PHAT SINH SO NGUYEN THEO TRUNG VI TUNG TANG (LEVEL-ORDER)
 struct KhoangGiaTri {
     int giaTriDau;

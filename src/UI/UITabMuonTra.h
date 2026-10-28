@@ -152,14 +152,8 @@ inline void veOverlayGoiYSach(Rectangle dropRect, float itemH, const SuggestSach
     }
 }
 
-struct ContextBoiThuongSach {
-    TreeDocGia* pRoot;
-    StateMuonTra* pState;
-    int maThe;
-    char maSach[MAX_MASACH];
-};
-
-static void thucHienXacNhanBoiThuong(ContextBoiThuongSach* ctx) {
+static void thucHienXacNhanBoiThuong(ConfirmContextBoiThuongSach* ctx) {
+    if (!ctx || !ctx->pRoot || !ctx->pState) return;
     char thongBaoLoi[MAX_THONGBAOLOI] = "";
     ctx->pState->selectedMaSachTra[0] = '\0';
     if (thucHienBoiThuongMatSach(*ctx->pRoot, ctx->maThe, ctx->maSach, thongBaoLoi, sizeof(thongBaoLoi))) {
@@ -169,16 +163,8 @@ static void thucHienXacNhanBoiThuong(ContextBoiThuongSach* ctx) {
     }
 }
 
-struct ContextBaoMatSach {
-    TreeDocGia* pRoot;
-    DanhSachDauSach* pDs;
-    StateMuonTra* pState;
-    int maThe;
-    char maSach[MAX_MASACH];
-    Date ngayMat;
-};
-
-static void thucHienXacNhanBaoMat(ContextBaoMatSach* ctx) {
+static void thucHienXacNhanBaoMat(ConfirmContextBaoMatSach* ctx) {
+    if (!ctx || !ctx->pRoot || !ctx->pDs || !ctx->pState) return;
     char thongBaoLoi[MAX_THONGBAOLOI] = "";
     ctx->pState->selectedMaSachTra[0] = '\0';
     if (thucHienBaoMatSach(*ctx->pRoot, *ctx->pDs, ctx->maThe, ctx->maSach, ctx->ngayMat, thongBaoLoi, sizeof(thongBaoLoi))) {
@@ -290,7 +276,7 @@ inline void renderTabMuonTra(TreeDocGia& rootDocGia, DanhSachDauSach& dsDauSach,
             stMT.checkedMaThe = -1;
         } else {
             int maThe = std::atoi(stMT.maThe);
-            if (timKiemDocGia(rootDocGia, maThe) == nullptr) {
+            if (timDocGiaTheoMa(rootDocGia, maThe) == nullptr) {
                 showPopup(POPUP_ERROR, "Lỗi", "Mã thẻ độc giả không tồn tại trên hệ thống!");
                 stMT.checkedMaThe = -1;
             } else {
@@ -305,13 +291,13 @@ inline void renderTabMuonTra(TreeDocGia& rootDocGia, DanhSachDauSach& dsDauSach,
     int countSach = 0;
     float chieuCaoHangGoiYSach = 30.0f;
 
-    NodeDocGia* pDG = (stMT.checkedMaThe > 0) ? timKiemDocGia(rootDocGia, stMT.checkedMaThe) : nullptr;
+    TheDocGia* pDG = (stMT.checkedMaThe > 0) ? timDocGiaTheoMa(rootDocGia, stMT.checkedMaThe) : nullptr;
 
     // Thu thap cac ma sach dang muon hoac dang bao mat neu da co doc gia
     char dsMaDangMuon[10][MAX_MASACH];
     int soLuongSachDangMuon = 0;
     if (pDG != nullptr) {
-        soLuongSachDangMuon = layDanhSachMaSachDangMuon(pDG->data, dsMaDangMuon, 10);
+        soLuongSachDangMuon = layDanhSachMaSachDangMuon(*pDG, dsMaDangMuon, 10);
     }
 
     // ========================================================================
@@ -368,7 +354,7 @@ inline void renderTabMuonTra(TreeDocGia& rootDocGia, DanhSachDauSach& dsDauSach,
     }
 
     if (pDG != nullptr) {
-        TheDocGia& dg = pDG->data;
+        TheDocGia& dg = *pDG;
         Rectangle cardRect = { panelRect.x + 24, panelRect.y + 128.0f, panelRect.width - 48, 88.0f };
         DrawRectangleRounded(cardRect, 0.1f, 6, C_PANEL_ALT);
         DrawRectangleRoundedLinesEx(cardRect, 0.1f, 6, 1.0f, C_PANEL_BORDER);
@@ -587,15 +573,9 @@ inline void renderTabMuonTra(TreeDocGia& rootDocGia, DanhSachDauSach& dsDauSach,
                          "• Tên sách: %s\n"
                          "• Độc giả: %s %s (Mã thẻ: %d)\n\n"
                          "Sau khi xác nhận, tình trạng phạt nợ sách mất sẽ được xóa và quyền mượn sách của độc giả sẽ được khôi phục.",
-                         maSachCopy, tSach, pDG->data.ho, pDG->data.ten, maTheDG);
+                         maSachCopy, tSach, pDG->ho, pDG->ten, maTheDG);
 
-                ContextBoiThuongSach ctx;
-                ctx.pRoot = &rootDocGia;
-                ctx.pState = &stMT;
-                ctx.maThe = maTheDG;
-                saoChepChuoi(ctx.maSach, maSachCopy, sizeof(ctx.maSach));
-
-                showConfirmDanger("Xác Nhận Bồi Thường", msg, thucHienXacNhanBoiThuong, ctx, "Xác Nhận", "Hủy Bỏ");
+                showConfirmBoiThuongSach(&rootDocGia, &stMT, maTheDG, maSachCopy, "Xác Nhận Bồi Thường", msg, "Xác Nhận", "Hủy Bỏ");
             }
         } else {
             DrawTextEx(g_fontBold, "THAO TÁC TRẢ / BÁO MẤT SÁCH ĐÃ CHỌN:", { toaDoXKhungTraBaoMat, toaDoYVungThaoTac + 8 }, 14, 1.0f, C_WARNING);
@@ -662,18 +642,10 @@ inline void renderTabMuonTra(TreeDocGia& rootDocGia, DanhSachDauSach& dsDauSach,
                              "• Tên sách: %s\n"
                              "• Độc giả mượn: %s %s (Mã thẻ: %d)\n"
                              "• Ngày báo mất: %02d/%02d/%04d",
-                             maSachCopy, tSach, pDG->data.ho, pDG->data.ten, maTheDG,
+                             maSachCopy, tSach, pDG->ho, pDG->ten, maTheDG,
                              dMat.ngay, dMat.thang, dMat.nam);
 
-                    ContextBaoMatSach ctx;
-                    ctx.pRoot = &rootDocGia;
-                    ctx.pDs = &dsDauSach;
-                    ctx.pState = &stMT;
-                    ctx.maThe = maTheDG;
-                    saoChepChuoi(ctx.maSach, maSachCopy, sizeof(ctx.maSach));
-                    ctx.ngayMat = dMat;
-
-                    showConfirmDanger("Cảnh Báo", msg, thucHienXacNhanBaoMat, ctx, "Xác Nhận", "Hủy Bỏ");
+                    showConfirmBaoMatSach(&rootDocGia, &dsDauSach, &stMT, maTheDG, maSachCopy, dMat, "Cảnh Báo", msg, "Xác Nhận", "Hủy Bỏ");
                 }
             }
         }

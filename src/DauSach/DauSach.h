@@ -65,6 +65,43 @@ bool muonSachTheoMa(DanhSachDauSach& dsDauSach, const char* maSach);
 bool traSachTheoMa(DanhSachDauSach& dsDauSach, const char* maSach);
 bool thanhLySachTheoMa(DanhSachDauSach& dsDauSach, const char* maSach, char* thongBaoLoi = nullptr, int doDaiLoiToiDa = 0);
 
+// Lay so luong dau sach hien tai trong danh sach
+int laySoLuongDauSach(const DanhSachDauSach& dsDauSach);
+
+// Lay toan bo danh sach dau sach theo thu tu goc (da sap xep tang dan theo ten sach)
+int layDanhSachDauSach(const DanhSachDauSach& dsDauSach, DauSach* danhSachXuat[]);
+
+// Lay con tro dau sach theo chi so vi tri (0 <= viTri < n)
+DauSach* layDauSachTheoChiSo(const DanhSachDauSach& dsDauSach, int viTri);
+
+// Cau truc dieu kien loc dau sach da tieu chi
+struct BoLocDauSach {
+    char filterISBN[MAX_ISBN];
+    char filterTenSach[MAX_TENSACH];
+    char filterTheLoai[MAX_THELOAI];
+    char filterTacGia[MAX_TACGIA];
+    char filterNamXB[16];
+    char filterSoTrang[16];
+    int filterTinhTrang; // 0: Tat ca, 1: Con sach (cho muon duoc > 0), 2: Het sach (cho muon duoc == 0)
+
+    BoLocDauSach() : filterTinhTrang(0) {
+        filterISBN[0] = '\0';
+        filterTenSach[0] = '\0';
+        filterTheLoai[0] = '\0';
+        filterTacGia[0] = '\0';
+        filterNamXB[0] = '\0';
+        filterSoTrang[0] = '\0';
+    }
+};
+
+// Kiem tra bo loc dau sach co dang duoc kich hoat hay khong
+bool boLocDangKichHoat(const BoLocDauSach& boLoc);
+
+// Loc danh sach dau sach theo cac tieu chi trong BoLocDauSach
+int locDanhSachDauSach(DauSach* const danhSachGoc[], int soLuongGoc,
+                       const BoLocDauSach& boLoc,
+                       DauSach* danhSachKetQua[], int soLuongToiDa);
+
 // Sap xep dau sach theo The loai, sau do theo Ten sach tang dan
 void sapXepTheoTheLoai(const DanhSachDauSach& dsDauSach, DauSach* danhSachXuat[]);
 

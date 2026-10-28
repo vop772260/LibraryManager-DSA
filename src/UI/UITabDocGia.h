@@ -15,13 +15,8 @@
 // File: UITabDocGia.h - Giao dien quan ly the doc gia
 // ============================================================================
 
-struct ContextXoaDocGia {
-    TreeDocGia* pRoot;
-    StateDocGia* pState;
-    int maThe;
-};
-
-static void thucHienXacNhanXoaDocGia(ContextXoaDocGia* ctx) {
+static void thucHienXacNhanXoaDocGia(ConfirmContextXoaDocGia* ctx) {
+    if (!ctx || !ctx->pRoot || !ctx->pState) return;
     ctx->pState->selectedMaThe = -1;
     if (ctx->pState->editingMaThe == ctx->maThe) ctx->pState->editingMaThe = -1;
     ctx->pState->dirty = true;
@@ -44,14 +39,14 @@ static void xoaBoLocDocGia(StateDocGia& stDG) {
 }
 
 static void batDauSuaDocGia(TreeDocGia rootDocGia, StateDocGia& stDG, int maThe) {
-    NodeDocGia* p = timKiemDocGia(rootDocGia, maThe);
-    if (p != nullptr) {
-        stDG.editingMaThe = p->data.maThe;
+    TheDocGia dg;
+    if (timThongTinDocGia(rootDocGia, maThe, dg)) {
+        stDG.editingMaThe = dg.maThe;
         stDG.editingField = -1;
-        saoChepChuoi(stDG.editHo, p->data.ho, MAX_HO);
-        saoChepChuoi(stDG.editTen, p->data.ten, MAX_TEN);
-        stDG.editPhai = (strcmp(p->data.phai, "Nu") == 0 ? 1 : 0);
-        stDG.editTrangThai = p->data.trangThai;
+        saoChepChuoi(stDG.editHo, dg.ho, MAX_HO);
+        saoChepChuoi(stDG.editTen, dg.ten, MAX_TEN);
+        stDG.editPhai = (strcmp(dg.phai, "Nu") == 0 ? 1 : 0);
+        stDG.editTrangThai = dg.trangThai;
         stDG.isAdding = false;
         stDG.phaiDropdownOpen = false;
         stDG.trangThaiDropdownOpen = false;
@@ -69,27 +64,22 @@ static void thucHienXoaDocGia(TreeDocGia& rootDocGia, StateDocGia& stDG, int maT
         showPopup(POPUP_ERROR, "Lỗi", thongBaoLoiKiemTra[0] != '\0' ? thongBaoLoiKiemTra : "Không thể xóa thẻ độc giả này!");
         return;
     }
-    NodeDocGia* p = timKiemDocGia(rootDocGia, maThe);
-    if (p == nullptr) {
+    TheDocGia dg;
+    if (!timThongTinDocGia(rootDocGia, maThe, dg)) {
         showPopup(POPUP_ERROR, "Lỗi", "Mã thẻ độc giả không tồn tại trong hệ thống!");
         return;
     }
     char msg[512];
     snprintf(msg, sizeof(msg),
-             "Bạn có chắc chắn muốn xóa Thẻ Độc Giả sau khỏi hệ thống?\n"
+             "Bạn có chắc chắn muốn xóa Thẻ Độc GiẢ sau khỏi hệ thống?\n"
              "• Mã thẻ độc giả: %d\n"
              "• Họ và tên: %s %s\n"
              "• Giới tính: %s   |   Trạng thái: %s",
-             p->data.maThe, p->data.ho, p->data.ten,
-             (strcmp(p->data.phai, "Nu") == 0 ? "Nữ" : "Nam"),
-             (p->data.trangThai == THE_HOAT_DONG ? "Đang hoạt động" : "Bị khóa"));
+             dg.maThe, dg.ho, dg.ten,
+             (strcmp(dg.phai, "Nu") == 0 ? "Nữ" : "Nam"),
+             (dg.trangThai == THE_HOAT_DONG ? "Đang hoạt động" : "Bị khóa"));
 
-    ContextXoaDocGia ctx;
-    ctx.pRoot = &rootDocGia;
-    ctx.pState = &stDG;
-    ctx.maThe = maThe;
-
-    showConfirmDanger("Cảnh Báo", msg, thucHienXacNhanXoaDocGia, ctx, "Xác Nhận", "Hủy Bỏ");
+    showConfirmXoaDocGia(&rootDocGia, &stDG, maThe, "Cảnh Báo", msg, "Xác Nhận", "Hủy Bỏ");
 }
 
 static void luuSuaDocGia(TreeDocGia& rootDocGia, StateDocGia& stDG) {
@@ -616,16 +606,16 @@ inline void renderTabDocGia(TreeDocGia& rootDocGia, StateDocGia& stDG, Rectangle
             g_modalInputLock = true;
         }
         if (chosen == 0) {
-            NodeDocGia* p = timKiemDocGia(rootDocGia, stDG.contextTargetMaThe);
-            if (p != nullptr) {
+            TheDocGia dg;
+            if (timThongTinDocGia(rootDocGia, stDG.contextTargetMaThe, dg)) {
                 char value[128] = "";
                 switch (stDG.contextTargetField) {
-                    case 0: snprintf(value, sizeof(value), "%d", p->data.maThe); break;
-                    case 1: saoChepChuoi(value, p->data.ho, sizeof(value)); break;
-                    case 2: saoChepChuoi(value, p->data.ten, sizeof(value)); break;
-                    case 3: saoChepChuoi(value, strcmp(p->data.phai, "Nu") == 0 ? "Nữ" : "Nam", sizeof(value)); break;
-                    case 4: saoChepChuoi(value, p->data.trangThai == THE_HOAT_DONG ? "Hoạt động" : "Bị khóa", sizeof(value)); break;
-                    case 5: snprintf(value, sizeof(value), "%d / 3 cuốn", demSachDangMuonDocGia(p->data)); break;
+                    case 0: snprintf(value, sizeof(value), "%d", dg.maThe); break;
+                    case 1: saoChepChuoi(value, dg.ho, sizeof(value)); break;
+                    case 2: saoChepChuoi(value, dg.ten, sizeof(value)); break;
+                    case 3: saoChepChuoi(value, strcmp(dg.phai, "Nu") == 0 ? "Nữ" : "Nam", sizeof(value)); break;
+                    case 4: saoChepChuoi(value, dg.trangThai == THE_HOAT_DONG ? "Hoạt động" : "Bị khóa", sizeof(value)); break;
+                    case 5: snprintf(value, sizeof(value), "%d / 3 cuốn", demSachDangMuonDocGia(dg)); break;
                 }
                 SetClipboardText(value);
             }

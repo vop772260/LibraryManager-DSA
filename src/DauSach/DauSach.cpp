@@ -622,3 +622,67 @@ void thongKeKhoDauSach(const DanhSachDauSach& dsDauSach, ThongKeDauSach& ketQua)
 		}
 	}
 }
+
+int laySoLuongDauSach(const DanhSachDauSach& dsDauSach) {
+	return dsDauSach.n;
+}
+
+int layDanhSachDauSach(const DanhSachDauSach& dsDauSach, DauSach* danhSachXuat[]) {
+	if (danhSachXuat == nullptr) return 0;
+	for (int i = 0; i < dsDauSach.n; ++i) {
+		danhSachXuat[i] = dsDauSach.nodes[i];
+	}
+	return dsDauSach.n;
+}
+
+DauSach* layDauSachTheoChiSo(const DanhSachDauSach& dsDauSach, int viTri) {
+	if (viTri < 0 || viTri >= dsDauSach.n) return nullptr;
+	return dsDauSach.nodes[viTri];
+}
+
+bool boLocDangKichHoat(const BoLocDauSach& boLoc) {
+	return (boLoc.filterISBN[0] != '\0' || boLoc.filterTenSach[0] != '\0' ||
+	        boLoc.filterTheLoai[0] != '\0' || boLoc.filterTacGia[0] != '\0' ||
+	        boLoc.filterNamXB[0] != '\0' || boLoc.filterSoTrang[0] != '\0' ||
+	        boLoc.filterTinhTrang != 0);
+}
+
+int locDanhSachDauSach(DauSach* const danhSachGoc[], int soLuongGoc,
+                       const BoLocDauSach& boLoc,
+                       DauSach* danhSachKetQua[], int soLuongToiDa) {
+	if (danhSachGoc == nullptr || danhSachKetQua == nullptr || soLuongToiDa <= 0) return 0;
+	int ketQua = 0;
+	for (int i = 0; i < soLuongGoc && ketQua < soLuongToiDa; ++i) {
+		DauSach* ds = danhSachGoc[i];
+		if (ds == nullptr) continue;
+		if (boLoc.filterISBN[0] != '\0') {
+			if (!chuaChuoiConKhongPhanBietHoaThuong(ds->ISBN, boLoc.filterISBN)) continue;
+		}
+		if (boLoc.filterTenSach[0] != '\0') {
+			if (!chuaChuoiConKhongPhanBietHoaThuong(ds->tenSach, boLoc.filterTenSach)) continue;
+		}
+		if (boLoc.filterTheLoai[0] != '\0') {
+			if (!chuaChuoiConKhongPhanBietHoaThuong(ds->theLoai, boLoc.filterTheLoai)) continue;
+		}
+		if (boLoc.filterTacGia[0] != '\0') {
+			if (!chuaChuoiConKhongPhanBietHoaThuong(ds->tacGia, boLoc.filterTacGia)) continue;
+		}
+		if (boLoc.filterNamXB[0] != '\0') {
+			char sNam[16];
+			snprintf(sNam, sizeof(sNam), "%d", ds->namXuatBan);
+			if (!chuaChuoiConKhongPhanBietHoaThuong(sNam, boLoc.filterNamXB)) continue;
+		}
+		if (boLoc.filterSoTrang[0] != '\0') {
+			char sTrang[16];
+			snprintf(sTrang, sizeof(sTrang), "%d", ds->soTrang);
+			if (!chuaChuoiConKhongPhanBietHoaThuong(sTrang, boLoc.filterSoTrang)) continue;
+		}
+		if (boLoc.filterTinhTrang != 0) {
+			int soCuonChoMuonDuoc = demSoLuongChoMuonDuoc(ds);
+			if (boLoc.filterTinhTrang == 1 && soCuonChoMuonDuoc <= 0) continue;
+			if (boLoc.filterTinhTrang == 2 && soCuonChoMuonDuoc > 0) continue;
+		}
+		danhSachKetQua[ketQua++] = ds;
+	}
+	return ketQua;
+}

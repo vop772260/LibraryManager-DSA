@@ -19,13 +19,8 @@
 // File: UITabDauSach.h - Giao dien quan ly dau sach va danh muc sach
 // ============================================================================
 
-struct ContextXoaDauSach {
-    DanhSachDauSach* pDs;
-    StateDauSach* pState;
-    char isbn[MAX_ISBN];
-};
-
-static void thucHienXacNhanXoaDauSach(ContextXoaDauSach* ctx) {
+static void thucHienXacNhanXoaDauSach(ConfirmContextXoaDauSach* ctx) {
+    if (!ctx || !ctx->pDs || !ctx->pState) return;
     ctx->pState->showDMSModal = false;
     ctx->pState->selectedIdx = -1;
     ctx->pState->editingISBN[0] = '\0';
@@ -39,13 +34,8 @@ static void thucHienXacNhanXoaDauSach(ContextXoaDauSach* ctx) {
     }
 }
 
-struct ContextThanhLySach {
-    DanhSachDauSach* pDs;
-    StateDauSach* pState;
-    char maSach[MAX_MASACH];
-};
-
-static void thucHienXacNhanThanhLy(ContextThanhLySach* ctx) {
+static void thucHienXacNhanThanhLy(ConfirmContextThanhLySach* ctx) {
+    if (!ctx || !ctx->pDs || !ctx->pState) return;
     ctx->pState->dirty = true;
     char thongBaoLoi[MAX_THONGBAOLOI] = "";
     if (thanhLySachTheoMa(*ctx->pDs, ctx->maSach, thongBaoLoi, sizeof(thongBaoLoi))) {
@@ -114,12 +104,7 @@ static void thucHienXoaDauSach(TreeDocGia& rootDocGia, DanhSachDauSach& dsDauSac
              "• Tổng số bản sao trong kho: %d cuốn",
              sel->ISBN, sel->tenSach, sel->tacGia, sel->theLoai, totalCopies);
 
-    ContextXoaDauSach ctx;
-    ctx.pDs = &dsDauSach;
-    ctx.pState = &stDS;
-    saoChepChuoi(ctx.isbn, sel->ISBN, sizeof(ctx.isbn));
-
-    showConfirmDanger("Cảnh Báo", msg, thucHienXacNhanXoaDauSach, ctx, "Xác Nhận", "Hủy Bỏ");
+    showConfirmXoaDauSach(&dsDauSach, &stDS, sel->ISBN, "Cảnh Báo", msg, "Xác Nhận", "Hủy Bỏ");
 }
 
 static void luuSuaDauSach(DanhSachDauSach& dsDauSach, StateDauSach& stDS) {
@@ -253,12 +238,7 @@ static void yeuCauThanhLySach(DanhSachDauSach& dsDauSach, StateDauSach& stDS, co
              "• Vị trí: %s",
              maSach, dauSachDangChon->tenSach, viTri);
 
-    ContextThanhLySach ctx;
-    ctx.pDs = &dsDauSach;
-    ctx.pState = &stDS;
-    saoChepChuoi(ctx.maSach, maSach, sizeof(ctx.maSach));
-
-    showConfirmDanger("Cảnh Báo", msg, thucHienXacNhanThanhLy, ctx, "Xác Nhận", "Hủy Bỏ");
+    showConfirmThanhLySach(&dsDauSach, &stDS, maSach, "Cảnh Báo", msg, "Xác Nhận", "Hủy Bỏ");
 }
 
 inline void renderTabDauSach(TreeDocGia& rootDocGia, DanhSachDauSach& dsDauSach, StateDauSach& stDS, Rectangle panelRect, int screenW, int screenH) {
@@ -269,56 +249,29 @@ inline void renderTabDauSach(TreeDocGia& rootDocGia, DanhSachDauSach& dsDauSach,
     if (stDS.dirty || stDS.lastViewMode != stDS.viewMode) {
         if (stDS.viewMode == 1) {
             sapXepTheoTheLoai(dsDauSach, cachedDanhSachGoc);
-            cachedCountGoc = dsDauSach.n;
+            cachedCountGoc = laySoLuongDauSach(dsDauSach);
         } else {
-            for (int i = 0; i < dsDauSach.n; ++i) cachedDanhSachGoc[i] = dsDauSach.nodes[i];
-            cachedCountGoc = dsDauSach.n;
+            cachedCountGoc = layDanhSachDauSach(dsDauSach, cachedDanhSachGoc);
         }
         stDS.dirty = false;
         stDS.lastViewMode = stDS.viewMode;
     }
-    DauSach** danhSachGoc = cachedDanhSachGoc;
     int countGoc = cachedCountGoc;
 
-    // Ap dung bo loc da truong vao danhSachHienThi
-    bool coLocDauSach = (stDS.filterISBN[0] != '\0' || stDS.filterTenSach[0] != '\0' ||
-                         stDS.filterTheLoai[0] != '\0' || stDS.filterTacGia[0] != '\0' ||
-                         stDS.filterNamXB[0] != '\0' || stDS.filterSoTrang[0] != '\0' ||
-                         stDS.filterTinhTrang != 0);
+    // Chuan bi tieu chi loc da truong
+    BoLocDauSach boLoc;
+    saoChepChuoi(boLoc.filterISBN, stDS.filterISBN, sizeof(boLoc.filterISBN));
+    saoChepChuoi(boLoc.filterTenSach, stDS.filterTenSach, sizeof(boLoc.filterTenSach));
+    saoChepChuoi(boLoc.filterTheLoai, stDS.filterTheLoai, sizeof(boLoc.filterTheLoai));
+    saoChepChuoi(boLoc.filterTacGia, stDS.filterTacGia, sizeof(boLoc.filterTacGia));
+    saoChepChuoi(boLoc.filterNamXB, stDS.filterNamXB, sizeof(boLoc.filterNamXB));
+    saoChepChuoi(boLoc.filterSoTrang, stDS.filterSoTrang, sizeof(boLoc.filterSoTrang));
+    boLoc.filterTinhTrang = stDS.filterTinhTrang;
+
+    bool coLocDauSach = boLocDangKichHoat(boLoc);
 
     DauSach* danhSachHienThi[MAX_DAUSACH];
-    int countHienThi = 0;
-    for (int i = 0; i < countGoc; ++i) {
-        DauSach* ds = danhSachGoc[i];
-        if (stDS.filterISBN[0] != '\0') {
-            if (!chuaChuoiConKhongPhanBietHoaThuong(ds->ISBN, stDS.filterISBN)) continue;
-        }
-        if (stDS.filterTenSach[0] != '\0') {
-            if (!chuaChuoiConKhongPhanBietHoaThuong(ds->tenSach, stDS.filterTenSach)) continue;
-        }
-        if (stDS.filterTheLoai[0] != '\0') {
-            if (!chuaChuoiConKhongPhanBietHoaThuong(ds->theLoai, stDS.filterTheLoai)) continue;
-        }
-        if (stDS.filterTacGia[0] != '\0') {
-            if (!chuaChuoiConKhongPhanBietHoaThuong(ds->tacGia, stDS.filterTacGia)) continue;
-        }
-        if (stDS.filterNamXB[0] != '\0') {
-            char sNam[16];
-            snprintf(sNam, sizeof(sNam), "%d", ds->namXuatBan);
-            if (!chuaChuoiConKhongPhanBietHoaThuong(sNam, stDS.filterNamXB)) continue;
-        }
-        if (stDS.filterSoTrang[0] != '\0') {
-            char sTrang[16];
-            snprintf(sTrang, sizeof(sTrang), "%d", ds->soTrang);
-            if (!chuaChuoiConKhongPhanBietHoaThuong(sTrang, stDS.filterSoTrang)) continue;
-        }
-        if (stDS.filterTinhTrang != 0) {
-            int soCuonChoMuonDuoc = demSoLuongChoMuonDuoc(ds);
-            if (stDS.filterTinhTrang == 1 && soCuonChoMuonDuoc <= 0) continue; // Con sach (soCuonChoMuonDuoc > 0)
-            if (stDS.filterTinhTrang == 2 && soCuonChoMuonDuoc > 0) continue;  // Het sach (soCuonChoMuonDuoc == 0)
-        }
-        danhSachHienThi[countHienThi++] = ds;
-    }
+    int countHienThi = locDanhSachDauSach(cachedDanhSachGoc, cachedCountGoc, boLoc, danhSachHienThi, MAX_DAUSACH);
 
     // Thanh cong cu
     float barY = panelRect.y + 51.0f;
@@ -347,7 +300,7 @@ inline void renderTabDauSach(TreeDocGia& rootDocGia, DanhSachDauSach& dsDauSach,
     float toaDoXNhomNutDS = panelRect.x + panelRect.width - 20.0f - tongDoRongNhomNutDS;
 
     if (GuiButton({ toaDoXNhomNutDS, barY, doRongNutThemDS, 32.0f }, "+ Thêm Sách", C_PRIMARY, C_TEXT, 13.5f, true, 0.35f)) {
-        if (dsDauSach.n >= MAX_DAUSACH) {
+        if (laySoLuongDauSach(dsDauSach) >= MAX_DAUSACH) {
             showPopup(POPUP_ERROR, "Lỗi", "Hệ thống đã đạt giới hạn tối đa đầu sách (10.000 đầu sách)!\nKhông thể thêm mới sách.");
         } else {
             stDS.isAdding = true;
@@ -566,7 +519,7 @@ inline void renderTabDauSach(TreeDocGia& rootDocGia, DanhSachDauSach& dsDauSach,
 
             // Ctrl + N hoac Insert: Them moi dau sach
             if ((ctrl && IsKeyPressed(KEY_N)) || IsKeyPressed(KEY_INSERT)) {
-                if (dsDauSach.n >= MAX_DAUSACH) {
+                if (laySoLuongDauSach(dsDauSach) >= MAX_DAUSACH) {
                     showPopup(POPUP_ERROR, "Lỗi", "Hệ thống đã đạt giới hạn tối đa đầu sách (10.000 đầu sách)!\nKhông thể thêm mới sách.");
                 } else {
                     stDS.isAdding = true;

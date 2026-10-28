@@ -4,6 +4,7 @@
 
 #include "raylib.h"
 #include "UIConfig.h"
+#include "../Library/Structs.h"
 #include "../Library/StringUtil.h"
 
 #include <cstdio>
@@ -11,6 +12,10 @@
 #include <cmath>
 #include <cstdlib>
 #include <cctype>
+
+struct StateDocGia;
+struct StateDauSach;
+struct StateMuonTra;
 
 inline bool g_nativeDialogActive = false;
 
@@ -24,7 +29,50 @@ inline const char* layTieuDeMacDinh(PopupType type) {
     }
 }
 
-typedef void (*NativeDialogCallback)(void* context);
+enum ConfirmActionType {
+    CONFIRM_ACTION_NONE = 0,
+    CONFIRM_ACTION_XOA_DOC_GIA,
+    CONFIRM_ACTION_XOA_DAU_SACH,
+    CONFIRM_ACTION_THANH_LY_SACH,
+    CONFIRM_ACTION_BOI_THUONG_SACH,
+    CONFIRM_ACTION_BAO_MAT_SACH
+};
+
+struct ConfirmContextXoaDocGia {
+    TreeDocGia* pRoot = nullptr;
+    StateDocGia* pState = nullptr;
+    int maThe = 0;
+};
+
+struct ConfirmContextXoaDauSach {
+    DanhSachDauSach* pDs = nullptr;
+    StateDauSach* pState = nullptr;
+    char isbn[MAX_ISBN] = {0};
+};
+
+struct ConfirmContextThanhLySach {
+    DanhSachDauSach* pDs = nullptr;
+    StateDauSach* pState = nullptr;
+    char maSach[MAX_MASACH] = {0};
+};
+
+struct ConfirmContextBoiThuongSach {
+    TreeDocGia* pRoot = nullptr;
+    StateMuonTra* pState = nullptr;
+    int maThe = 0;
+    char maSach[MAX_MASACH] = {0};
+};
+
+struct ConfirmContextBaoMatSach {
+    TreeDocGia* pRoot = nullptr;
+    DanhSachDauSach* pDs = nullptr;
+    StateMuonTra* pState = nullptr;
+    int maThe = 0;
+    char maSach[MAX_MASACH] = {0};
+    Date ngayMat = {};
+};
+
+void thucHienHanhDongXacNhan();
 
 // Cau truc quan ly Hop thoai thong bao & Xac nhan thuan Raylib (Native In-Engine Dialogs)
 struct NativeModalDialog {
@@ -37,13 +85,26 @@ struct NativeModalDialog {
     char message[1024] = "";
     char okLabel[64] = "Đồng Ý";
     char cancelLabel[64] = "Hủy Bỏ";
-    NativeDialogCallback onConfirm = nullptr;
-    NativeDialogCallback onCancel = nullptr;
-    char contextBuffer[128] = {0};
     float animProgress = 1.0f;
+
+    ConfirmActionType confirmAction = CONFIRM_ACTION_NONE;
+    ConfirmContextXoaDocGia ctxXoaDocGia = {};
+    ConfirmContextXoaDauSach ctxXoaDauSach = {};
+    ConfirmContextThanhLySach ctxThanhLySach = {};
+    ConfirmContextBoiThuongSach ctxBoiThuongSach = {};
+    ConfirmContextBaoMatSach ctxBaoMatSach = {};
 };
 
 inline NativeModalDialog g_nativeDialog;
+
+inline void resetConfirmState() {
+    g_nativeDialog.confirmAction = CONFIRM_ACTION_NONE;
+    g_nativeDialog.ctxXoaDocGia = {};
+    g_nativeDialog.ctxXoaDauSach = {};
+    g_nativeDialog.ctxThanhLySach = {};
+    g_nativeDialog.ctxBoiThuongSach = {};
+    g_nativeDialog.ctxBaoMatSach = {};
+}
 
 inline void showPopup(PopupType type, const char* title, const char* message) {
     g_nativeDialogShownThisFrame = true;
@@ -54,6 +115,7 @@ inline void showPopup(PopupType type, const char* title, const char* message) {
     g_nativeDialog.animProgress = 0.0f;
     g_nativeDialog.isConfirm = false;
     g_nativeDialog.type = type;
+    resetConfirmState();
     ConsumeMouseClick();
     const char* finalTitle = (title && title[0] != '\0') ? title : layTieuDeMacDinh(type);
     if (strcmp(finalTitle, "Lỗi") == 0 || strcmp(finalTitle, "Thành Công") == 0 ||
@@ -63,23 +125,13 @@ inline void showPopup(PopupType type, const char* title, const char* message) {
     saoChepChuoi(g_nativeDialog.title, finalTitle, sizeof(g_nativeDialog.title));
     saoChepChuoi(g_nativeDialog.message, message ? message : "", sizeof(g_nativeDialog.message));
     saoChepChuoi(g_nativeDialog.okLabel, "Đồng Ý", sizeof(g_nativeDialog.okLabel));
-    g_nativeDialog.onConfirm = nullptr;
-    g_nativeDialog.onCancel = nullptr;
-    g_nativeDialog.contextBuffer[0] = '\0';
 }
 
 inline void showPopup(PopupType type, const char* message) {
     showPopup(type, layTieuDeMacDinh(type), message);
 }
 
-template <typename T>
-inline void showConfirmDanger(const char* title, const char* message,
-                              void (*onConfirm)(T*),
-                              const T& contextData,
-                              const char* confirmBtnText = "Xác Nhận",
-                              const char* cancelBtnText = "Hủy Bỏ",
-                              void (*onCancel)(T*) = nullptr) {
-    static_assert(sizeof(T) <= sizeof(g_nativeDialog.contextBuffer), "Kích thước context vượt quá contextBuffer");
+inline void batDauConfirmDialog(const char* title, const char* message, const char* confirmBtnText, const char* cancelBtnText) {
     g_nativeDialogShownThisFrame = true;
     g_nativeDialogActive = true;
     g_nativeDialog.active = true;
@@ -93,9 +145,55 @@ inline void showConfirmDanger(const char* title, const char* message,
     saoChepChuoi(g_nativeDialog.message, message ? message : "", sizeof(g_nativeDialog.message));
     saoChepChuoi(g_nativeDialog.okLabel, confirmBtnText ? confirmBtnText : "Xác Nhận", sizeof(g_nativeDialog.okLabel));
     saoChepChuoi(g_nativeDialog.cancelLabel, cancelBtnText ? cancelBtnText : "Hủy Bỏ", sizeof(g_nativeDialog.cancelLabel));
-    memcpy(g_nativeDialog.contextBuffer, &contextData, sizeof(T));
-    g_nativeDialog.onConfirm = (NativeDialogCallback)onConfirm;
-    g_nativeDialog.onCancel = (NativeDialogCallback)onCancel;
+}
+
+inline void showConfirmXoaDocGia(TreeDocGia* pRoot, StateDocGia* pState, int maThe, const char* title, const char* message, const char* confirmBtnText = "Xác Nhận", const char* cancelBtnText = "Hủy Bỏ") {
+    batDauConfirmDialog(title, message, confirmBtnText, cancelBtnText);
+    resetConfirmState();
+    g_nativeDialog.confirmAction = CONFIRM_ACTION_XOA_DOC_GIA;
+    g_nativeDialog.ctxXoaDocGia.pRoot = pRoot;
+    g_nativeDialog.ctxXoaDocGia.pState = pState;
+    g_nativeDialog.ctxXoaDocGia.maThe = maThe;
+}
+
+inline void showConfirmXoaDauSach(DanhSachDauSach* pDs, StateDauSach* pState, const char* isbn, const char* title, const char* message, const char* confirmBtnText = "Xác Nhận", const char* cancelBtnText = "Hủy Bỏ") {
+    batDauConfirmDialog(title, message, confirmBtnText, cancelBtnText);
+    resetConfirmState();
+    g_nativeDialog.confirmAction = CONFIRM_ACTION_XOA_DAU_SACH;
+    g_nativeDialog.ctxXoaDauSach.pDs = pDs;
+    g_nativeDialog.ctxXoaDauSach.pState = pState;
+    saoChepChuoi(g_nativeDialog.ctxXoaDauSach.isbn, isbn ? isbn : "", MAX_ISBN);
+}
+
+inline void showConfirmThanhLySach(DanhSachDauSach* pDs, StateDauSach* pState, const char* maSach, const char* title, const char* message, const char* confirmBtnText = "Xác Nhận", const char* cancelBtnText = "Hủy Bỏ") {
+    batDauConfirmDialog(title, message, confirmBtnText, cancelBtnText);
+    resetConfirmState();
+    g_nativeDialog.confirmAction = CONFIRM_ACTION_THANH_LY_SACH;
+    g_nativeDialog.ctxThanhLySach.pDs = pDs;
+    g_nativeDialog.ctxThanhLySach.pState = pState;
+    saoChepChuoi(g_nativeDialog.ctxThanhLySach.maSach, maSach ? maSach : "", MAX_MASACH);
+}
+
+inline void showConfirmBoiThuongSach(TreeDocGia* pRoot, StateMuonTra* pState, int maThe, const char* maSach, const char* title, const char* message, const char* confirmBtnText = "Xác Nhận", const char* cancelBtnText = "Hủy Bỏ") {
+    batDauConfirmDialog(title, message, confirmBtnText, cancelBtnText);
+    resetConfirmState();
+    g_nativeDialog.confirmAction = CONFIRM_ACTION_BOI_THUONG_SACH;
+    g_nativeDialog.ctxBoiThuongSach.pRoot = pRoot;
+    g_nativeDialog.ctxBoiThuongSach.pState = pState;
+    g_nativeDialog.ctxBoiThuongSach.maThe = maThe;
+    saoChepChuoi(g_nativeDialog.ctxBoiThuongSach.maSach, maSach ? maSach : "", MAX_MASACH);
+}
+
+inline void showConfirmBaoMatSach(TreeDocGia* pRoot, DanhSachDauSach* pDs, StateMuonTra* pState, int maThe, const char* maSach, const Date& ngayMat, const char* title, const char* message, const char* confirmBtnText = "Xác Nhận", const char* cancelBtnText = "Hủy Bỏ") {
+    batDauConfirmDialog(title, message, confirmBtnText, cancelBtnText);
+    resetConfirmState();
+    g_nativeDialog.confirmAction = CONFIRM_ACTION_BAO_MAT_SACH;
+    g_nativeDialog.ctxBaoMatSach.pRoot = pRoot;
+    g_nativeDialog.ctxBaoMatSach.pDs = pDs;
+    g_nativeDialog.ctxBaoMatSach.pState = pState;
+    g_nativeDialog.ctxBaoMatSach.maThe = maThe;
+    saoChepChuoi(g_nativeDialog.ctxBaoMatSach.maSach, maSach ? maSach : "", MAX_MASACH);
+    g_nativeDialog.ctxBaoMatSach.ngayMat = ngayMat;
 }
 
 // Kiem tra nhan phim Enter
@@ -1639,29 +1737,24 @@ inline void GuiNativeDialogOverlay(int screenW, int screenH) {
     if (allowInteraction) {
         if (g_nativeDialog.isConfirm) {
             if (clickedCancel || clickedClose || IsKeyPressed(KEY_ESCAPE)) {
-                NativeDialogCallback onCancelCb = g_nativeDialog.onCancel;
-                g_nativeDialog.onConfirm = nullptr;
-                g_nativeDialog.onCancel = nullptr;
                 g_nativeDialog.active = false;
                 g_nativeDialogActive = false;
                 g_nativeDialogClosedThisFrame = true;
+                resetConfirmState();
                 ConsumeMouseClick(MOUSE_BUTTON_LEFT);
-                if (onCancelCb) onCancelCb(g_nativeDialog.contextBuffer);
             } else if (clickedConfirm || IsEnterPressed()) {
-                NativeDialogCallback onConfirmCb = g_nativeDialog.onConfirm;
-                g_nativeDialog.onConfirm = nullptr;
-                g_nativeDialog.onCancel = nullptr;
                 g_nativeDialog.active = false;
                 g_nativeDialogActive = false;
                 g_nativeDialogClosedThisFrame = true;
                 ConsumeMouseClick(MOUSE_BUTTON_LEFT);
-                if (onConfirmCb) onConfirmCb(g_nativeDialog.contextBuffer);
+                thucHienHanhDongXacNhan();
             }
         } else {
             if (clickedOk || clickedClose || clickedOutside || IsEnterPressed() || IsKeyPressed(KEY_ESCAPE)) {
                 g_nativeDialog.active = false;
                 g_nativeDialogActive = false;
                 g_nativeDialogClosedThisFrame = true;
+                resetConfirmState();
                 ConsumeMouseClick(MOUSE_BUTTON_LEFT);
             }
         }

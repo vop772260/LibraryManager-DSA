@@ -13,6 +13,12 @@
 // Tim kiem doc gia theo Ma the (Tra ve con tro NodeDocGia)
 NodeDocGia* timKiemDocGia(TreeDocGia nutGoc, int maTheCanTim);
 
+// Tim kiem doc gia theo Ma the (Tra ve con tro TheDocGia chua thong tin, khong de lo Node)
+TheDocGia* timDocGiaTheoMa(TreeDocGia nutGoc, int maTheCanTim);
+
+// Tim kiem va sao chep thong tin the doc gia theo Ma the vao thongTinKetQua
+bool timThongTinDocGia(TreeDocGia nutGoc, int maTheCanTim, TheDocGia& thongTinKetQua);
+
 // Cap nhat moc so nut toi da cua cay doc gia phuc vu can bang Scapegoat Tree
 void capNhatMaxSoNutDocGia(TreeDocGia nutGoc);
 

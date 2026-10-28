@@ -28,6 +28,47 @@ bool g_hotkeyModalOpenedThisFrame = false;
 bool g_hotkeyWaitingMouseRelease = false;
 float g_hotkeyModalCooldown = 0.0f;
 
+void thucHienHanhDongXacNhan() {
+    ConfirmActionType action = g_nativeDialog.confirmAction;
+    g_nativeDialog.confirmAction = CONFIRM_ACTION_NONE;
+
+    switch (action) {
+        case CONFIRM_ACTION_XOA_DOC_GIA: {
+            ConfirmContextXoaDocGia ctx = g_nativeDialog.ctxXoaDocGia;
+            g_nativeDialog.ctxXoaDocGia = {};
+            thucHienXacNhanXoaDocGia(&ctx);
+            break;
+        }
+        case CONFIRM_ACTION_XOA_DAU_SACH: {
+            ConfirmContextXoaDauSach ctx = g_nativeDialog.ctxXoaDauSach;
+            g_nativeDialog.ctxXoaDauSach = {};
+            thucHienXacNhanXoaDauSach(&ctx);
+            break;
+        }
+        case CONFIRM_ACTION_THANH_LY_SACH: {
+            ConfirmContextThanhLySach ctx = g_nativeDialog.ctxThanhLySach;
+            g_nativeDialog.ctxThanhLySach = {};
+            thucHienXacNhanThanhLy(&ctx);
+            break;
+        }
+        case CONFIRM_ACTION_BOI_THUONG_SACH: {
+            ConfirmContextBoiThuongSach ctx = g_nativeDialog.ctxBoiThuongSach;
+            g_nativeDialog.ctxBoiThuongSach = {};
+            thucHienXacNhanBoiThuong(&ctx);
+            break;
+        }
+        case CONFIRM_ACTION_BAO_MAT_SACH: {
+            ConfirmContextBaoMatSach ctx = g_nativeDialog.ctxBaoMatSach;
+            g_nativeDialog.ctxBaoMatSach = {};
+            thucHienXacNhanBaoMat(&ctx);
+            break;
+        }
+        default:
+            resetConfirmState();
+            break;
+    }
+}
+
 void chayChuongTrinh(TreeDocGia& rootDocGia, DanhSachDauSach& dsDauSach) {
 #ifdef __linux__
     struct sigaction sigintAction = {};
@@ -117,17 +158,11 @@ void chayChuongTrinh(TreeDocGia& rootDocGia, DanhSachDauSach& dsDauSach) {
 
         if (IsKeyPressed(KEY_ESCAPE)) {
             if (g_nativeDialog.active) {
-                NativeDialogCallback onCancelCb = g_nativeDialog.onCancel;
-                bool wasConfirm = g_nativeDialog.isConfirm;
-                g_nativeDialog.onConfirm = nullptr;
-                g_nativeDialog.onCancel = nullptr;
                 g_nativeDialog.active = false;
                 g_nativeDialogActive = false;
                 g_nativeDialogClosedThisFrame = true;
+                resetConfirmState();
                 ConsumeMouseClick(MOUSE_BUTTON_LEFT);
-                if (wasConfirm && onCancelCb) {
-                    onCancelCb(g_nativeDialog.contextBuffer);
-                }
             } else if (showHotkeyHelp) {
                 showHotkeyHelp = false;
                 g_hotkeyModalCooldown = 0.0f;

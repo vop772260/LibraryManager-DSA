@@ -348,6 +348,7 @@ bool thucHienBaoMatSach(TreeDocGia rootDocGia, DanhSachDauSach& dsDauSach, int m
     nutMuonTra->data.ngayTra = ngayBaoMat;
     nutMuonTra->data.trangThai = MUON_LAM_MAT;
 
+    traSachTheoMa(dsDauSach, maSachChuanHoa);
     thanhLySachTheoMa(dsDauSach, maSachChuanHoa);
 
     return true;
