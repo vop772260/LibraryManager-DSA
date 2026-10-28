@@ -229,7 +229,8 @@ inline void renderTabMuonTra(TreeDocGia& rootDocGia, DanhSachDauSach& dsDauSach,
                 int chiMucHover = (int)(toaDoYTuongDoi / chieuCaoHangGoiYDG);
                 if (chiMucHover >= 0 && chiMucHover < countDG) {
                     stMT.suggestHoverIdx = chiMucHover;
-                    if (!IsUIInputBlocked() && IsMouseButtonPressed(MOUSE_BUTTON_LEFT)) {
+                    if (!IsUIInputBlocked() && IsMouseClickAvailable(MOUSE_BUTTON_LEFT)) {
+                        ConsumeMouseClick(MOUSE_BUTTON_LEFT);
                         snprintf(stMT.maThe, sizeof(stMT.maThe), "%d", listDG[chiMucHover].maThe);
                         stMT.checkedMaThe = listDG[chiMucHover].maThe;
                         stMT.selectedMaSachTra[0] = '\0';
@@ -238,8 +239,9 @@ inline void renderTabMuonTra(TreeDocGia& rootDocGia, DanhSachDauSach& dsDauSach,
                     }
                 }
             }
-        } else if (!IsUIInputBlocked() && !CheckCollisionPointRec(mousePos, rectMaThe) && IsMouseButtonPressed(MOUSE_BUTTON_LEFT)) {
+        } else if (!IsUIInputBlocked() && !CheckCollisionPointRec(mousePos, rectMaThe) && IsMouseClickAvailable(MOUSE_BUTTON_LEFT)) {
             // Click ra ngoai o nhap lieu -> an goi y
+            ConsumeMouseClick(MOUSE_BUTTON_LEFT);
             stMT.activeInputId = -1;
             stMT.suggestHoverIdx = -1;
         }
@@ -414,7 +416,8 @@ inline void renderTabMuonTra(TreeDocGia& rootDocGia, DanhSachDauSach& dsDauSach,
             bool overlayHovered = (stMT.activeInputId == 40 && CheckCollisionPointRec(mousePos, vungMenuGoiYDG)) ||
                                   (stMT.activeInputId == 41 && CheckCollisionPointRec(mousePos, vungMenuGoiYSach));
             if (CheckCollisionPointRec(mousePos, vungHang) && !g_nativeDialogShownThisFrame && !overlayHovered) {
-                if (!IsUIInputBlocked() && IsMouseButtonPressed(MOUSE_BUTTON_LEFT)) {
+                if (!IsUIInputBlocked() && IsMouseClickAvailable(MOUSE_BUTTON_LEFT)) {
+                    ConsumeMouseClick(MOUSE_BUTTON_LEFT);
                     saoChepChuoi(stMT.selectedMaSachTra, p.maSach, MAX_MASACH);
                 }
             }
@@ -494,14 +497,16 @@ inline void renderTabMuonTra(TreeDocGia& rootDocGia, DanhSachDauSach& dsDauSach,
                     int chiMucHover = (int)(toaDoYTuongDoi / chieuCaoHangGoiYSach);
                     if (chiMucHover >= 0 && chiMucHover < countSach) {
                         stMT.suggestHoverIdx = chiMucHover;
-                        if (!IsUIInputBlocked() && IsMouseButtonPressed(MOUSE_BUTTON_LEFT)) {
+                        if (!IsUIInputBlocked() && IsMouseClickAvailable(MOUSE_BUTTON_LEFT)) {
+                            ConsumeMouseClick(MOUSE_BUTTON_LEFT);
                             saoChepChuoi(stMT.maSachMuon, listSach[chiMucHover].maSach, MAX_MASACH);
                             stMT.activeInputId = -1;
                             stMT.suggestHoverIdx = -1;
                         }
                     }
                 }
-            } else if (!IsUIInputBlocked() && !CheckCollisionPointRec(mousePos, rectMaSach) && IsMouseButtonPressed(MOUSE_BUTTON_LEFT)) {
+            } else if (!IsUIInputBlocked() && !CheckCollisionPointRec(mousePos, rectMaSach) && IsMouseClickAvailable(MOUSE_BUTTON_LEFT)) {
+                ConsumeMouseClick(MOUSE_BUTTON_LEFT);
                 stMT.activeInputId = -1;
                 stMT.suggestHoverIdx = -1;
             }

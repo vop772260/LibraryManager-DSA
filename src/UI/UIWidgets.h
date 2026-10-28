@@ -30,6 +30,7 @@ typedef void (*NativeDialogCallback)(void* context);
 struct NativeModalDialog {
     bool active = false;
     bool openedThisFrame = false;
+    bool waitingMouseRelease = false;
     bool isConfirm = false;
     PopupType type = POPUP_INFO;
     char title[128] = "";
@@ -49,9 +50,11 @@ inline void showPopup(PopupType type, const char* title, const char* message) {
     g_nativeDialogActive = true;
     g_nativeDialog.active = true;
     g_nativeDialog.openedThisFrame = true;
+    g_nativeDialog.waitingMouseRelease = true;
     g_nativeDialog.animProgress = 0.0f;
     g_nativeDialog.isConfirm = false;
     g_nativeDialog.type = type;
+    ConsumeMouseClick();
     const char* finalTitle = (title && title[0] != '\0') ? title : layTieuDeMacDinh(type);
     if (strcmp(finalTitle, "Lỗi") == 0 || strcmp(finalTitle, "Thành Công") == 0 ||
         strcmp(finalTitle, "Cảnh Báo") == 0 || strcmp(finalTitle, "Thông Báo") == 0) {
@@ -81,9 +84,11 @@ inline void showConfirmDanger(const char* title, const char* message,
     g_nativeDialogActive = true;
     g_nativeDialog.active = true;
     g_nativeDialog.openedThisFrame = true;
+    g_nativeDialog.waitingMouseRelease = true;
     g_nativeDialog.animProgress = 0.0f;
     g_nativeDialog.isConfirm = true;
     g_nativeDialog.type = POPUP_WARNING;
+    ConsumeMouseClick();
     saoChepChuoi(g_nativeDialog.title, title ? title : "Cảnh Báo", sizeof(g_nativeDialog.title));
     saoChepChuoi(g_nativeDialog.message, message ? message : "", sizeof(g_nativeDialog.message));
     saoChepChuoi(g_nativeDialog.okLabel, confirmBtnText ? confirmBtnText : "Xác Nhận", sizeof(g_nativeDialog.okLabel));
@@ -162,7 +167,11 @@ inline bool GuiButton(Rectangle rect, const char* text, Color bg, Color fg, floa
     Vector2 pos = { rect.x + (rect.width - size.x) / 2.0f, rect.y + (rect.height - size.y) / 2.0f };
     DrawTextEx(useFont, text, pos, fontSize, 1.0f, drawFg);
 
-    return !IsUIInputBlocked() && hovered && IsMouseButtonPressed(MOUSE_BUTTON_LEFT);
+    bool clicked = !IsUIInputBlocked() && hovered && IsMouseClickAvailable(MOUSE_BUTTON_LEFT);
+    if (clicked) {
+        ConsumeMouseClick(MOUSE_BUTTON_LEFT);
+    }
+    return clicked;
 }
 
 // Di chuyen lui 1 ky tu UTF-8
@@ -293,6 +302,7 @@ struct GuiInputState {
     int selEnd = -1;
     float scrollOffset = 0.0f;
     float blinkTimer = 0.0f;
+    bool justDoubleClicked = false;
 
     // Buffer Undo
     char undoBuffer[512] = "";
@@ -363,13 +373,18 @@ inline GuiInputState& GetGuiInputState() {
     return s_state;
 }
 
-inline bool IsDoubleClickTarget(int targetId) {
+inline bool IsDoubleClickTarget(int targetId, double maxInterval = 0.80) {
     static int lastTarget = -1;
     static double lastClickTime = 0.0;
     double now = GetTime();
-    bool isDoubleClick = (targetId == lastTarget && now - lastClickTime < 0.8);
-    lastTarget = targetId;
-    lastClickTime = now;
+    bool isDoubleClick = (targetId == lastTarget && (now - lastClickTime) < maxInterval && (now - lastClickTime) > 0.001);
+    if (isDoubleClick) {
+        lastTarget = -1;
+        lastClickTime = 0.0;
+    } else {
+        lastTarget = targetId;
+        lastClickTime = now;
+    }
     return isDoubleClick;
 }
 
@@ -412,10 +427,16 @@ inline int RenderContextMenu(const char* const items[], int itemCount) {
             DrawRectangleRounded(itemRect, 0.18f, 4, hoverBg);
         }
         DrawTextEx(g_fontBold, items[i], { itemRect.x + 10.0f, itemRect.y + (itemH - 14.0f) / 2.0f }, 13.5f, 1.0f, hovered ? C_PRIMARY : C_TEXT);
-        if (hovered && IsMouseButtonPressed(MOUSE_BUTTON_LEFT)) return i;
+        if (hovered && IsMouseClickAvailable(MOUSE_BUTTON_LEFT)) {
+            ConsumeMouseClick(MOUSE_BUTTON_LEFT);
+            return i;
+        }
     }
-    if ((IsMouseButtonPressed(MOUSE_BUTTON_LEFT) || IsMouseButtonPressed(MOUSE_BUTTON_RIGHT)) &&
+    if ((IsMouseClickAvailable(MOUSE_BUTTON_LEFT) || IsMouseButtonPressed(MOUSE_BUTTON_RIGHT)) &&
         !CheckCollisionPointRec(mouse, menu)) {
+        if (IsMouseClickAvailable(MOUSE_BUTTON_LEFT)) {
+            ConsumeMouseClick(MOUSE_BUTTON_LEFT);
+        }
         return -2;
     }
     return -1;
@@ -439,7 +460,7 @@ inline void GuiTextInput(Rectangle rect, char* buffer, int maxLen, int inputId, 
     bool overlayActive = (g_datePicker.active || IsUIInputBlocked());
 
     if (!overlayActive) {
-        if (IsMouseButtonPressed(MOUSE_BUTTON_LEFT)) {
+        if (IsMouseClickAvailable(MOUSE_BUTTON_LEFT)) {
             if (CheckCollisionPointRec(mousePos, rect)) {
                 activeId = inputId;
                 state.activeInputId = inputId;
@@ -448,29 +469,37 @@ inline void GuiTextInput(Rectangle rect, char* buffer, int maxLen, int inputId, 
                 state.selStart = state.cursorPos;
                 state.selEnd = state.cursorPos;
                 state.blinkTimer = (float)GetTime();
+                ConsumeMouseClick(MOUSE_BUTTON_LEFT);
 
                 // Double click de chon ca tu
                 static float lastClickTime = 0.0f;
                 static int   lastClickId = -1;
                 float curTime = (float)GetTime();
-                if (curTime - lastClickTime < 0.35f && lastClickId == inputId && len > 0) {
+                if (curTime - lastClickTime < 0.80f && curTime - lastClickTime > 0.001f && lastClickId == inputId && len > 0) {
                     state.selStart = timDauTuPhiaTruoc(buffer, state.cursorPos);
                     state.selEnd = timDauTuKeTiep(buffer, state.selStart, len);
                     state.cursorPos = state.selEnd;
+                    state.justDoubleClicked = true;
+                    lastClickTime = 0.0f;
+                    lastClickId = -1;
+                } else {
+                    lastClickTime = curTime;
+                    lastClickId = inputId;
                 }
-                lastClickTime = curTime;
-                lastClickId = inputId;
             } else if (activeId == inputId) {
                 activeId = -1;
                 state.activeInputId = -1;
                 state.clearSelection();
             }
         } else if (IsMouseButtonDown(MOUSE_BUTTON_LEFT) && activeId == inputId && CheckCollisionPointRec(mousePos, rect)) {
-            float localMouseX = mousePos.x - (rect.x + 8.0f) + state.scrollOffset;
-            state.cursorPos = layViTriConTroTuToaDoChuotX(g_fontBold, buffer, len, fontSize, localMouseX);
-            state.selEnd = state.cursorPos;
-            state.blinkTimer = (float)GetTime();
+            if (!state.justDoubleClicked) {
+                float localMouseX = mousePos.x - (rect.x + 8.0f) + state.scrollOffset;
+                state.cursorPos = layViTriConTroTuToaDoChuotX(g_fontBold, buffer, len, fontSize, localMouseX);
+                state.selEnd = state.cursorPos;
+                state.blinkTimer = (float)GetTime();
+            }
         } else if (IsMouseButtonReleased(MOUSE_BUTTON_LEFT) && activeId == inputId) {
+            state.justDoubleClicked = false;
             if (state.selStart == state.selEnd) {
                 state.clearSelection();
             }
@@ -975,8 +1004,9 @@ inline void GuiDropdown(Rectangle rect, const char* const items[], int itemCount
         DrawLineEx({ arrX, arrY + 2.0f }, { arrX + arrSz, arrY - 2.0f }, 1.8f, arrCol);
     }
 
-    if (!inputBlocked && btnHovered && IsMouseButtonPressed(MOUSE_BUTTON_LEFT)) {
+    if (!inputBlocked && btnHovered && IsMouseClickAvailable(MOUSE_BUTTON_LEFT)) {
         isOpen = !isOpen;
+        ConsumeMouseClick(MOUSE_BUTTON_LEFT);
     }
 }
 
@@ -1020,7 +1050,7 @@ inline void GuiDropdownOverlay(Rectangle rect, const char* const items[], int it
 
     Font fBold = (g_fontBold.texture.id > 0) ? g_fontBold : g_fontReg;
 
-    bool clickedOutside = IsMouseButtonPressed(MOUSE_BUTTON_LEFT) && !CheckCollisionPointRec(mousePos, listRect) && !CheckCollisionPointRec(mousePos, rect);
+    bool clickedOutside = IsMouseClickAvailable(MOUSE_BUTTON_LEFT) && !CheckCollisionPointRec(mousePos, listRect) && !CheckCollisionPointRec(mousePos, rect);
 
     for (int i = 0; i < itemCount; ++i) {
         Rectangle itemRect = { listRect.x + 4.0f, listRect.y + 4.0f + i * itemH, listRect.width - 8.0f, itemH - 2.0f };
@@ -1048,15 +1078,17 @@ inline void GuiDropdownOverlay(Rectangle rect, const char* const items[], int it
             DrawLineEx({ chkX - 1.5f, chkY + 3.0f }, { chkX + 4.0f, chkY - 3.0f }, 1.8f, chkCol);
         }
 
-        if (itemHovered && IsMouseButtonPressed(MOUSE_BUTTON_LEFT)) {
+        if (itemHovered && IsMouseClickAvailable(MOUSE_BUTTON_LEFT)) {
             selectedIdx = i;
             isOpen = false;
             clickedOutside = false;
+            ConsumeMouseClick(MOUSE_BUTTON_LEFT);
         }
     }
 
     if (clickedOutside) {
         isOpen = false;
+        ConsumeMouseClick(MOUSE_BUTTON_LEFT);
     }
 }
 
@@ -1132,7 +1164,10 @@ inline bool veKhungModalChuan(Rectangle boxRect, int screenW, int screenH, [[may
         float xSz = 4.5f;
         DrawLineEx({ cMid.x - xSz, cMid.y - xSz }, { cMid.x + xSz, cMid.y + xSz }, 1.8f, xColor);
         DrawLineEx({ cMid.x + xSz, cMid.y - xSz }, { cMid.x - xSz, cMid.y + xSz }, 1.8f, xColor);
-        clickedClose = hoveredClose && IsMouseButtonPressed(MOUSE_BUTTON_LEFT);
+        if (!IsUIInputBlocked() && hoveredClose && IsMouseClickAvailable(MOUSE_BUTTON_LEFT)) {
+            ConsumeMouseClick(MOUSE_BUTTON_LEFT);
+            clickedClose = true;
+        }
     }
 
     return clickedClose;
@@ -1141,7 +1176,15 @@ inline bool veKhungModalChuan(Rectangle boxRect, int screenW, int screenH, [[may
 // Modal Huong Dan Phim Tat He Thong (Cheat Sheet)
 inline void veModalHuongDanPhimTat(bool& showModal, int screenW, int screenH) {
     if (!showModal) return;
-    ModalInputScope modalInputScope;
+
+    if (g_hotkeyWaitingMouseRelease) {
+        if (!IsMouseButtonDown(MOUSE_BUTTON_LEFT)) {
+            g_hotkeyWaitingMouseRelease = false;
+        }
+    }
+    bool allowInteraction = !g_hotkeyModalOpenedThisFrame && !g_hotkeyWaitingMouseRelease && (g_hotkeyModalCooldown <= 0.0f);
+    g_hotkeyModalOpenedThisFrame = false;
+    ModalInputScope modalInputScope(allowInteraction);
 
     float mw = timMin(1060.0f, (float)screenW - 40.0f);
     float mh = timMin(660.0f, (float)screenH - 24.0f);
@@ -1153,6 +1196,9 @@ inline void veModalHuongDanPhimTat(bool& showModal, int screenW, int screenH) {
 
     if (clickedClose || IsKeyPressed(KEY_ESCAPE)) {
         showModal = false;
+        g_hotkeyModalCooldown = 0.0f;
+        g_hotkeyWaitingMouseRelease = false;
+        ConsumeMouseClick(MOUSE_BUTTON_LEFT);
         return;
     }
 
@@ -1244,6 +1290,9 @@ inline void veModalHuongDanPhimTat(bool& showModal, int screenW, int screenH) {
 
     if (GuiButton({ mx + mw - 140.0f, footY + 6.0f, 120.0f, 32.0f }, "Đóng (ESC)", C_PRIMARY, C_TEXT, 13.5f, true, 0.35f)) {
         showModal = false;
+        g_hotkeyModalCooldown = 0.0f;
+        g_hotkeyWaitingMouseRelease = false;
+        ConsumeMouseClick(MOUSE_BUTTON_LEFT);
     }
 }
 
@@ -1382,7 +1431,11 @@ inline bool GuiDialogButton(Rectangle rect, const char* text, Color bg, Color fg
     Vector2 pos = { rect.x + (rect.width - size.x) / 2.0f, rect.y + (rect.height - size.y) / 2.0f };
     DrawTextEx(useFont, text, pos, fontSize, 1.0f, fg);
 
-    return hovered && IsMouseButtonPressed(MOUSE_BUTTON_LEFT);
+    bool clicked = hovered && IsMouseClickAvailable(MOUSE_BUTTON_LEFT);
+    if (clicked) {
+        ConsumeMouseClick(MOUSE_BUTTON_LEFT);
+    }
+    return clicked;
 }
 
 // Hop thoai thong bao va xac nhan
@@ -1394,7 +1447,13 @@ inline void GuiNativeDialogOverlay(int screenW, int screenH) {
     g_nativeDialogActive = true;
     NativeDialogInputScope dialogScope;
 
-    bool allowInteraction = !g_nativeDialog.openedThisFrame;
+    if (g_nativeDialog.waitingMouseRelease) {
+        if (!IsMouseButtonDown(MOUSE_BUTTON_LEFT)) {
+            g_nativeDialog.waitingMouseRelease = false;
+        }
+    }
+
+    bool allowInteraction = !g_nativeDialog.openedThisFrame && !g_nativeDialog.waitingMouseRelease && (g_nativeDialog.animProgress >= 0.5f);
     g_nativeDialog.openedThisFrame = false;
 
     // 1. Phong chu va tu dong xuong dong
@@ -1494,7 +1553,10 @@ inline void GuiNativeDialogOverlay(int screenW, int screenH) {
     float xSz = 4.5f;
     DrawLineEx({ cMid.x - xSz, cMid.y - xSz }, { cMid.x + xSz, cMid.y + xSz }, 1.8f, xColor);
     DrawLineEx({ cMid.x + xSz, cMid.y - xSz }, { cMid.x - xSz, cMid.y + xSz }, 1.8f, xColor);
-    bool clickedClose = allowInteraction && hoveredClose && IsMouseButtonPressed(MOUSE_BUTTON_LEFT);
+    bool clickedClose = allowInteraction && hoveredClose && IsMouseClickAvailable(MOUSE_BUTTON_LEFT);
+    if (clickedClose) {
+        ConsumeMouseClick(MOUSE_BUTTON_LEFT);
+    }
 
     // Duong ngan cach Header - Body
     DrawLine((int)boxX + 24, (int)boxY + 62, (int)(boxX + boxW) - 24, (int)boxY + 62, C_PANEL_BORDER);
@@ -1569,7 +1631,10 @@ inline void GuiNativeDialogOverlay(int screenW, int screenH) {
     }
 
     // 12. Xu ly tuong tac chuot va phim tat
-    bool clickedOutside = allowInteraction && IsMouseButtonPressed(MOUSE_BUTTON_LEFT) && !CheckCollisionPointRec(mousePos, boxRect);
+    bool clickedOutside = allowInteraction && IsMouseClickAvailable(MOUSE_BUTTON_LEFT) && !CheckCollisionPointRec(mousePos, boxRect);
+    if (clickedOutside) {
+        ConsumeMouseClick(MOUSE_BUTTON_LEFT);
+    }
 
     if (allowInteraction) {
         if (g_nativeDialog.isConfirm) {
@@ -1579,6 +1644,8 @@ inline void GuiNativeDialogOverlay(int screenW, int screenH) {
                 g_nativeDialog.onCancel = nullptr;
                 g_nativeDialog.active = false;
                 g_nativeDialogActive = false;
+                g_nativeDialogClosedThisFrame = true;
+                ConsumeMouseClick(MOUSE_BUTTON_LEFT);
                 if (onCancelCb) onCancelCb(g_nativeDialog.contextBuffer);
             } else if (clickedConfirm || IsEnterPressed()) {
                 NativeDialogCallback onConfirmCb = g_nativeDialog.onConfirm;
@@ -1586,12 +1653,16 @@ inline void GuiNativeDialogOverlay(int screenW, int screenH) {
                 g_nativeDialog.onCancel = nullptr;
                 g_nativeDialog.active = false;
                 g_nativeDialogActive = false;
+                g_nativeDialogClosedThisFrame = true;
+                ConsumeMouseClick(MOUSE_BUTTON_LEFT);
                 if (onConfirmCb) onConfirmCb(g_nativeDialog.contextBuffer);
             }
         } else {
             if (clickedOk || clickedClose || clickedOutside || IsEnterPressed() || IsKeyPressed(KEY_ESCAPE)) {
                 g_nativeDialog.active = false;
                 g_nativeDialogActive = false;
+                g_nativeDialogClosedThisFrame = true;
+                ConsumeMouseClick(MOUSE_BUTTON_LEFT);
             }
         }
     }

@@ -24,6 +24,10 @@ static void handleSigint(int) {
 }
 #endif
 
+bool g_hotkeyModalOpenedThisFrame = false;
+bool g_hotkeyWaitingMouseRelease = false;
+float g_hotkeyModalCooldown = 0.0f;
+
 void chayChuongTrinh(TreeDocGia& rootDocGia, DanhSachDauSach& dsDauSach) {
 #ifdef __linux__
     struct sigaction sigintAction = {};
@@ -76,13 +80,27 @@ void chayChuongTrinh(TreeDocGia& rootDocGia, DanhSachDauSach& dsDauSach) {
            && !g_sigintRequested
 #endif
     ) {
+        g_mouseClickConsumedThisFrame = false;
         g_nativeDialogShownThisFrame = false;
+        g_nativeDialogClosedThisFrame = false;
+
+        float frameDt = GetFrameTime();
+        if (g_hotkeyModalCooldown > 0.0f) g_hotkeyModalCooldown -= frameDt;
+        if (!IsMouseButtonDown(MOUSE_BUTTON_LEFT)) g_hotkeyWaitingMouseRelease = false;
+
+        if (stOV.overdueModalCooldown > 0.0f) stOV.overdueModalCooldown -= frameDt;
+        if (!IsMouseButtonDown(MOUSE_BUTTON_LEFT)) stOV.overdueWaitingMouseRelease = false;
+
+        if (stDS.dmsModalCooldown > 0.0f) stDS.dmsModalCooldown -= frameDt;
+        if (!IsMouseButtonDown(MOUSE_BUTTON_LEFT)) stDS.dmsWaitingMouseRelease = false;
+
         g_modalInputLock = showHotkeyHelp || stOV.showFullOverdueModal || stDS.showDMSModal || g_contextMenu.open;
         BeginGuiInputFrame();
         int screenW = GetScreenWidth();
         int screenH = GetScreenHeight();
         Rectangle themeButtonRect = { (float)screenW - 132.0f, 12.0f, 108.0f, 34.0f };
-        if (!IsUIInputBlocked() && IsMouseButtonPressed(MOUSE_BUTTON_LEFT) && CheckCollisionPointRec(GetMousePosition(), themeButtonRect)) {
+        if (!IsUIInputBlocked() && IsMouseClickAvailable(MOUSE_BUTTON_LEFT) && CheckCollisionPointRec(GetMousePosition(), themeButtonRect)) {
+            ConsumeMouseClick(MOUSE_BUTTON_LEFT);
             SetUITheme(!g_lightTheme);
         }
 
@@ -91,6 +109,9 @@ void chayChuongTrinh(TreeDocGia& rootDocGia, DanhSachDauSach& dsDauSach) {
         if (!g_nativeDialogShownThisFrame && !g_datePicker.active && !stOV.showFullOverdueModal && !stDS.showDMSModal &&
             (IsKeyPressed(KEY_F1) || (noInputActive && IsKeyDown(KEY_LEFT_SHIFT) && IsKeyPressed(KEY_SLASH)))) {
             showHotkeyHelp = !showHotkeyHelp;
+            g_hotkeyModalOpenedThisFrame = showHotkeyHelp;
+            g_hotkeyWaitingMouseRelease = false;
+            g_hotkeyModalCooldown = showHotkeyHelp ? 0.15f : 0.0f;
             g_modalInputLock = showHotkeyHelp;
         }
 
@@ -102,17 +123,29 @@ void chayChuongTrinh(TreeDocGia& rootDocGia, DanhSachDauSach& dsDauSach) {
                 g_nativeDialog.onCancel = nullptr;
                 g_nativeDialog.active = false;
                 g_nativeDialogActive = false;
+                g_nativeDialogClosedThisFrame = true;
+                ConsumeMouseClick(MOUSE_BUTTON_LEFT);
                 if (wasConfirm && onCancelCb) {
                     onCancelCb(g_nativeDialog.contextBuffer);
                 }
             } else if (showHotkeyHelp) {
                 showHotkeyHelp = false;
+                g_hotkeyModalCooldown = 0.0f;
+                g_hotkeyWaitingMouseRelease = false;
+                ConsumeMouseClick(MOUSE_BUTTON_LEFT);
             } else if (g_contextMenu.open) {
                 g_contextMenu.open = false;
+                ConsumeMouseClick(MOUSE_BUTTON_LEFT);
             } else if (stOV.showFullOverdueModal) {
                 stOV.showFullOverdueModal = false;
+                stOV.overdueModalCooldown = 0.0f;
+                stOV.overdueWaitingMouseRelease = false;
+                ConsumeMouseClick(MOUSE_BUTTON_LEFT);
             } else if (stDS.showDMSModal) {
                 stDS.showDMSModal = false;
+                stDS.dmsModalCooldown = 0.0f;
+                stDS.dmsWaitingMouseRelease = false;
+                ConsumeMouseClick(MOUSE_BUTTON_LEFT);
             } else if (stDG.activeInputId != -1 || stDS.activeInputId != -1 || stMT.activeInputId != -1) {
                 stDG.activeInputId = -1;
                 stDS.activeInputId = -1;

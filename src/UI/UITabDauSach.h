@@ -381,7 +381,11 @@ inline void renderTabDauSach(TreeDocGia& rootDocGia, DanhSachDauSach& dsDauSach,
             showPopup(POPUP_WARNING, "Cảnh Báo", "Vui lòng click chọn 1 đầu sách trong bảng để xem chi tiết danh mục sách!");
         } else {
             stDS.showDMSModal = true;
+            stDS.dmsModalOpenedThisFrame = true;
+            stDS.dmsWaitingMouseRelease = true;
+            stDS.dmsModalCooldown = 0.20f;
             g_modalInputLock = true;
+            ConsumeMouseClick(MOUSE_BUTTON_LEFT);
         }
     }
 
@@ -531,8 +535,12 @@ inline void renderTabDauSach(TreeDocGia& rootDocGia, DanhSachDauSach& dsDauSach,
             if (IsEnterPressed() || IsKeyPressed(KEY_SPACE)) {
                 if (stDS.selectedIdx >= 0 && stDS.selectedIdx < countHienThi) {
                     stDS.showDMSModal = true;
+                    stDS.dmsModalOpenedThisFrame = true;
+                    stDS.dmsWaitingMouseRelease = false;
+                    stDS.dmsModalCooldown = 0.15f;
                     g_modalInputLock = true;
                     stDS.selectedDmsIdx = -1;
+                    ConsumeMouseClick(MOUSE_BUTTON_LEFT);
                 } else {
                     showPopup(POPUP_WARNING, "Cảnh Báo", "Vui lòng chọn 1 đầu sách trong bảng rồi bấm Enter để xem danh mục sách!");
                 }
@@ -596,18 +604,17 @@ inline void renderTabDauSach(TreeDocGia& rootDocGia, DanhSachDauSach& dsDauSach,
 
         bool dropdownOpen = stDS.viewDropdownOpen || stDS.filterTinhTrangOpen;
         Vector2 mouse = GetMousePosition();
-        float titleEnd = panelRect.x + 195.0f + doRongCotTenSach;
-        int cellField = -1;
-        if (mouse.x >= panelRect.x + 70 && mouse.x < panelRect.x + 185) cellField = 0;
-        else if (mouse.x >= panelRect.x + 195 && mouse.x < titleEnd) cellField = 1;
-        else if (mouse.x >= panelRect.x + panelRect.width - 615 && mouse.x < panelRect.x + panelRect.width - 425) cellField = 2;
-        else if (mouse.x >= panelRect.x + panelRect.width - 415 && mouse.x < panelRect.x + panelRect.width - 285) cellField = 3;
-        else if (mouse.x >= panelRect.x + panelRect.width - 275 && mouse.x < panelRect.x + panelRect.width - 215) cellField = 4;
-        else if (mouse.x >= panelRect.x + panelRect.width - 205 && mouse.x < panelRect.x + panelRect.width - 145) cellField = 5;
-        else if (mouse.x >= panelRect.x + panelRect.width - 135 && mouse.x < panelRect.x + panelRect.width - 25) cellField = 6;
+        int cellField = 0;
+        if (mouse.x < panelRect.x + 190.0f) cellField = 0;
+        else if (mouse.x < panelRect.x + panelRect.width - 520.0f) cellField = 1;
+        else if (mouse.x < panelRect.x + panelRect.width - 350.0f) cellField = 2;
+        else if (mouse.x < panelRect.x + panelRect.width - 245.0f) cellField = 3;
+        else if (mouse.x < panelRect.x + panelRect.width - 175.0f) cellField = 4;
+        else if (mouse.x < panelRect.x + panelRect.width - 95.0f) cellField = 5;
+        else cellField = 6;
 
-        bool rowHovered = CheckCollisionPointRec(mouse, rRect);
-        if (!IsUIInputBlocked() && rowHovered && cellField >= 0 && IsMouseButtonPressed(MOUSE_BUTTON_RIGHT)) {
+        bool rowHovered = (mouse.y >= (float)rY && mouse.y < (float)rY + 32.0f && mouse.x >= panelRect.x + 20 && mouse.x < panelRect.x + panelRect.width - 20);
+        if (!IsUIInputBlocked() && rowHovered && IsMouseButtonPressed(MOUSE_BUTTON_RIGHT)) {
             g_contextMenu.open = true;
             g_contextMenu.position = mouse;
             g_modalInputLock = true;
@@ -616,15 +623,17 @@ inline void renderTabDauSach(TreeDocGia& rootDocGia, DanhSachDauSach& dsDauSach,
             stDS.contextTargetField = cellField;
             stDS.selectedIdx = i;
         }
-        if (!IsUIInputBlocked() && rowHovered && cellField >= 0 && !dropdownOpen && !isEditingThisRow &&
-            IsMouseButtonPressed(MOUSE_BUTTON_LEFT)) {
-            bool doubleClick = IsDoubleClickTarget(2000000 + i * 8 + cellField);
+        if (!IsUIInputBlocked() && rowHovered && !dropdownOpen && !isEditingThisRow &&
+            IsMouseClickAvailable(MOUSE_BUTTON_LEFT)) {
+            ConsumeMouseClick(MOUSE_BUTTON_LEFT);
+            bool doubleClick = IsDoubleClickTarget(2000000 + i);
             stDS.selectedIdx = i;
             stDS.activeInputId = -1;
-            if (doubleClick && cellField >= 1 && cellField <= 5) {
+            if (doubleClick) {
+                int fieldToEdit = (cellField >= 1 && cellField <= 5) ? cellField : 1;
                 batDauSuaDauSach(danhSachHienThi, countHienThi, stDS, i);
-                stDS.editingField = cellField;
-                stDS.activeInputId = 500 + cellField;
+                stDS.editingField = fieldToEdit;
+                stDS.activeInputId = 500 + fieldToEdit;
             }
         }
 
@@ -775,7 +784,14 @@ inline void renderTabDauSach(TreeDocGia& rootDocGia, DanhSachDauSach& dsDauSach,
 
     // Modal danh muc sach
     if (stDS.showDMSModal && stDS.selectedIdx >= 0 && stDS.selectedIdx < countHienThi) {
-        ModalInputScope modalInputScope;
+        if (stDS.dmsWaitingMouseRelease) {
+            if (!IsMouseButtonDown(MOUSE_BUTTON_LEFT)) {
+                stDS.dmsWaitingMouseRelease = false;
+            }
+        }
+        bool allowInteraction = !stDS.dmsModalOpenedThisFrame && !stDS.dmsWaitingMouseRelease && (stDS.dmsModalCooldown <= 0.0f);
+        stDS.dmsModalOpenedThisFrame = false;
+        ModalInputScope modalInputScope(allowInteraction);
 
         float dmsW = timMin(1200.0f, timMax(780.0f, (float)screenW - 80.0f));
         float dmsH = timMin(840.0f, timMax(520.0f, (float)screenH - 60.0f));
@@ -787,6 +803,9 @@ inline void renderTabDauSach(TreeDocGia& rootDocGia, DanhSachDauSach& dsDauSach,
 
         if (clickedClose) {
             stDS.showDMSModal = false;
+            stDS.dmsModalCooldown = 0.0f;
+            stDS.dmsWaitingMouseRelease = false;
+            ConsumeMouseClick(MOUSE_BUTTON_LEFT);
         }
 
         DauSach* dauSachDangChon = danhSachHienThi[stDS.selectedIdx];
@@ -861,14 +880,16 @@ inline void renderTabDauSach(TreeDocGia& rootDocGia, DanhSachDauSach& dsDauSach,
             int stt = skip + k + 1;
             float rowY = (float)dmsTableY + 32.0f + (float)k * 32.0f;
             Rectangle rRect = { dmsX + 24.0f, rowY, dmsW - 48.0f, 28.0f };
+            Rectangle btnThanhLyRect = { dmsX + dmsW - 135.0f, rowY + 2.0f, 85.0f, 24.0f };
 
             bool isDmsSel = (k == stDS.selectedDmsIdx);
             Vector2 mouse = GetMousePosition();
+            bool overBtnThanhLy = (q.trangThai == SACH_CHO_MUON) && CheckCollisionPointRec(mouse, btnThanhLyRect);
             int cellField = -1;
             if (mouse.x >= dmsX + 85.0f && mouse.x < dmsX + 240.0f) cellField = 0;
             else if (mouse.x >= dmsX + 260.0f && mouse.x < dmsX + dmsW - 270.0f) cellField = 1;
             else if (mouse.x >= dmsX + dmsW - 270.0f && mouse.x < dmsX + dmsW - 45.0f) cellField = 2;
-            if (!IsUIInputBlocked() && CheckCollisionPointRec(mouse, rRect) && cellField >= 0 && IsMouseButtonPressed(MOUSE_BUTTON_RIGHT)) {
+            if (!IsUIInputBlocked() && !overBtnThanhLy && CheckCollisionPointRec(mouse, rRect) && cellField >= 0 && IsMouseButtonPressed(MOUSE_BUTTON_RIGHT)) {
                 g_contextMenu.open = true;
                 g_contextMenu.position = mouse;
                 g_modalInputLock = true;
@@ -877,7 +898,8 @@ inline void renderTabDauSach(TreeDocGia& rootDocGia, DanhSachDauSach& dsDauSach,
                 saoChepChuoi(stDS.contextTargetMaSach, q.maSach, sizeof(stDS.contextTargetMaSach));
                 stDS.selectedDmsIdx = k;
             }
-            if (!IsUIInputBlocked() && CheckCollisionPointRec(GetMousePosition(), rRect) && IsMouseButtonPressed(MOUSE_BUTTON_LEFT)) {
+            if (!IsUIInputBlocked() && !overBtnThanhLy && CheckCollisionPointRec(mouse, rRect) && IsMouseClickAvailable(MOUSE_BUTTON_LEFT)) {
+                ConsumeMouseClick(MOUSE_BUTTON_LEFT);
                 stDS.selectedDmsIdx = k;
                 stDS.activeInputId = -1;
             }
@@ -897,7 +919,7 @@ inline void renderTabDauSach(TreeDocGia& rootDocGia, DanhSachDauSach& dsDauSach,
             bool doThanhLyThis = false;
             if (q.trangThai == SACH_CHO_MUON) {
                 DrawTextEx(g_fontBold, "0: Chưa cho mượn", { dmsX + dmsW - 260.0f, rowY + 6.0f }, 13.5f, 1.0f, C_SUCCESS);
-                if (GuiButton({ dmsX + dmsW - 135.0f, rowY + 2.0f, 85.0f, 24.0f }, "Thanh Lý", C_PANEL_ALT, C_DANGER, 12.5f, true, 0.35f)) {
+                if (GuiButton(btnThanhLyRect, "Thanh Lý", C_PANEL_ALT, C_DANGER, 12.5f, true, 0.35f)) {
                     doThanhLyThis = true;
                 }
                 if (triggerThanhLy && isDmsSel) {
@@ -968,6 +990,9 @@ inline void renderTabDauSach(TreeDocGia& rootDocGia, DanhSachDauSach& dsDauSach,
         if (GuiDialogButton({ dmsX + dmsW - 130.0f, (float)addDmsY + 2.0f, 106.0f, 28.0f }, "Đóng (ESC)", C_PRIMARY, Color{ 255, 255, 255, 255 }, Color{ 0, 0, 0, 0 }, 13.0f, true, 0.35f) ||
             (!g_contextMenu.open && IsKeyPressed(KEY_ESCAPE))) {
             stDS.showDMSModal = false;
+            stDS.dmsModalCooldown = 0.0f;
+            stDS.dmsWaitingMouseRelease = false;
+            ConsumeMouseClick(MOUSE_BUTTON_LEFT);
         }
 
         if (g_contextMenu.open && stDS.contextMenuKind == 2) {

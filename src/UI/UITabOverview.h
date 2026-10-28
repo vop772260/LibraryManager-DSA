@@ -213,8 +213,12 @@ inline void renderTabOverview(TreeDocGia& rootDocGia, DanhSachDauSach& dsDauSach
     if (!stTQ.showFullOverdueModal) {
         if (GuiButton({ vungKhungPhai.x + vungKhungPhai.width - 146.0f, vungKhungPhai.y + 12.0f, 134.0f, 30.0f }, btnAllTxt, btnAllBg, C_TEXT, 12, true, 0.35f)) {
             stTQ.showFullOverdueModal = true;
+            stTQ.overdueModalOpenedThisFrame = true;
+            stTQ.overdueWaitingMouseRelease = true;
+            stTQ.overdueModalCooldown = 0.20f;
             stTQ.overduePage = 0;
             g_modalInputLock = true;
+            ConsumeMouseClick(MOUSE_BUTTON_LEFT);
         }
     }
 
@@ -259,7 +263,14 @@ inline void renderTabOverview(TreeDocGia& rootDocGia, DanhSachDauSach& dsDauSach
     // MODAL DANH SACH DOC GIA MUON QUA HAN
     // ====================================================================
     if (stTQ.showFullOverdueModal) {
-        ModalInputScope modalInputScope;
+        if (stTQ.overdueWaitingMouseRelease) {
+            if (!IsMouseButtonDown(MOUSE_BUTTON_LEFT)) {
+                stTQ.overdueWaitingMouseRelease = false;
+            }
+        }
+        bool allowInteraction = !stTQ.overdueModalOpenedThisFrame && !stTQ.overdueWaitingMouseRelease && (stTQ.overdueModalCooldown <= 0.0f);
+        stTQ.overdueModalOpenedThisFrame = false;
+        ModalInputScope modalInputScope(allowInteraction);
 
         float chieuRongModal = timMin(1560.0f, timMax(960.0f, (float)screenW - 80.0f));
         float chieuCaoModal = timMin(920.0f, timMax(540.0f, (float)screenH - 60.0f));
@@ -271,6 +282,9 @@ inline void renderTabOverview(TreeDocGia& rootDocGia, DanhSachDauSach& dsDauSach
 
         if (clickedClose || IsKeyPressed(KEY_ESCAPE)) {
             stTQ.showFullOverdueModal = false;
+            stTQ.overdueModalCooldown = 0.0f;
+            stTQ.overdueWaitingMouseRelease = false;
+            ConsumeMouseClick(MOUSE_BUTTON_LEFT);
         }
 
         // Tieu de Modal
@@ -363,6 +377,9 @@ inline void renderTabOverview(TreeDocGia& rootDocGia, DanhSachDauSach& dsDauSach
         }
         if (GuiDialogButton({ toaDoXModal + chieuRongModal - 128.0f, toaDoYModal + chieuCaoModal - 47.0f, 104.0f, 32.0f }, "Đóng (ESC)", C_PRIMARY, Color{ 255, 255, 255, 255 }, Color{ 0, 0, 0, 0 }, 13.0f, true, 0.35f) || IsKeyPressed(KEY_ESCAPE)) {
             stTQ.showFullOverdueModal = false;
+            stTQ.overdueModalCooldown = 0.0f;
+            stTQ.overdueWaitingMouseRelease = false;
+            ConsumeMouseClick(MOUSE_BUTTON_LEFT);
         }
     }
 }

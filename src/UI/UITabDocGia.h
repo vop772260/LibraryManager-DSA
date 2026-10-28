@@ -491,16 +491,16 @@ inline void renderTabDocGia(TreeDocGia& rootDocGia, StateDocGia& stDG, Rectangle
         bool dropdownOpen = stDG.phaiDropdownOpen || stDG.trangThaiDropdownOpen || stDG.sortDropdownOpen ||
                             stDG.filterPhaiOpen || stDG.filterTrangThaiOpen || stDG.filterMuonOpen;
         Vector2 mouse = GetMousePosition();
-        int cellField = -1;
-        if (mouse.x >= panelRect.x + 70 && mouse.x < panelRect.x + 160) cellField = 0;
-        else if (mouse.x >= panelRect.x + 180 && mouse.x < panelRect.x + 360) cellField = 1;
-        else if (mouse.x >= panelRect.x + 380 && mouse.x < panelRect.x + 490) cellField = 2;
-        else if (mouse.x >= panelRect.x + 505 && mouse.x < panelRect.x + 590) cellField = 3;
-        else if (mouse.x >= panelRect.x + 600 && mouse.x < panelRect.x + 730) cellField = 4;
-        else if (mouse.x >= panelRect.x + 735 && mouse.x < panelRect.x + 820) cellField = 5;
+        int cellField = 0;
+        if (mouse.x < panelRect.x + 170.0f) cellField = 0;
+        else if (mouse.x < panelRect.x + 370.0f) cellField = 1;
+        else if (mouse.x < panelRect.x + 500.0f) cellField = 2;
+        else if (mouse.x < panelRect.x + 595.0f) cellField = 3;
+        else if (mouse.x < panelRect.x + 735.0f) cellField = 4;
+        else cellField = 5;
 
-        bool rowHovered = CheckCollisionPointRec(mouse, rRect);
-        if (!IsUIInputBlocked() && rowHovered && cellField >= 0 && IsMouseButtonPressed(MOUSE_BUTTON_RIGHT)) {
+        bool rowHovered = (mouse.y >= (float)toaDoYHang && mouse.y < (float)toaDoYHang + 34.0f && mouse.x >= panelRect.x + 20 && mouse.x < panelRect.x + panelRect.width - 20);
+        if (!IsUIInputBlocked() && rowHovered && IsMouseButtonPressed(MOUSE_BUTTON_RIGHT)) {
             g_contextMenu.open = true;
             g_contextMenu.position = mouse;
             g_modalInputLock = true;
@@ -508,17 +508,19 @@ inline void renderTabDocGia(TreeDocGia& rootDocGia, StateDocGia& stDG, Rectangle
             stDG.contextTargetField = cellField;
             stDG.selectedMaThe = docGiaHienTai->maThe;
         }
-        if (!IsUIInputBlocked() && rowHovered && cellField >= 0 && !dropdownOpen && !isEditingThisRow &&
-            IsMouseButtonPressed(MOUSE_BUTTON_LEFT)) {
-            bool doubleClick = IsDoubleClickTarget(1000000 + docGiaHienTai->maThe * 8 + cellField);
+        if (!IsUIInputBlocked() && rowHovered && !dropdownOpen && !isEditingThisRow &&
+            IsMouseClickAvailable(MOUSE_BUTTON_LEFT)) {
+            ConsumeMouseClick(MOUSE_BUTTON_LEFT);
+            bool doubleClick = IsDoubleClickTarget(1000000 + docGiaHienTai->maThe);
             stDG.selectedMaThe = docGiaHienTai->maThe;
             stDG.activeInputId = -1;
-            if (doubleClick && cellField >= 1 && cellField <= 4) {
+            if (doubleClick) {
+                int fieldToEdit = (cellField >= 1 && cellField <= 4) ? cellField : 1;
                 batDauSuaDocGia(rootDocGia, stDG, docGiaHienTai->maThe);
-                stDG.editingField = cellField;
-                if (cellField == 1) stDG.activeInputId = 201;
-                else if (cellField == 2) stDG.activeInputId = 202;
-                else if (cellField == 3) stDG.phaiDropdownOpen = true;
+                stDG.editingField = fieldToEdit;
+                if (fieldToEdit == 1) stDG.activeInputId = 201;
+                else if (fieldToEdit == 2) stDG.activeInputId = 202;
+                else if (fieldToEdit == 3) stDG.phaiDropdownOpen = true;
                 else stDG.trangThaiDropdownOpen = true;
             }
         }

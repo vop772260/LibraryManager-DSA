@@ -116,17 +116,33 @@ struct DatePickerState {
 };
 extern DatePickerState g_datePicker;
 extern bool g_nativeDialogActive;
+extern bool g_hotkeyModalOpenedThisFrame;
+extern bool g_hotkeyWaitingMouseRelease;
+extern float g_hotkeyModalCooldown;
+inline bool g_nativeDialogClosedThisFrame = false;
+inline bool g_mouseClickConsumedThisFrame = false;
+
+inline bool IsMouseClickAvailable(int button = MOUSE_BUTTON_LEFT) {
+    if (button == MOUSE_BUTTON_LEFT && g_mouseClickConsumedThisFrame) return false;
+    return IsMouseButtonPressed(button);
+}
+
+inline void ConsumeMouseClick(int button = MOUSE_BUTTON_LEFT) {
+    if (button == MOUSE_BUTTON_LEFT) {
+        g_mouseClickConsumedThisFrame = true;
+    }
+}
 
 inline bool IsUIInputBlocked() {
     if (g_nativeDialogControlsEnabled) return false;
-    if (g_nativeDialogActive || g_nativeDialogShownThisFrame) return true;
+    if (g_nativeDialogActive || g_nativeDialogShownThisFrame || g_nativeDialogClosedThisFrame) return true;
     if (g_contextMenu.open) return !g_contextMenuControlsEnabled;
     return !g_modalControlsEnabled && (g_modalInputLock || g_datePicker.active);
 }
 
 struct ModalInputScope {
     bool previous = g_modalControlsEnabled;
-    ModalInputScope() { g_modalControlsEnabled = true; }
+    ModalInputScope(bool enabled = true) { g_modalControlsEnabled = enabled; }
     ~ModalInputScope() { g_modalControlsEnabled = previous; }
 };
 

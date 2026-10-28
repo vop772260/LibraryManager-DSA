@@ -84,6 +84,9 @@ struct StateDauSach {
     char editSoTrang[7] = "";
 
     bool showDMSModal = false;          // Modal xem chi tiet danh muc sach
+    bool dmsModalOpenedThisFrame = false;
+    bool dmsWaitingMouseRelease = false;
+    float dmsModalCooldown = 0.0f;
     int  selectedDmsIdx = -1;           // Ban sao sach dang chon trong modal DMS
     char addDmsSoLuong[5] = "1";
     char addDmsViTri[MAX_VITRI] = "A-01";
@@ -116,6 +119,9 @@ struct StateMuonTra {
 // Trang thai Tab Tong Quan & Bao Cao
 struct StateOverview {
     bool showFullOverdueModal = false;  // Man hinh rieng xem toan bo doc gia qua han
+    bool overdueModalOpenedThisFrame = false;
+    bool overdueWaitingMouseRelease = false;
+    float overdueModalCooldown = 0.0f;
     int  overduePage = 0;
     int  overduePageSize = 10;
     bool dirty = true;

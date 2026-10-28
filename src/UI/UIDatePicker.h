@@ -22,6 +22,7 @@ inline void OpenDatePicker(char* boDemNgayDich, Rectangle btnRect) {
     }
     g_datePicker.active = true;
     g_datePicker.openedThisFrame = true;
+    ConsumeMouseClick();
     g_datePicker.targetBuffer = boDemNgayDich;
     g_datePicker.anchorBtnRect = btnRect;
     Date ngayHienTai = layNgayHienTai();
@@ -85,10 +86,11 @@ inline void GuiDatePickerOverlay() {
         g_datePicker.openedThisFrame = false;
     } else {
         if (IsKeyPressed(KEY_ESCAPE) ||
-            (IsMouseButtonPressed(MOUSE_BUTTON_LEFT) &&
+            (IsMouseClickAvailable(MOUSE_BUTTON_LEFT) &&
              !CheckCollisionPointRec(mousePos, panel) &&
              !CheckCollisionPointRec(mousePos, g_datePicker.anchorBtnRect))) {
             g_datePicker.active = false;
+            ConsumeMouseClick(MOUSE_BUTTON_LEFT);
             return;
         }
     }
@@ -247,9 +249,10 @@ inline void GuiDatePickerOverlay() {
                    { cellRect.x + (cellRect.width - dSize.x) / 2.0f, cellRect.y + (cellRect.height - dSize.y) / 2.0f },
                    14.0f, 1.0f, cellFg);
 
-        if (!isFuture && cellHovered && IsMouseButtonPressed(MOUSE_BUTTON_LEFT)) {
+        if (!isFuture && cellHovered && IsMouseClickAvailable(MOUSE_BUTTON_LEFT)) {
             snprintf(g_datePicker.targetBuffer, 20, "%02d/%02d/%04d", d, g_datePicker.viewMonth, g_datePicker.viewYear);
             g_datePicker.active = false;
+            ConsumeMouseClick(MOUSE_BUTTON_LEFT);
         }
     }
 
@@ -262,6 +265,7 @@ inline void GuiDatePickerOverlay() {
     if (GuiButton({ pX + 12.0f, todayY, pW - 24.0f, 28.0f }, todayStr, C_PANEL_ALT, C_PRIMARY, 13.0f, true, 0.35f)) {
         snprintf(g_datePicker.targetBuffer, 20, "%02d/%02d/%04d", curToday.ngay, curToday.thang, curToday.nam);
         g_datePicker.active = false;
+        ConsumeMouseClick(MOUSE_BUTTON_LEFT);
     }
 }
 
