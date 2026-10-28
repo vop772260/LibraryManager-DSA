@@ -13,14 +13,16 @@
 // Tim kiem doc gia theo Ma the (Tra ve con tro NodeDocGia)
 NodeDocGia* timKiemDocGia(TreeDocGia nutGoc, int maTheCanTim);
 
+// Cap nhat moc so nut toi da cua cay doc gia phuc vu can bang Scapegoat Tree
+void capNhatMaxSoNutDocGia(TreeDocGia nutGoc);
+
 // Sinh danh sach so nguyen theo trung vi tung tang tu trai sang phai (Level-order bang Queue)
 int* sinhSoNguyenTuDong(int giaTriNhoNhat, int giaTriLonNhat);
 
 // Quan ly mang phat sinh ma the tu dong theo trung vi
-extern int dsMaTheTrungVi[MAX_DOCGIA];
-extern int conTroMaThe;
-extern bool daKhoiTaoDsMaThe;
 void khoiTaoDanhSachMaThe();
+bool docTrangThaiMaThe(FILE* f);
+void ghiTrangThaiMaThe(FILE* f);
 
 // Kiem tra xem he thong con ma the kha dung de cap moi hay khong
 bool conMaTheKhaDung();
@@ -44,8 +46,7 @@ bool nhapVaoDocGia(TreeDocGia* conTroGoc, const char* hoDocGia, const char* tenD
 // Kiem tra xem doc gia co the xoa duoc hay khong (ton tai va chua tung co lich su muon tra)
 bool coTheXoaDocGia(TreeDocGia nutGoc, int maThe, char* thongBaoLoi = nullptr, int doDaiLoiToiDa = 0);
 
-// Xoa doc gia theo Ma the (Chi cho phep xoa khi doc gia chua tung co lich su muon tra)
-// Tra false neu khong tim thay hoac doc gia da tung phat sinh giao dich muon/tra/bao mat.
+// Xoa doc gia theo Ma the tren cay BST
 bool xoaDocGiaTheoMa(TreeDocGia* conTroGoc, int maTheCanXoa, char* thongBaoLoi = nullptr, int doDaiLoiToiDa = 0);
 
 // Hieu chinh thong tin doc gia voi du lieu truyen vao (khong cho chinh sua ma the)
@@ -68,15 +69,6 @@ struct SuggestDocGia {
 
 // Tim danh sach goi y doc gia theo ma the hoac ho ten
 void timGoiYDocGia(TreeDocGia nutGoc, const char* tuKhoa, SuggestDocGia* danhSachGoiY, int soLuongToiDa, int& soLuongTimDuoc);
-
-// Duyet toan bo cay doc gia theo thu tu LNR (In-Order)
-template <typename ThaoTac>
-void duyetCayDocGia(TreeDocGia nutGoc, ThaoTac thaoTac) {
-    if (nutGoc == nullptr) return;
-    duyetCayDocGia(nutGoc->pLeft, thaoTac);
-    thaoTac(nutGoc->data);
-    duyetCayDocGia(nutGoc->pRight, thaoTac);
-}
 
 // Chuyen toan bo con tro doc gia tu cay BST sang mang tam
 // (duyet LNR nen mang co thu tu MA THE TANG DAN)

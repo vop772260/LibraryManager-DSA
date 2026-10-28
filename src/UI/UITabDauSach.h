@@ -418,25 +418,25 @@ inline void renderTabDauSach(TreeDocGia& rootDocGia, DanhSachDauSach& dsDauSach,
         DrawTextEx(g_fontBold, "Lọc:", { panelRect.x + 30, filterBarY + 8 }, 13.0f, 1.0f, C_PRIMARY);
     }
 
-    // 1. Loc ISBN
+    // Loc ISBN
     GuiTextInput({ panelRect.x + 70, filterBarY + 3, 115, 26 }, stDS.filterISBN, MAX_ISBN, 401, stDS.activeInputId, "");
 
-    // 2. Loc Ten sach
+    // Loc Ten sach
     GuiTextInput({ panelRect.x + 195, filterBarY + 3, doRongCotTenSach, 26 }, stDS.filterTenSach, MAX_TENSACH, 402, stDS.activeInputId, "");
 
-    // 3. Loc The loai
+    // Loc The loai
     GuiTextInput({ panelRect.x + panelRect.width - 615, filterBarY + 3, 190, 26 }, stDS.filterTheLoai, MAX_THELOAI, 403, stDS.activeInputId, "");
 
-    // 4. Loc Tac gia
+    // Loc Tac gia
     GuiTextInput({ panelRect.x + panelRect.width - 415, filterBarY + 3, 130, 26 }, stDS.filterTacGia, MAX_TACGIA, 404, stDS.activeInputId, "");
 
-    // 5. Loc Nam XB
+    // Loc Nam XB
     GuiTextInput({ panelRect.x + panelRect.width - 275, filterBarY + 3, 60, 26 }, stDS.filterNamXB, (int)sizeof(stDS.filterNamXB), 405, stDS.activeInputId, "", true);
 
-    // 6. Loc So Trang
+    // Loc So Trang
     GuiTextInput({ panelRect.x + panelRect.width - 205, filterBarY + 3, 60, 26 }, stDS.filterSoTrang, (int)sizeof(stDS.filterSoTrang), 406, stDS.activeInputId, "", true);
 
-    // 7. Loc Tinh trang sach (Con / Het)
+    // Loc Tinh trang sach (Con / Het)
     const char* const filterTinhTrangOpts[] = { "Tất cả", "Còn sách", "Hết sách" };
     Rectangle filterTinhTrangRect = { panelRect.x + panelRect.width - 135.0f, filterBarY + 3, 110.0f, 26.0f };
     bool trangThaiMenuTinhTrangCu = stDS.filterTinhTrangOpen;
@@ -498,7 +498,7 @@ inline void renderTabDauSach(TreeDocGia& rootDocGia, DanhSachDauSach& dsDauSach,
             }
         } else if (stDS.activeInputId == -1) {
             // Khi khong co o input nao dang focus:
-            // 1. Phim mui ten Len / Xuong: Chon dong dau sach trong bang
+            // Phim mui ten Len / Xuong: Chon dong dau sach trong bang
             if (countHienThi > 0) {
                 if (IsKeyPressed(KEY_DOWN) || IsKeyPressedRepeat(KEY_DOWN)) {
                     if (stDS.selectedIdx < 0) stDS.selectedIdx = startIdx;
@@ -531,7 +531,7 @@ inline void renderTabDauSach(TreeDocGia& rootDocGia, DanhSachDauSach& dsDauSach,
                 }
             }
 
-            // 2. Enter hoac Space: Mo chi tiet Danh Muc Sach
+            // Enter hoac Space: Mo chi tiet Danh Muc Sach
             if (IsEnterPressed() || IsKeyPressed(KEY_SPACE)) {
                 if (stDS.selectedIdx >= 0 && stDS.selectedIdx < countHienThi) {
                     stDS.showDMSModal = true;
@@ -546,7 +546,7 @@ inline void renderTabDauSach(TreeDocGia& rootDocGia, DanhSachDauSach& dsDauSach,
                 }
             }
 
-            // 3. F2 hoac Ctrl + E: Sua dau sach
+            // F2 hoac Ctrl + E: Sua dau sach
             if (IsKeyPressed(KEY_F2) || (ctrl && IsKeyPressed(KEY_E))) {
                 if (stDS.selectedIdx >= 0 && stDS.selectedIdx < countHienThi) {
                     batDauSuaDauSach(danhSachHienThi, countHienThi, stDS, stDS.selectedIdx);
@@ -555,7 +555,7 @@ inline void renderTabDauSach(TreeDocGia& rootDocGia, DanhSachDauSach& dsDauSach,
                 }
             }
 
-            // 4. Delete hoac Ctrl + D: Xoa dau sach
+            // Delete hoac Ctrl + D: Xoa dau sach
             if (IsKeyPressed(KEY_DELETE) || (ctrl && IsKeyPressed(KEY_D))) {
                 if (stDS.selectedIdx >= 0 && stDS.selectedIdx < countHienThi) {
                     thucHienXoaDauSach(rootDocGia, dsDauSach, danhSachHienThi, countHienThi, stDS, stDS.selectedIdx);
@@ -564,7 +564,7 @@ inline void renderTabDauSach(TreeDocGia& rootDocGia, DanhSachDauSach& dsDauSach,
                 }
             }
 
-            // 5. Ctrl + N hoac Insert: Them moi dau sach
+            // Ctrl + N hoac Insert: Them moi dau sach
             if ((ctrl && IsKeyPressed(KEY_N)) || IsKeyPressed(KEY_INSERT)) {
                 if (dsDauSach.n >= MAX_DAUSACH) {
                     showPopup(POPUP_ERROR, "Lỗi", "Hệ thống đã đạt giới hạn tối đa đầu sách (10.000 đầu sách)!\nKhông thể thêm mới sách.");
@@ -581,12 +581,12 @@ inline void renderTabDauSach(TreeDocGia& rootDocGia, DanhSachDauSach& dsDauSach,
                 }
             }
 
-            // 6. Ctrl + F: Focus nhanh vao bo loc
+            // Ctrl + F: Focus nhanh vao bo loc
             if (ctrl && IsKeyPressed(KEY_F)) {
                 stDS.activeInputId = 401; // Loc ISBN
             }
 
-            // 7. F5 hoac Ctrl + R: Reset bo loc
+            // F5 hoac Ctrl + R: Reset bo loc
             if (IsKeyPressed(KEY_F5) || (ctrl && IsKeyPressed(KEY_R))) {
                 xoaBoLocDauSach(stDS);
             }

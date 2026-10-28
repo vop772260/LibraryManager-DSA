@@ -1,7 +1,7 @@
 #include "DocGia.h"
 #include "../Library/SortUtil.h"
 
-// 1. TIM KIEM DOC GIA THEO MA THE TREN CAY BST
+// TIM KIEM DOC GIA THEO MA THE TREN CAY BST
 
 NodeDocGia* timKiemDocGia(TreeDocGia nutGoc, int maTheCanTim) {
     if (nutGoc == nullptr) return nullptr;
@@ -14,7 +14,7 @@ NodeDocGia* timKiemDocGia(TreeDocGia nutGoc, int maTheCanTim) {
     }
 }
 
-// 2. PHAT SINH SO NGUYEN THEO TRUNG VI TUNG TANG (LEVEL-ORDER)
+// PHAT SINH SO NGUYEN THEO TRUNG VI TUNG TANG (LEVEL-ORDER)
 struct KhoangGiaTri {
     int giaTriDau;
     int giaTriCuoi;
@@ -49,10 +49,10 @@ int* sinhSoNguyenTuDong(int giaTriNhoNhat, int giaTriLonNhat) {
     return danhSachSo;
 }
 
-// 3. QUAN LY MANG MA THE VA PHAT SINH MA THE TU DONG
-int dsMaTheTrungVi[MAX_DOCGIA] = {0};
-int conTroMaThe = 0;
-bool daKhoiTaoDsMaThe = false;
+// QUAN LY MANG MA THE VA PHAT SINH MA THE TU DONG
+static int dsMaTheTrungVi[MAX_DOCGIA] = {0};
+static int conTroMaThe = 0;
+static bool daKhoiTaoDsMaThe = false;
 
 void khoiTaoDanhSachMaThe() {
     if (daKhoiTaoDsMaThe) return;
@@ -65,6 +65,35 @@ void khoiTaoDanhSachMaThe() {
     }
     conTroMaThe = 0;
     daKhoiTaoDsMaThe = true;
+}
+
+bool docTrangThaiMaThe(FILE* file) {
+    if (!file) {
+        khoiTaoDanhSachMaThe();
+        return false;
+    }
+    int conTro = 0;
+    if (fscanf(file, "%d", &conTro) != 1) {
+        khoiTaoDanhSachMaThe();
+        return false;
+    }
+    for (int i = 0; i < MAX_DOCGIA; ++i) {
+        if (fscanf(file, "%d", &dsMaTheTrungVi[i]) != 1) {
+            khoiTaoDanhSachMaThe();
+            return false;
+        }
+    }
+    conTroMaThe = (conTro >= 0 && conTro <= MAX_DOCGIA) ? conTro : 0;
+    daKhoiTaoDsMaThe = true;
+    return true;
+}
+
+void ghiTrangThaiMaThe(FILE* file) {
+    if (!file) return;
+    fprintf(file, "%d\n", conTroMaThe);
+    for (int i = 0; i < MAX_DOCGIA; ++i) {
+        fprintf(file, "%d%c", dsMaTheTrungVi[i], (i == MAX_DOCGIA - 1) ? '\n' : ' ');
+    }
 }
 
 bool conMaTheKhaDung() {
@@ -116,6 +145,15 @@ void canBangCay(TreeDocGia& nutGoc) {
     caySangMang(nutGoc, mangDocGia, soLuong);
     nutGoc = mangSangCay(mangDocGia, 0, soLuong - 1);
     delete[] mangDocGia;
+}
+
+static int maxSoNutDocGia = 0;
+
+void capNhatMaxSoNutDocGia(TreeDocGia nutGoc) {
+    int soNut = demSoLuongDocGia(nutGoc);
+    if (soNut > maxSoNutDocGia) {
+        maxSoNutDocGia = soNut;
+    }
 }
 
 // Chieu cao toi da cho phep theo so luong nut (voi alpha = 2/3: hMax ~ floor(log_{1.5}(N)))
@@ -175,7 +213,14 @@ bool themDocGiaVaoCay(TreeDocGia* conTroGoc, NodeDocGia* nutDocGiaMoi) {
     int doSauNutMoi = 0;
     bool daCanBang = false;
 
-    return chenScapegoatDeQuy(*conTroGoc, nutDocGiaMoi, 0, chieuCaoToiDa, doSauNutMoi, daCanBang);
+    bool thanhCong = chenScapegoatDeQuy(*conTroGoc, nutDocGiaMoi, 0, chieuCaoToiDa, doSauNutMoi, daCanBang);
+    if (thanhCong) {
+        int soNutMoi = tongSoNutHienTai + 1;
+        if (soNutMoi > maxSoNutDocGia) {
+            maxSoNutDocGia = soNutMoi;
+        }
+    }
+    return thanhCong;
 }
 
 // QUAN LY THE DOC GIA (THEM / XOA / HIEU CHINH)
@@ -310,13 +355,17 @@ bool xoaDocGiaTheoMa(TreeDocGia* conTroGoc, int maTheCanXoa, char* thongBaoLoi, 
         return false;
     }
 
-    if (!coTheXoaDocGia(*conTroGoc, maTheCanXoa, thongBaoLoi, doDaiLoiToiDa)) {
+    if (!xoaDocGiaDeQuy(conTroGoc, maTheCanXoa)) {
+        ganThongBaoLoi(thongBaoLoi, doDaiLoiToiDa, "Không tìm thấy hoặc không thể xóa thẻ độc giả khỏi hệ thống!");
         return false;
     }
 
-    if (!xoaDocGiaDeQuy(conTroGoc, maTheCanXoa)) {
-        ganThongBaoLoi(thongBaoLoi, doDaiLoiToiDa, "Không thể xóa thẻ độc giả khỏi hệ thống!");
-        return false;
+    // Co che can bang De the toi (Scapegoat Tree) khi xoa:
+    // Khi so nut giam xuong duoi 2/3 so nut lon nhat tung dat duoc -> cay bi lech do xoa nhieu -> tai can bang cay
+    int soNutConLai = demSoLuongDocGia(*conTroGoc);
+    if (maxSoNutDocGia > 0 && soNutConLai < (2 * maxSoNutDocGia) / 3) {
+        canBangCay(*conTroGoc);
+        maxSoNutDocGia = soNutConLai;
     }
 
     return true;

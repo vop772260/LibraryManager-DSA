@@ -121,28 +121,6 @@ inline int tinhSoNgayQuaHan(const Date& ngayMuon, const Date& ngayHienTai, int s
     return 0;
 }
 
-// --- CONG / TRU SO NGAY VAO MOT DATE (HO TRO CA SO NGAY AM VA DUONG) ---
-inline Date congNgay(Date ngayGoc, int soNgay) {
-    ngayGoc.ngay += soNgay;
-    while (ngayGoc.ngay > soNgayTrongThang(ngayGoc.thang, ngayGoc.nam)) {
-        ngayGoc.ngay -= soNgayTrongThang(ngayGoc.thang, ngayGoc.nam);
-        ngayGoc.thang++;
-        if (ngayGoc.thang > 12) {
-            ngayGoc.thang = 1;
-            ngayGoc.nam++;
-        }
-    }
-    while (ngayGoc.ngay <= 0) {
-        ngayGoc.thang--;
-        if (ngayGoc.thang < 1) {
-            ngayGoc.thang = 12;
-            ngayGoc.nam--;
-        }
-        ngayGoc.ngay += soNgayTrongThang(ngayGoc.thang, ngayGoc.nam);
-    }
-    return ngayGoc;
-}
-
 // --- DINH DANG NGAY THANH CHUOI "DD/MM/YYYY" ---
 inline void dinhDangNgay(const Date& ngayCanDinhDang, char* chuoiKetQua, int doDaiToiDa = 12) {
     if (chuoiKetQua == nullptr || doDaiToiDa < 11) return;

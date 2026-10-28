@@ -12,10 +12,10 @@
 #include "../DocGia/DocGia.h"
 
 // Tim luot muon dang muon (trangThai == 0) theo ma sach
-NodeMuonTra* timMuonTraDangMuon(NodeMuonTra* danhSachMuonTra, const char* maSach);
+NodeMuonTra* timMuonTraDangMuon(DanhSachMuonTra danhSachMuonTra, const char* maSach);
 
 // Them luot muon vao dau danh sach lien ket (tra ve false neu cap phat bo nho that bai)
-bool themMuonTraVaoDau(NodeMuonTra*& danhSachMuonTra, const MuonTra& thongTinMuonTra);
+bool themMuonTraVaoDau(DanhSachMuonTra& danhSachMuonTra, const MuonTra& thongTinMuonTra);
 
 // Kiem tra dieu kien muon sach cua doc gia (the hoat dong, khong giu sach qua han > 7 ngay, chua muon toi da 3 cuon, khong no sach bao mat)
 bool kiemTraDieuKienMuon(const TheDocGia& theDocGia, const Date& ngayHienTai, char* thongBaoLoi = nullptr, int doDaiLoiToiDa = 0);
@@ -50,7 +50,17 @@ bool thucHienBaoMatSach(TreeDocGia rootDocGia, DanhSachDauSach& dsDauSach, int m
 // Nghiep vu: Boi thuong sach da bao mat (tat toan sach mat de mo khoa quyen muon sach)
 bool thucHienBoiThuongMatSach(TreeDocGia rootDocGia, int maThe, const char* maSach, char* thongBaoLoi = nullptr, int doDaiLoiToiDa = 0);
 
+// Kiem tra cuon sach thuoc dau sach co dang duoc muon hay khong
+bool dauSachDangMuon(const DauSach* dauSach);
+
+// Kiem tra doc gia co lich su muon tra (dang muon, da tra hoac bao mat) hay chua
+bool docGiaCoLichSuMuonTra(const TheDocGia& theDocGia);
+
 // Kiem tra dau sach (theo ISBN) co bat ky ban sao nao tung phat sinh lich su muon tra trong cay doc gia khong
 bool kiemTraDauSachCoTrongLichSu(TreeDocGia nutGocDocGia, const char* isbn);
+
+// Doc va ghi lich su muon tra vao tep tin
+bool docDanhSachMuonTraFile(FILE* f, DanhSachMuonTra& dsMuonTra, int soLuotMuon);
+void ghiDanhSachMuonTraFile(FILE* f, DanhSachMuonTra dsMuonTra);
 
 #endif // MUONTRA_H

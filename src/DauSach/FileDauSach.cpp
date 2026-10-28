@@ -3,30 +3,6 @@
 #include <cstring>
 #include <cstdlib>
 
-static int tachCacTruongDauSach(char* dong, char* cacTruong[], int maxTruong, char delim = '|') {
-    if (dong == nullptr || cacTruong == nullptr || maxTruong <= 0) return 0;
-    int soTruong = 0;
-    cacTruong[soTruong++] = dong;
-    for (int i = 0; dong[i] != '\0'; ++i) {
-        if (dong[i] == delim) {
-            dong[i] = '\0';
-            if (soTruong < maxTruong) {
-                cacTruong[soTruong++] = dong + i + 1;
-            }
-        }
-    }
-    return soTruong;
-}
-
-static bool docDongTepTin(FILE* f, char* buffer, int maxLen) {
-    if (!fgets(buffer, maxLen, f)) return false;
-    int len = (int)strlen(buffer);
-    while (len > 0 && (buffer[len - 1] == '\r' || buffer[len - 1] == '\n')) {
-        buffer[--len] = '\0';
-    }
-    return true;
-}
-
 bool docFileDauSach(DanhSachDauSach& dsDauSach, const char* tenTepTin) {
     FILE* file = fopen(tenTepTin, "r");
     if (!file) return false;
@@ -50,7 +26,7 @@ bool docFileDauSach(DanhSachDauSach& dsDauSach, const char* tenTepTin) {
         }
 
         char* cacTruongThongTin[8];
-        int chiSoTruong = tachCacTruongDauSach(line, cacTruongThongTin, 8, '|');
+        int chiSoTruong = tachCacTruongChuoi(line, cacTruongThongTin, 8, '|');
         if (chiSoTruong != 8) {
             fclose(file);
             return false;
@@ -86,7 +62,7 @@ bool docFileDauSach(DanhSachDauSach& dsDauSach, const char* tenTepTin) {
             if (!conTroCuonTiepTheo) continue;
 
             char* truongThongTinCuon[3];
-            int chiSoCuon = tachCacTruongDauSach(line, truongThongTinCuon, 3, '|');
+            int chiSoCuon = tachCacTruongChuoi(line, truongThongTinCuon, 3, '|');
             if (chiSoCuon == 3) {
                 NodeDanhMucSach* nutDanhMucMoi = taoNodeDanhMucSach(truongThongTinCuon[0],
                     std::atoi(truongThongTinCuon[1]), truongThongTinCuon[2]);

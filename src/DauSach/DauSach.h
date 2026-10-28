@@ -11,7 +11,7 @@
 bool themDauSachCoThuTu(DanhSachDauSach& dsDauSach, DauSach* dauSachMoi);
 
 // Tim cuon sach trong danh muc sach cua mot dau sach
-NodeDanhMucSach* timDMSTheoMaSach(NodeDanhMucSach* danhSachDanhMuc, const char* maSach);
+NodeDanhMucSach* timDMSTheoMaSach(DanhSachDanhMucSach danhSachDanhMuc, const char* maSach);
 
 // Tim dau sach theo ISBN
 bool isbnDaTonTai(const DanhSachDauSach& dsDauSach, const char* isbn);
@@ -57,8 +57,8 @@ int layTrangDanhMucSach(const DauSach* dauSach, int trang, int kichThuocTrang, D
 // Tim thong tin chi tiet mot cuon sach trong dau sach theo ma sach
 bool timCuonSachTrongDauSach(const DauSach* dauSach, const char* maSach, DanhMucSach& ketQua);
 
-// Lay cuon sach co the muon
-NodeDanhMucSach* laySachCoTheMuon(const DauSach* dauSach);
+// Kiem tra dau sach co bat ky ban sao nao dang duoc muon khong
+bool dauSachCoSachDangMuon(const DauSach* dauSach);
 
 // Cap nhat trang thai muon / tra / thanh ly theo ma sach
 bool muonSachTheoMa(DanhSachDauSach& dsDauSach, const char* maSach);

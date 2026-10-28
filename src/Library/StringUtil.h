@@ -55,12 +55,33 @@ inline void loaiBoKyTuPhanTach(char* s) {
     }
 }
 
-inline bool chuaKyTuPhanTach(const char* s) {
-    if (s == nullptr) return false;
-    return strchr(s, '|') != nullptr;
+// DOC VA TACH DONG CHO TEP TIN DU LIEU
+inline bool docDongTepTin(FILE* f, char* buffer, int maxLen) {
+    if (!f || !buffer || maxLen <= 0) return false;
+    if (!fgets(buffer, maxLen, f)) return false;
+    int len = (int)strlen(buffer);
+    while (len > 0 && (buffer[len - 1] == '\r' || buffer[len - 1] == '\n')) {
+        buffer[--len] = '\0';
+    }
+    return true;
 }
 
-// --- XOA KHOANG TRANG DAU VA CUOI CHUOI ---
+inline int tachCacTruongChuoi(char* dong, char* cacTruong[], int maxTruong, char delim = '|') {
+    if (dong == nullptr || cacTruong == nullptr || maxTruong <= 0) return 0;
+    int soTruong = 0;
+    cacTruong[soTruong++] = dong;
+    for (int i = 0; dong[i] != '\0'; ++i) {
+        if (dong[i] == delim) {
+            dong[i] = '\0';
+            if (soTruong < maxTruong) {
+                cacTruong[soTruong++] = dong + i + 1;
+            }
+        }
+    }
+    return soTruong;
+}
+
+// XOA KHOANG TRANG DAU VA CUOI CHUOI
 inline void xoaKhoangTrangDauCuoi(char* s) {
     if (s == nullptr || s[0] == '\0') return;
 
@@ -87,7 +108,7 @@ inline void xoaKhoangTrangDauCuoi(char* s) {
     }
 }
 
-// --- XOA KHOANG TRANG THUA (DAU, CUOI VA KHOANG TRANG KEP GIUA CAC TU) ---
+// XOA KHOANG TRANG THUA (DAU, CUOI VA KHOANG TRANG KEP GIUA CAC TU)
 inline void xoaKhoangTrangThua(char* s) {
     if (s == nullptr || s[0] == '\0') return;
 
@@ -112,23 +133,7 @@ inline void xoaKhoangTrangThua(char* s) {
     s[j] = '\0';
 }
 
-// --- CHUYEN CHUOI THANH IN HOA ---
-inline void inHoaChuoi(char* s) {
-    if (s == nullptr) return;
-    for (int i = 0; s[i] != '\0'; ++i) {
-        s[i] = (char)toupper((unsigned char)s[i]);
-    }
-}
-
-// --- CHUYEN CHUOI THANH IN THUONG ---
-inline void inThuongChuoi(char* s) {
-    if (s == nullptr) return;
-    for (int i = 0; s[i] != '\0'; ++i) {
-        s[i] = (char)tolower((unsigned char)s[i]);
-    }
-}
-
-// --- KIEM TRA KY TU CHU CAI (LATIN VA TIENG VIET CO DAU) ---
+//KIEM TRA KY TU CHU CAI (LATIN VA TIENG VIET CO DAU)
 inline bool laKyTuChu(int cp) {
     if ((cp >= 'a' && cp <= 'z') || (cp >= 'A' && cp <= 'Z') || cp == ' ') return true;
     if (cp >= 0x00C0 && cp <= 0x024F) return true; // Latin-1 Supp, Latin Ext-A & B (d, D, a, A, o, U...)
@@ -136,7 +141,7 @@ inline bool laKyTuChu(int cp) {
     return false;
 }
 
-// --- DOC 1 CODEPOINT UTF-8 TU CHUOI ---
+//DOC 1 CODEPOINT UTF-8 TU CHUOI
 inline int layCodepointUTF8(const char* s, int& i) {
     unsigned char c = (unsigned char)s[i];
     if (c < 0x80) {
@@ -159,7 +164,7 @@ inline int layCodepointUTF8(const char* s, int& i) {
     return c;
 }
 
-// --- KIEM TRA CHUOI CHI CHUA CHU CAI VA KHOANG TRANG ---
+//KIEM TRA CHUOI CHI CHUA CHU CAI VA KHOANG TRANG
 inline bool laChuoiChiChuaChu(const char* s) {
     if (s == nullptr || s[0] == '\0') return false;
     int i = 0;
@@ -170,7 +175,7 @@ inline bool laChuoiChiChuaChu(const char* s) {
     return true;
 }
 
-// --- GHI 1 CODEPOINT UTF-8 VAO CHUOI ---
+//GHI 1 CODEPOINT UTF-8 VAO CHUOI
 inline void ghiCodepointUTF8(char* dest, int& pos, int maxLen, int cp) {
     if (cp < 0x80) {
         if (pos + 1 < maxLen) dest[pos++] = (char)cp;
@@ -195,7 +200,7 @@ inline void ghiCodepointUTF8(char* dest, int& pos, int maxLen, int cp) {
     }
 }
 
-// --- TRICH XUAT THONG TIN TRONG SO VA IN HOA/THUONG CHO KY TU TIENG VIET ---
+//TRICH XUAT THONG TIN TRONG SO VA IN HOA/THUONG CHO KY TU TIENG VIET
 inline void layThongTinKyTuTiengViet(int cp, int& baseRank, int& toneRank, bool& isUpper, int& lowerCp, int& upperCp) {
     baseRank = 999;
     toneRank = 0;
@@ -552,34 +557,6 @@ inline bool chuaChuoiConKhongPhanBietHoaThuong(const char* chuoiGoc, const char*
     return timChuoiCon(gocChuan, khoaChuan) != nullptr;
 }
 
-// Kiem tra chuoi chi chua so
-inline bool laChuoiSo(const char* chuoi) {
-    if (chuoi == nullptr || chuoi[0] == '\0') return false;
-    for (int i = 0; chuoi[i] != '\0'; ++i) {
-        if (!isdigit((unsigned char)chuoi[i])) return false;
-    }
-    return true;
-}
-
-// Chuyen chuoi sang so nguyen
-inline int chuyenChuoiSangSo(const char* chuoi, int macDinh = 0) {
-    if (chuoi == nullptr || chuoi[0] == '\0') return macDinh;
-    int ketQua = 0;
-    int i = 0;
-    int dau = 1;
-    if (chuoi[0] == '-') {
-        dau = -1;
-        i++;
-    } else if (chuoi[0] == '+') {
-        i++;
-    }
-    for (; chuoi[i] != '\0'; ++i) {
-        if (!isdigit((unsigned char)chuoi[i])) return macDinh;
-        ketQua = ketQua * 10 + (chuoi[i] - '0');
-    }
-    return ketQua * dau;
-}
-
 // Kiem tra dinh dang ten tac gia
 inline bool laTenTacGiaHopLe(const char* chuoi) {
     if (chuoi == nullptr || chuoi[0] == '\0') return false;
@@ -646,7 +623,7 @@ inline bool laSoTrangHopLe(const char* chuoi, int& soTrangKetQua) {
 }
 
 // Kiem tra so luong ban sao
-inline bool laSoLuongSachHopLe(const char* chuoi, int& soLuongKetQua) {
+inline bool laSoLuongSachHopLe(const char* chuoi, int& soLuongKetQua, int minVal = 1, int maxVal = 100) {
     soLuongKetQua = 0;
     if (chuoi == nullptr || chuoi[0] == '\0') return false;
     char boDem[32];
@@ -659,29 +636,14 @@ inline bool laSoLuongSachHopLe(const char* chuoi, int& soLuongKetQua) {
     }
 
     int sl = std::atoi(boDem);
-    if (sl <= 0 || sl > 100) return false;
+    if (sl < minVal || sl > maxVal) return false;
 
     soLuongKetQua = sl;
     return true;
 }
 
 inline bool laSoLuongKhoiTaoHopLe(const char* chuoi, int& soLuongKetQua) {
-    soLuongKetQua = 0;
-    if (chuoi == nullptr || chuoi[0] == '\0') return false;
-    char boDem[32];
-    saoChepChuoi(boDem, chuoi, sizeof(boDem));
-    xoaKhoangTrangDauCuoi(boDem);
-    if (boDem[0] == '\0') return false;
-
-    for (int i = 0; boDem[i] != '\0'; ++i) {
-        if (!isdigit((unsigned char)boDem[i])) return false;
-    }
-
-    int sl = std::atoi(boDem);
-    if (sl > 100) return false;
-
-    soLuongKetQua = sl;
-    return true;
+    return laSoLuongSachHopLe(chuoi, soLuongKetQua, 0, 100);
 }
 
 // Kiem tra dinh dang ma ISBN

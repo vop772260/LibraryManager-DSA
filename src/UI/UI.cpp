@@ -180,7 +180,7 @@ void chayChuongTrinh(TreeDocGia& rootDocGia, DanhSachDauSach& dsDauSach) {
         ClearBackground(C_BG);
 
         // ====================================================================
-        // 1. SIDEBAR
+        // SIDEBAR
         // ====================================================================
         DrawRectangle(0, 0, SIDEBAR_W, screenH, C_SIDEBAR);
         DrawRectangleLinesEx({ 0, 0, (float)SIDEBAR_W, (float)screenH }, 1.0f, C_PANEL_BORDER);
@@ -236,7 +236,7 @@ void chayChuongTrinh(TreeDocGia& rootDocGia, DanhSachDauSach& dsDauSach) {
         DrawTextEx(g_fontBold, "Phím ESC: Hủy / Đóng", { 24.0f, (float)(screenH - 24) }, 13.5f, 1.0f, C_TEXT);
 
         // ====================================================================
-        // 2. MAIN HEADER
+        // MAIN HEADER
         // ====================================================================
         DrawRectangle(SIDEBAR_W, 0, screenW - SIDEBAR_W, 58, C_SIDEBAR);
         DrawLine(SIDEBAR_W, 58, screenW, 58, C_PANEL_BORDER);
@@ -259,7 +259,7 @@ void chayChuongTrinh(TreeDocGia& rootDocGia, DanhSachDauSach& dsDauSach) {
         }
 
         // ====================================================================
-        // 3. MAIN CONTENT
+        // MAIN CONTENT
         // ====================================================================
         float panelX = (float)(SIDEBAR_W + 20);
         float panelY = 75.0f;
@@ -292,7 +292,7 @@ void chayChuongTrinh(TreeDocGia& rootDocGia, DanhSachDauSach& dsDauSach) {
         }
 
         // ====================================================================
-        // 4. RENDER DATE PICKER OVERLAY & HOTKEY HELP & NATIVE MODAL DIALOG
+        // RENDER DATE PICKER OVERLAY & HOTKEY HELP & NATIVE MODAL DIALOG
         // ====================================================================
         GuiDatePickerOverlay();
         veModalHuongDanPhimTat(showHotkeyHelp, screenW, screenH);

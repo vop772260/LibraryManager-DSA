@@ -528,7 +528,7 @@ inline void GuiTextInput(Rectangle rect, char* buffer, int maxLen, int inputId, 
         bool isCtrlDown = IsKeyDown(KEY_LEFT_CONTROL) || IsKeyDown(KEY_RIGHT_CONTROL);
         bool isShiftDown = IsKeyDown(KEY_LEFT_SHIFT) || IsKeyDown(KEY_RIGHT_SHIFT);
 
-        // 1. Phim dieu huong mui ten Trai / Phai, Home, End (co ho tro Shift boi den va Ctrl nhay tu)
+        // Phim dieu huong mui ten Trai / Phai, Home, End (co ho tro Shift boi den va Ctrl nhay tu)
         if (IsKeyPressed(KEY_LEFT) || IsKeyPressedRepeat(KEY_LEFT)) {
             int target = isCtrlDown ? timDauTuPhiaTruoc(buffer, state.cursorPos) : luiKyTuUTF8(buffer, state.cursorPos);
             state.moveCursor(target, isShiftDown);
@@ -544,7 +544,7 @@ inline void GuiTextInput(Rectangle rect, char* buffer, int maxLen, int inputId, 
             state.moveCursor(len, isShiftDown);
         }
 
-        // 2. Ctrl + A: Chon toan bo chuoi
+        // Ctrl + A: Chon toan bo chuoi
         if (isCtrlDown && IsKeyPressed(KEY_A)) {
             state.selStart = 0;
             state.selEnd = len;
@@ -552,7 +552,7 @@ inline void GuiTextInput(Rectangle rect, char* buffer, int maxLen, int inputId, 
             state.blinkTimer = (float)GetTime();
         }
 
-        // 3. Ctrl + C: Sao chep vao clipboard
+        // Ctrl + C: Sao chep vao clipboard
         if (isCtrlDown && IsKeyPressed(KEY_C)) {
             if (state.hasSelection()) {
                 int s = 0, e = 0;
@@ -569,7 +569,7 @@ inline void GuiTextInput(Rectangle rect, char* buffer, int maxLen, int inputId, 
             }
         }
 
-        // 4. Ctrl + X: Cat vao clipboard
+        // Ctrl + X: Cat vao clipboard
         if (isCtrlDown && IsKeyPressed(KEY_X)) {
             if (state.hasSelection()) {
                 int s = 0, e = 0;
@@ -593,7 +593,7 @@ inline void GuiTextInput(Rectangle rect, char* buffer, int maxLen, int inputId, 
             }
         }
 
-        // 5. Ctrl + V: Dan tu clipboard
+        // Ctrl + V: Dan tu clipboard
         if (isCtrlDown && IsKeyPressed(KEY_V)) {
             const char* clip = GetClipboardText();
             if (clip != nullptr && clip[0] != '\0') {
@@ -624,7 +624,7 @@ inline void GuiTextInput(Rectangle rect, char* buffer, int maxLen, int inputId, 
             }
         }
 
-        // 6. Ctrl + Z: Hoan tac (Undo / Redo)
+        // Ctrl + Z: Hoan tac (Undo / Redo)
         if (isCtrlDown && IsKeyPressed(KEY_Z)) {
             if (state.hasUndo) {
                 char tmp[512];
@@ -642,7 +642,7 @@ inline void GuiTextInput(Rectangle rect, char* buffer, int maxLen, int inputId, 
             }
         }
 
-        // 7. Ctrl + Backspace hoac Ctrl + W: Xoa tu phia truoc
+        // Ctrl + Backspace hoac Ctrl + W: Xoa tu phia truoc
         if (isCtrlDown && (IsKeyPressed(KEY_BACKSPACE) || IsKeyPressedRepeat(KEY_BACKSPACE) || IsKeyPressed(KEY_W))) {
             if (!state.deleteSelection(buffer, len) && state.cursorPos > 0) {
                 state.saveUndo(buffer, state.cursorPos);
@@ -655,7 +655,7 @@ inline void GuiTextInput(Rectangle rect, char* buffer, int maxLen, int inputId, 
             }
         }
 
-        // 8. Ctrl + Delete: Xoa tu phia sau
+        // Ctrl + Delete: Xoa tu phia sau
         if (isCtrlDown && (IsKeyPressed(KEY_DELETE) || IsKeyPressedRepeat(KEY_DELETE))) {
             if (!state.deleteSelection(buffer, len) && state.cursorPos < len) {
                 state.saveUndo(buffer, state.cursorPos);
@@ -667,7 +667,7 @@ inline void GuiTextInput(Rectangle rect, char* buffer, int maxLen, int inputId, 
             }
         }
 
-        // 9. Ctrl + U: Xoa toan bo noi dung
+        // Ctrl + U: Xoa toan bo noi dung
         if (isCtrlDown && IsKeyPressed(KEY_U)) {
             if (len > 0) {
                 state.saveUndo(buffer, state.cursorPos);
@@ -679,7 +679,7 @@ inline void GuiTextInput(Rectangle rect, char* buffer, int maxLen, int inputId, 
             }
         }
 
-        // 10. Ctrl + K: Xoa tu con tro den cuoi dong
+        // Ctrl + K: Xoa tu con tro den cuoi dong
         if (isCtrlDown && IsKeyPressed(KEY_K)) {
             if (state.cursorPos < len) {
                 state.saveUndo(buffer, state.cursorPos);
@@ -690,7 +690,7 @@ inline void GuiTextInput(Rectangle rect, char* buffer, int maxLen, int inputId, 
             }
         }
 
-        // 11. Xoa ky tu (Backspace va Delete thong thuong)
+        // Xoa ky tu (Backspace va Delete thong thuong)
         if (!isCtrlDown) {
             if (IsKeyPressed(KEY_BACKSPACE) || IsKeyPressedRepeat(KEY_BACKSPACE)) {
                 if (!state.deleteSelection(buffer, len) && state.cursorPos > 0) {
@@ -715,7 +715,7 @@ inline void GuiTextInput(Rectangle rect, char* buffer, int maxLen, int inputId, 
             }
         }
 
-        // 12. Nhap ky tu tu ban phim
+        // Nhap ky tu tu ban phim
         if (!isCtrlDown) {
             int key = GetCharPressed();
             while (key > 0) {
@@ -747,7 +747,7 @@ inline void GuiTextInput(Rectangle rect, char* buffer, int maxLen, int inputId, 
             while (GetCharPressed() > 0) {}
         }
 
-        // 13. Phim TAB / Shift + TAB chuyen o nhap lieu
+        // Phim TAB / Shift + TAB chuyen o nhap lieu
         if (IsKeyPressed(KEY_TAB) && !state.tabHandledThisFrame) {
             state.tabHandledThisFrame = true;
             const DanhSachThuTuInput& order = (state.previousInputOrder.soLuong > 0)
@@ -1129,11 +1129,11 @@ static void veKhungNhomPhimTat(Font fBold, float bx, float by, float bw, float b
 
 // Ve khung nen modal (backdrop, do bong, khung the va nut dong)
 inline bool veKhungModalChuan(Rectangle boxRect, int screenW, int screenH, [[maybe_unused]] Color accentColor = C_PRIMARY, bool hasCloseBtn = true) {
-    // 1. Man mo nen (Backdrop)
+    // Man mo nen (Backdrop)
     Color backdropCol = g_lightTheme ? Color{ 15, 23, 42, 115 } : Color{ 8, 10, 18, 180 };
     DrawRectangle(0, 0, screenW, screenH, backdropCol);
 
-    // 2. Do bong modal
+    // Do bong modal
     for (int s = 0; s < 5; ++s) {
         float spread = (float)(5 - s) * 3.5f;
         float offsetY = (float)(s + 1) * 3.0f;
@@ -1144,12 +1144,12 @@ inline bool veKhungModalChuan(Rectangle boxRect, int screenW, int screenH, [[may
         );
     }
 
-    // 3. Than hop thoai va vien
+    // Than hop thoai va vien
     Color cardBg = g_lightTheme ? Color{ 255, 255, 255, 255 } : Color{ 30, 31, 48, 255 };
     DrawRectangleRounded(boxRect, 0.04f, 8, cardBg);
     DrawRectangleRoundedLinesEx(boxRect, 0.04f, 8, 1.2f, C_PANEL_BORDER);
 
-    // 4. Nut dong [✕]
+    // Nut dong [✕]
     bool clickedClose = false;
     if (hasCloseBtn) {
         Rectangle closeBtnRect = { boxRect.x + boxRect.width - 42.0f, boxRect.y + 16.0f, 26.0f, 26.0f };
@@ -1456,7 +1456,7 @@ inline void GuiNativeDialogOverlay(int screenW, int screenH) {
     bool allowInteraction = !g_nativeDialog.openedThisFrame && !g_nativeDialog.waitingMouseRelease && (g_nativeDialog.animProgress >= 0.5f);
     g_nativeDialog.openedThisFrame = false;
 
-    // 1. Phong chu va tu dong xuong dong
+    // Phong chu va tu dong xuong dong
     Font fBold = (g_fontBold.texture.id > 0) ? g_fontBold : g_fontReg;
     Font fReg  = (g_fontReg.texture.id > 0) ? g_fontReg : g_fontBold;
 
@@ -1479,7 +1479,7 @@ inline void GuiNativeDialogOverlay(int screenW, int screenH) {
     if (boxH < 180.0f) boxH = 180.0f;
     if (boxH > (float)screenH - 40.0f) boxH = (float)screenH - 40.0f;
 
-    // 2. Hieu ung chuyen dong xuat hien
+    // Hieu ung chuyen dong xuat hien
     float dt = GetFrameTime();
     if (dt <= 0.0f || dt > 0.1f) dt = 0.016f;
     g_nativeDialog.animProgress = timMin(1.0f, g_nativeDialog.animProgress + dt * 14.0f);
@@ -1489,12 +1489,12 @@ inline void GuiNativeDialogOverlay(int screenW, int screenH) {
     float boxY = ((float)screenH - boxH) / 2.0f + animOffset;
     Rectangle boxRect = { boxX, boxY, boxW, boxH };
 
-    // 3. Man mo nen (Backdrop)
+    // Man mo nen (Backdrop)
     unsigned char bgAlpha = (unsigned char)(g_lightTheme ? (115.0f * g_nativeDialog.animProgress) : (180.0f * g_nativeDialog.animProgress));
     Color backdropCol = g_lightTheme ? Color{ 15, 23, 42, bgAlpha } : Color{ 8, 10, 18, bgAlpha };
     DrawRectangle(0, 0, screenW, screenH, backdropCol);
 
-    // 4. Do bong
+    // Do bong
     for (int s = 0; s < 5; ++s) {
         float spread = (float)(5 - s) * 3.5f;
         float offsetY = (float)(s + 1) * 3.0f;
@@ -1505,12 +1505,12 @@ inline void GuiNativeDialogOverlay(int screenW, int screenH) {
         );
     }
 
-    // 5. Than hop thoai va duong vien
+    // Than hop thoai va duong vien
     Color cardBg = g_lightTheme ? Color{ 255, 255, 255, 255 } : Color{ 30, 31, 48, 255 };
     DrawRectangleRounded(boxRect, 0.07f, 8, cardBg);
     DrawRectangleRoundedLinesEx(boxRect, 0.07f, 8, 1.2f, C_PANEL_BORDER);
 
-    // 6. Mau sac diem nhan theo phan loai thong bao
+    // Mau sac diem nhan theo phan loai thong bao
     Color headerAccent = C_PRIMARY;
     const char* defaultTitle = layTieuDeMacDinh(g_nativeDialog.type);
 
@@ -1525,7 +1525,7 @@ inline void GuiNativeDialogOverlay(int screenW, int screenH) {
         headerAccent = Color{ 245, 158, 11, 255 };
     }
 
-    // 7. Bieu tuong trang thai
+    // Bieu tuong trang thai
     Vector2 badgeCenter = { boxX + 46.0f, boxY + 36.0f };
     Color badgeBg = headerAccent;
     badgeBg.a = g_lightTheme ? 30 : 38;
@@ -1535,12 +1535,12 @@ inline void GuiNativeDialogOverlay(int screenW, int screenH) {
     DrawRing(badgeCenter, 18.0f, 19.0f, 0, 360, 36, badgeRing);
     veIconThongBao(badgeCenter, g_nativeDialog.type, headerAccent);
 
-    // 8. Tieu de hop thoai
+    // Tieu de hop thoai
     float titleX = boxX + 78.0f;
     const char* displayTitle = (g_nativeDialog.title[0] != '\0') ? g_nativeDialog.title : defaultTitle;
     DrawTextEx(fBold, displayTitle, { titleX, boxY + 27.5f }, 17.5f, 1.0f, C_TEXT);
 
-    // 9. Nut dong [✕]
+    // Nut dong [✕]
     Rectangle closeBtnRect = { boxX + boxW - 40.0f, boxY + 16.0f, 26.0f, 26.0f };
     Vector2 mousePos = GetMousePosition();
     bool hoveredClose = CheckCollisionPointRec(mousePos, closeBtnRect);
@@ -1561,7 +1561,7 @@ inline void GuiNativeDialogOverlay(int screenW, int screenH) {
     // Duong ngan cach Header - Body
     DrawLine((int)boxX + 24, (int)boxY + 62, (int)(boxX + boxW) - 24, (int)boxY + 62, C_PANEL_BORDER);
 
-    // 10. Noi dung chi tiet thong bao
+    // Noi dung chi tiet thong bao
     float curMsgY = boxY + 76.0f;
     Color textColor = g_lightTheme ? Color{ 51, 65, 85, 255 } : Color{ 220, 228, 245, 255 };
 
@@ -1595,7 +1595,7 @@ inline void GuiNativeDialogOverlay(int screenW, int screenH) {
         curMsgY += 22.0f;
     }
 
-    // 11. Cac nut thao tac o footer
+    // Cac nut thao tac o footer
     float footerY = boxY + boxH - footerH;
     DrawLine((int)boxX + 24, (int)footerY, (int)(boxX + boxW) - 24, (int)footerY, C_PANEL_BORDER);
 
@@ -1630,7 +1630,7 @@ inline void GuiNativeDialogOverlay(int screenW, int screenH) {
         clickedOk = GuiDialogButton(okRect, okBtnText, headerAccent, Color{ 255, 255, 255, 255 }, Color{ 0, 0, 0, 0 }, 13.5f, true, 0.35f);
     }
 
-    // 12. Xu ly tuong tac chuot va phim tat
+    // Xu ly tuong tac chuot va phim tat
     bool clickedOutside = allowInteraction && IsMouseClickAvailable(MOUSE_BUTTON_LEFT) && !CheckCollisionPointRec(mousePos, boxRect);
     if (clickedOutside) {
         ConsumeMouseClick(MOUSE_BUTTON_LEFT);

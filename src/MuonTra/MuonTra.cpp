@@ -2,7 +2,7 @@
 #include "../Library/SortUtil.h"
 
 // Tim luot muon dang muon theo ma sach
-NodeMuonTra* timMuonTraDangMuon(NodeMuonTra* danhSachMuonTra, const char* maSach) {
+NodeMuonTra* timMuonTraDangMuon(DanhSachMuonTra danhSachMuonTra, const char* maSach) {
     if (maSach == nullptr || maSach[0] == '\0') return nullptr;
     for (NodeMuonTra* nutHienTai = danhSachMuonTra; nutHienTai != nullptr; nutHienTai = nutHienTai->pNext) {
         if (nutHienTai->data.trangThai == MUON_DANG_MUON && soSanhKhongPhanBietHoaThuong(nutHienTai->data.maSach, maSach) == 0) {
@@ -13,7 +13,7 @@ NodeMuonTra* timMuonTraDangMuon(NodeMuonTra* danhSachMuonTra, const char* maSach
 }
 
 // Them luot muon vao dau danh sach lien ket
-bool themMuonTraVaoDau(NodeMuonTra*& danhSachMuonTra, const MuonTra& thongTinMuonTra) {
+bool themMuonTraVaoDau(DanhSachMuonTra& danhSachMuonTra, const MuonTra& thongTinMuonTra) {
     NodeMuonTra* nutMoi = taoNodeMuonTra(thongTinMuonTra);
     if (nutMoi == nullptr) return false;
     nutMoi->pNext = danhSachMuonTra;
@@ -83,58 +83,74 @@ bool laSachBaoMat(const TheDocGia& theDocGia, const char* maSach) {
     return false;
 }
 
-// Thu thap doc gia muon sach qua han tu cay BST (moi doc gia chi ghi nhan 1 lan voi so ngay qua han lon nhat)
+// Thu thap doc gia muon sach qua han tu cay BST (Duyet de quy thuan C++)
+static void deQuyThuThapDocGiaQuaHan(TreeDocGia nutGoc, const DanhSachDauSach& dsDauSach, const Date& ngayHienTai, DanhSachQuaHan& dsQuaHan) {
+    if (nutGoc == nullptr) return;
+
+    deQuyThuThapDocGiaQuaHan(nutGoc->pLeft, dsDauSach, ngayHienTai, dsQuaHan);
+
+    const TheDocGia& theDocGia = nutGoc->data;
+    NodeMuonTra* nutMuonTraQuaHanNhat = nullptr;
+    int soNgayQuaHanLonNhat = 0;
+
+    for (NodeMuonTra* nutHienTai = theDocGia.dsMuonTra; nutHienTai != nullptr; nutHienTai = nutHienTai->pNext) {
+        if (nutHienTai->data.trangThai == MUON_DANG_MUON) {
+            int soNgayQuaHan = tinhSoNgayQuaHan(nutHienTai->data.ngayMuon, ngayHienTai);
+            if (soNgayQuaHan > 0 && soNgayQuaHan > soNgayQuaHanLonNhat) {
+                soNgayQuaHanLonNhat = soNgayQuaHan;
+                nutMuonTraQuaHanNhat = nutHienTai;
+            }
+        }
+    }
+
+    if (nutMuonTraQuaHanNhat != nullptr && dsQuaHan.n < MAX_DOCGIA) {
+        DocGiaQuaHan& phanTuQuaHan = dsQuaHan.nodes[dsQuaHan.n++];
+        phanTuQuaHan.maThe = theDocGia.maThe;
+        snprintf(phanTuQuaHan.hoTen, sizeof(phanTuQuaHan.hoTen), "%s %s", theDocGia.ho, theDocGia.ten);
+        saoChepChuoi(phanTuQuaHan.phai, theDocGia.phai, MAX_PHAI);
+        saoChepChuoi(phanTuQuaHan.maSach, nutMuonTraQuaHanNhat->data.maSach, MAX_MASACH);
+        phanTuQuaHan.tenSach[0] = '\0';
+        if (!layTenSachTheoMa(dsDauSach, nutMuonTraQuaHanNhat->data.maSach, phanTuQuaHan.tenSach, MAX_TENSACH)) {
+            saoChepChuoi(phanTuQuaHan.tenSach, "[Sách không xác định]", MAX_TENSACH);
+        }
+        phanTuQuaHan.ngayMuon = nutMuonTraQuaHanNhat->data.ngayMuon;
+        phanTuQuaHan.soNgayQuaHan = soNgayQuaHanLonNhat;
+    }
+
+    deQuyThuThapDocGiaQuaHan(nutGoc->pRight, dsDauSach, ngayHienTai, dsQuaHan);
+}
+
 void thuThapDocGiaQuaHan(TreeDocGia nutGocDocGia, const DanhSachDauSach& dsDauSach, const Date& ngayHienTai, DanhSachQuaHan& dsQuaHan) {
     dsQuaHan.n = 0;
-    if (nutGocDocGia == nullptr) return;
-
-    duyetCayDocGia(nutGocDocGia, [&](const TheDocGia& theDocGia) {
-        NodeMuonTra* nutMuonTraQuaHanNhat = nullptr;
-        int soNgayQuaHanLonNhat = 0;
-
-        for (NodeMuonTra* nutHienTai = theDocGia.dsMuonTra; nutHienTai != nullptr; nutHienTai = nutHienTai->pNext) {
-            if (nutHienTai->data.trangThai == MUON_DANG_MUON) {
-                int soNgayQuaHan = tinhSoNgayQuaHan(nutHienTai->data.ngayMuon, ngayHienTai);
-                if (soNgayQuaHan > 0 && soNgayQuaHan > soNgayQuaHanLonNhat) {
-                    soNgayQuaHanLonNhat = soNgayQuaHan;
-                    nutMuonTraQuaHanNhat = nutHienTai;
-                }
-            }
-        }
-
-        if (nutMuonTraQuaHanNhat != nullptr && dsQuaHan.n < MAX_DOCGIA) {
-            DocGiaQuaHan& phanTuQuaHan = dsQuaHan.nodes[dsQuaHan.n++];
-            phanTuQuaHan.maThe = theDocGia.maThe;
-            snprintf(phanTuQuaHan.hoTen, sizeof(phanTuQuaHan.hoTen), "%s %s", theDocGia.ho, theDocGia.ten);
-            saoChepChuoi(phanTuQuaHan.phai, theDocGia.phai, MAX_PHAI);
-            saoChepChuoi(phanTuQuaHan.maSach, nutMuonTraQuaHanNhat->data.maSach, MAX_MASACH);
-            phanTuQuaHan.tenSach[0] = '\0';
-            if (!layTenSachTheoMa(dsDauSach, nutMuonTraQuaHanNhat->data.maSach, phanTuQuaHan.tenSach, MAX_TENSACH)) {
-                saoChepChuoi(phanTuQuaHan.tenSach, "[Sách không xác định]", MAX_TENSACH);
-            }
-            phanTuQuaHan.ngayMuon = nutMuonTraQuaHanNhat->data.ngayMuon;
-            phanTuQuaHan.soNgayQuaHan = soNgayQuaHanLonNhat;
-        }
-    });
+    deQuyThuThapDocGiaQuaHan(nutGocDocGia, dsDauSach, ngayHienTai, dsQuaHan);
 }
 
 // Doi soat dong bo du lieu muon tra: cap nhat so luot muon va trang thai cac cuon sach trong kho
+static void deQuyDoiSoatDuLieu(TreeDocGia nutGoc, DanhSachDauSach& dsDauSach) {
+    if (nutGoc == nullptr) return;
+
+    deQuyDoiSoatDuLieu(nutGoc->pLeft, dsDauSach);
+
+    const TheDocGia& theDocGia = nutGoc->data;
+    for (NodeMuonTra* nutMuonTra = theDocGia.dsMuonTra; nutMuonTra != nullptr; nutMuonTra = nutMuonTra->pNext) {
+        tangLuotMuon(dsDauSach, nutMuonTra->data.maSach);
+        if (nutMuonTra->data.trangThai == MUON_DANG_MUON) {
+            muonSachTheoMa(dsDauSach, nutMuonTra->data.maSach);
+        } else if (nutMuonTra->data.trangThai == MUON_LAM_MAT) {
+            thanhLySachTheoMa(dsDauSach, nutMuonTra->data.maSach);
+        }
+    }
+
+    deQuyDoiSoatDuLieu(nutGoc->pRight, dsDauSach);
+}
+
 void doiSoatDuLieuHeThong(TreeDocGia nutGocDocGia, DanhSachDauSach& dsDauSach) {
     khoiTaoTrangThaiKho(dsDauSach);
-    duyetCayDocGia(nutGocDocGia, [&](const TheDocGia& theDocGia) {
-        for (NodeMuonTra* nutMuonTra = theDocGia.dsMuonTra; nutMuonTra != nullptr; nutMuonTra = nutMuonTra->pNext) {
-            tangLuotMuon(dsDauSach, nutMuonTra->data.maSach);
-            if (nutMuonTra->data.trangThai == MUON_DANG_MUON) {
-                muonSachTheoMa(dsDauSach, nutMuonTra->data.maSach);
-            } else if (nutMuonTra->data.trangThai == MUON_LAM_MAT) {
-                thanhLySachTheoMa(dsDauSach, nutMuonTra->data.maSach);
-            }
-        }
-    });
+    deQuyDoiSoatDuLieu(nutGocDocGia, dsDauSach);
 }
 
 // Sap xep danh sach doc gia qua han giam dan theo so ngay qua han
-static int soSanhQuaHanGiamDan(const DocGiaQuaHan& a, const DocGiaQuaHan& b) {
+static int soSanhQuaHanGiamDan(DocGiaQuaHan a, DocGiaQuaHan b) {
     if (a.soNgayQuaHan > b.soNgayQuaHan) return -1;
     if (a.soNgayQuaHan < b.soNgayQuaHan) return 1;
     if (a.maThe < b.maThe) return -1;
@@ -386,11 +402,58 @@ static bool docGiaCoChuaMaSachTheoISBN(NodeMuonTra* danhSachMuonTra, const char*
 
 bool kiemTraDauSachCoTrongLichSu(TreeDocGia nutGocDocGia, const char* isbn) {
     if (nutGocDocGia == nullptr || isbn == nullptr || isbn[0] == '\0') return false;
-    bool timThay = false;
-    duyetCayDocGia(nutGocDocGia, [&](const TheDocGia& theDocGia) {
-        if (!timThay && docGiaCoChuaMaSachTheoISBN(theDocGia.dsMuonTra, isbn)) {
-            timThay = true;
+
+    if (docGiaCoChuaMaSachTheoISBN(nutGocDocGia->data.dsMuonTra, isbn)) {
+        return true;
+    }
+
+    return kiemTraDauSachCoTrongLichSu(nutGocDocGia->pLeft, isbn) ||
+           kiemTraDauSachCoTrongLichSu(nutGocDocGia->pRight, isbn);
+}
+
+// Kiem tra cuon sach thuoc dau sach co dang duoc muon hay khong (Goi API cua DauSach)
+bool dauSachDangMuon(const DauSach* dauSach) {
+    return dauSachCoSachDangMuon(dauSach);
+}
+
+// Kiem tra doc gia co lich su muon tra hay chua
+bool docGiaCoLichSuMuonTra(const TheDocGia& theDocGia) {
+    return theDocGia.dsMuonTra != nullptr;
+}
+
+bool docDanhSachMuonTraFile(FILE* f, DanhSachMuonTra& dsMuonTra, int soLuotMuon) {
+    if (!f || soLuotMuon < 0) return false;
+    char line[1024];
+    NodeMuonTra** conTroTiepTheo = &dsMuonTra;
+    for (int j = 0; j < soLuotMuon; ++j) {
+        if (!docDongTepTin(f, line, sizeof(line))) {
+            return false;
         }
-    });
-    return timThay;
+        char* cacTruong[4];
+        int soTruong = tachCacTruongChuoi(line, cacTruong, 4, '|');
+        if (soTruong != 4) continue;
+
+        MuonTra mt;
+        saoChepChuoi(mt.maSach, cacTruong[0], MAX_MASACH);
+        docNgayTuChuoi(cacTruong[1], mt.ngayMuon);
+        docNgayTuChuoi(cacTruong[2], mt.ngayTra);
+        mt.trangThai = std::atoi(cacTruong[3]);
+        NodeMuonTra* nutMoi = taoNodeMuonTra(mt);
+        if (nutMoi) {
+            *conTroTiepTheo = nutMoi;
+            conTroTiepTheo = &nutMoi->pNext;
+        }
+    }
+    return true;
+}
+
+void ghiDanhSachMuonTraFile(FILE* f, DanhSachMuonTra dsMuonTra) {
+    if (!f) return;
+    for (NodeMuonTra* nutMuonTra = dsMuonTra; nutMuonTra != nullptr; nutMuonTra = nutMuonTra->pNext) {
+        char chuoiNgayMuon[20], chuoiNgayTra[20];
+        dinhDangNgay(nutMuonTra->data.ngayMuon, chuoiNgayMuon, sizeof(chuoiNgayMuon));
+        dinhDangNgay(nutMuonTra->data.ngayTra, chuoiNgayTra, sizeof(chuoiNgayTra));
+        fprintf(f, "%s|%s|%s|%d\n", nutMuonTra->data.maSach, chuoiNgayMuon, chuoiNgayTra,
+                nutMuonTra->data.trangThai);
+    }
 }

@@ -237,16 +237,16 @@ inline void renderTabDocGia(TreeDocGia& rootDocGia, StateDocGia& stDG, Rectangle
         DrawTextEx(g_fontBold, "Lọc:", { panelRect.x + 30, filterBarY + 8 }, 13.0f, 1.0f, C_PRIMARY);
     }
 
-    // 1. Loc Ma The
+    // Loc Ma The
     GuiTextInput({ panelRect.x + 85, filterBarY + 3, 80, 26 }, stDG.filterMaThe, MAX_MADOCGIA, 151, stDG.activeInputId, "", true);
 
-    // 2. Loc Ho dem
+    // Loc Ho dem
     GuiTextInput({ panelRect.x + 180, filterBarY + 3, 180, 26 }, stDG.filterHo, MAX_HO, 152, stDG.activeInputId, "");
 
-    // 3. Loc Ten
+    // Loc Ten
     GuiTextInput({ panelRect.x + 380, filterBarY + 3, 110, 26 }, stDG.filterTen, MAX_TEN, 153, stDG.activeInputId, "");
 
-    // 4. Loc Phai
+    // Loc Phai
     const char* const filterPhaiOpts[] = { "Tất cả", "Nam", "Nữ" };
     Rectangle filterPhaiRect = { panelRect.x + 505.0f, filterBarY + 3, 85.0f, 26.0f };
     bool trangThaiMenuPhaiCu = stDG.filterPhaiOpen;
@@ -259,7 +259,7 @@ inline void renderTabDocGia(TreeDocGia& rootDocGia, StateDocGia& stDG, Rectangle
         stDG.trangThaiDropdownOpen = false;
     }
 
-    // 5. Loc Trang thai the
+    // Loc Trang thai the
     const char* const filterTTOpts[] = { "Tất cả", "Hoạt động", "Bị khóa" };
     Rectangle filterTTRect = { panelRect.x + 595.0f, filterBarY + 3, 115.0f, 26.0f };
     bool trangThaiMenuTrangThaiCu = stDG.filterTrangThaiOpen;
@@ -272,7 +272,7 @@ inline void renderTabDocGia(TreeDocGia& rootDocGia, StateDocGia& stDG, Rectangle
         stDG.trangThaiDropdownOpen = false;
     }
 
-    // 6. Loc Dang muon
+    // Loc Dang muon
     const char* const filterMuonOpts[] = { "Tất cả", "Đang mượn", "Chưa mượn" };
     Rectangle filterMuonRect = { panelRect.x + 715.0f, filterBarY + 3, 125.0f, 26.0f };
     bool trangThaiMenuMuonCu = stDG.filterMuonOpen;
@@ -392,7 +392,7 @@ inline void renderTabDocGia(TreeDocGia& rootDocGia, StateDocGia& stDG, Rectangle
             }
         } else if (stDG.activeInputId == -1) {
             // Khi khong co o input nao dang focus:
-            // 1. Phim mui ten Len / Xuong: Chon dong trong bang
+            // Phim mui ten Len / Xuong: Chon dong trong bang
             if (soDocGiaThoaLoc > 0) {
                 int curIdx = -1;
                 for (int i = 0; i < soDocGiaThoaLoc; ++i) {
@@ -439,19 +439,19 @@ inline void renderTabDocGia(TreeDocGia& rootDocGia, StateDocGia& stDG, Rectangle
                 }
             }
 
-            // 2. Enter hoac F2 hoac Ctrl + E: Bat dau sua doc gia dang chon
+            // Enter hoac F2 hoac Ctrl + E: Bat dau sua doc gia dang chon
             if (IsEnterPressed() || IsKeyPressed(KEY_F2) || (ctrl && IsKeyPressed(KEY_E))) {
                 if (stDG.selectedMaThe > 0) batDauSuaDocGia(rootDocGia, stDG, stDG.selectedMaThe);
                 else showPopup(POPUP_WARNING, "Cảnh Báo", "Vui lòng chọn 1 hàng độc giả trong bảng rồi bấm Enter hoặc F2 để sửa!");
             }
 
-            // 3. Delete hoac Ctrl + D: Xoa doc gia dang chon
+            // Delete hoac Ctrl + D: Xoa doc gia dang chon
             if (IsKeyPressed(KEY_DELETE) || (ctrl && IsKeyPressed(KEY_D))) {
                 if (stDG.selectedMaThe > 0) thucHienXoaDocGia(rootDocGia, stDG, stDG.selectedMaThe);
                 else showPopup(POPUP_WARNING, "Cảnh Báo", "Vui lòng chọn 1 hàng độc giả trong bảng rồi bấm Delete để xóa!");
             }
 
-            // 4. Ctrl + N hoac Insert: Mo form them moi doc gia
+            // Ctrl + N hoac Insert: Mo form them moi doc gia
             if ((ctrl && IsKeyPressed(KEY_N)) || IsKeyPressed(KEY_INSERT)) {
                 if (!conMaTheKhaDung()) {
                     showPopup(POPUP_ERROR, "Lỗi", "Hệ thống đã hết mã thẻ khả dụng (con trỏ cấp mã thẻ đã đạt giới hạn tối đa 10.000)!\nKhông thể thêm mới độc giả.");
@@ -466,12 +466,12 @@ inline void renderTabDocGia(TreeDocGia& rootDocGia, StateDocGia& stDG, Rectangle
                 }
             }
 
-            // 5. Ctrl + F: Focus nhanh vao bo loc
+            // Ctrl + F: Focus nhanh vao bo loc
             if (ctrl && IsKeyPressed(KEY_F)) {
                 stDG.activeInputId = 151; // Loc ma the
             }
 
-            // 6. F5 hoac Ctrl + R: Reset bo loc
+            // F5 hoac Ctrl + R: Reset bo loc
             if (IsKeyPressed(KEY_F5) || (ctrl && IsKeyPressed(KEY_R))) {
                 xoaBoLocDocGia(stDG);
             }

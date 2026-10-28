@@ -85,7 +85,7 @@ inline int demSoLuongCoTheMuon(NodeDanhMucSach* conTroDau) {
 
 
 // ============================================================================
-// 2. DANH SACH MUON TRA (MUONTRA)
+// DANH SACH MUON TRA (MUONTRA)
 // ============================================================================
 
 struct MuonTra {
@@ -154,7 +154,7 @@ inline bool coSachQuaHan(NodeMuonTra* conTroDau, const Date& ngayHienTai) {
 
 
 // ============================================================================
-// 3. DAU SACH
+// DAU SACH
 // ============================================================================
 
 struct DauSach {
@@ -238,7 +238,7 @@ inline int demSoLuongChoMuonDuoc(const DauSach* dauSach) {
 
 
 // ============================================================================
-// 4. DANH SACH THE DOC GIA
+// DANH SACH THE DOC GIA
 // ============================================================================
 
 struct TheDocGia {
@@ -312,10 +312,10 @@ inline int demSachDangMuonDocGia(const TheDocGia& theDocGia) {
 
 
 // ============================================================================
-// 5. CAC CAU TRUC PHU TRO
+// CAC CAU TRUC PHU TRO
 // ============================================================================
 
-// --- 5.1 Cau truc mang con tro doc gia tam thoi (Dung cho sap xep & in an) ---
+// --- Cau truc mang con tro doc gia tam thoi (Dung cho sap xep & in an) ---
 struct DanhSachDocGiaTam {
     int n;
     TheDocGia* nodes[MAX_DOCGIA];
@@ -323,7 +323,7 @@ struct DanhSachDocGiaTam {
     DanhSachDocGiaTam() : n(0) {}
 };
 
-// --- 5.2 Cau truc danh sach doc gia muon sach qua han ---
+// --- Cau truc danh sach doc gia muon sach qua han ---
 struct DocGiaQuaHan {
     int maThe;
     char hoTen[MAX_HO + MAX_TEN + 2];
@@ -341,7 +341,7 @@ struct DanhSachQuaHan {
     DanhSachQuaHan() : n(0) {}
 };
 
-// --- 5.3 Cau truc thong ke sach muon nhieu nhat ---
+// --- Cau truc thong ke sach muon nhieu nhat ---
 struct ThongKeSach {
     char ISBN[MAX_ISBN];
     char tenSach[MAX_TENSACH];

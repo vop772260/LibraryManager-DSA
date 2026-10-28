@@ -202,7 +202,7 @@ inline void renderTabMuonTra(TreeDocGia& rootDocGia, DanhSachDauSach& dsDauSach,
     }
 
     // ------------------------------------------------------------------------
-    // 1. O NHAP MA THE DOC GIA & XU LY GOI Y
+    // O NHAP MA THE DOC GIA & XU LY GOI Y
     // ------------------------------------------------------------------------
     DrawTextEx(g_fontBold, "Nhập Mã thẻ độc giả:", { panelRect.x + 24, panelRect.y + 55 }, 15, 1.0f, C_TEXT);
     Rectangle rectMaThe = { panelRect.x + 24, panelRect.y + 79, 200, 36 };
@@ -323,18 +323,18 @@ inline void renderTabMuonTra(TreeDocGia& rootDocGia, DanhSachDauSach& dsDauSach,
     if (!g_nativeDialogShownThisFrame && stMT.activeInputId == -1) {
         bool ctrl = IsKeyDown(KEY_LEFT_CONTROL) || IsKeyDown(KEY_RIGHT_CONTROL);
 
-        // 1. Ctrl + F: Focus nhanh vao o nhap Ma the
+        // Ctrl + F: Focus nhanh vao o nhap Ma the
         if (ctrl && IsKeyPressed(KEY_F)) {
             stMT.activeInputId = 40;
         }
 
-        // 2. Ctrl + N hoac Insert: Focus nhanh vao o nhap Ma sach muon
+        // Ctrl + N hoac Insert: Focus nhanh vao o nhap Ma sach muon
         if ((ctrl && IsKeyPressed(KEY_N)) || IsKeyPressed(KEY_INSERT)) {
             if (pDG != nullptr) stMT.activeInputId = 41;
             else stMT.activeInputId = 40;
         }
 
-        // 3. Phim Up / Down chon sach trong danh sach dang muon
+        // Phim Up / Down chon sach trong danh sach dang muon
         if (pDG != nullptr && soLuongSachDangMuon > 0) {
             int chiMucSachDangChon = -1;
             for (int k = 0; k < soLuongSachDangMuon; ++k) {
@@ -355,12 +355,12 @@ inline void renderTabMuonTra(TreeDocGia& rootDocGia, DanhSachDauSach& dsDauSach,
                 saoChepChuoi(stMT.selectedMaSachTra, dsMaDangMuon[chiMucSachDangChon], MAX_MASACH);
             }
 
-            // 4. Enter: Tra cuon sach dang chon
+            // Enter: Tra cuon sach dang chon
             if (IsEnterPressed() && stMT.selectedMaSachTra[0] != '\0') {
                 kichHoatTraSachQuaPhimTat = true;
             }
 
-            // 5. Delete: Bao mat cuon sach dang chon
+            // Delete: Bao mat cuon sach dang chon
             if (IsKeyPressed(KEY_DELETE) && stMT.selectedMaSachTra[0] != '\0') {
                 kichHoatBaoMatQuaPhimTat = true;
             }
