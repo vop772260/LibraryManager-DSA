@@ -7,43 +7,18 @@
 #include <cstdio>
 #include <cstring>
 
-#ifdef _WIN32
-    #include <windows.h>
-    #include <direct.h>
-    static void chuyenThuMucUngDung() {
-        char path[MAX_PATH];
-        if (GetModuleFileNameA(NULL, path, MAX_PATH) > 0) {
-            char* lastSlash = strrchr(path, '\\');
-            if (!lastSlash) lastSlash = strrchr(path, '/');
-            if (lastSlash) {
-                *lastSlash = '\0';
-                _chdir(path);
-            }
-        }
+static void chuyenThuMucUngDung() {
+    const char* appDir = GetApplicationDirectory();
+    if (appDir && appDir[0] != '\0') {
+        ChangeDirectory(appDir);
     }
-    static void taoThuMucData() {
-        _mkdir("data");
+}
+
+static void taoThuMucData() {
+    if (!DirectoryExists("data")) {
+        MakeDirectory("data");
     }
-#else
-    #include <unistd.h>
-    #include <sys/stat.h>
-    #include <sys/types.h>
-    static void chuyenThuMucUngDung() {
-        char path[1024];
-        ssize_t len = readlink("/proc/self/exe", path, sizeof(path) - 1);
-        if (len > 0) {
-            path[len] = '\0';
-            char* lastSlash = strrchr(path, '/');
-            if (lastSlash) {
-                *lastSlash = '\0';
-                chdir(path);
-            }
-        }
-    }
-    static void taoThuMucData() {
-        mkdir("data", 0755);
-    }
-#endif
+}
 
 static bool tepTonTai(const char* duongDan) {
     if (!duongDan || duongDan[0] == '\0') return false;
