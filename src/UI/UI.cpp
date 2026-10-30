@@ -2,6 +2,7 @@
 #include "UIConfig.h"
 #include "UIWidgets.h"
 #include "UIDatePicker.h"
+#include "UIIcon.h"
 #include "UITabs.h"
 #include "../DauSach/DauSach.h"
 #include "../DocGia/DocGia.h"
@@ -81,6 +82,7 @@ void chayChuongTrinh(TreeDocGia& rootDocGia, DanhSachDauSach& dsDauSach) {
 
     SetConfigFlags(FLAG_WINDOW_RESIZABLE | FLAG_VSYNC_HINT);
     InitWindow(SCREEN_W, SCREEN_H, "Hệ Thống Quản Lý Thư Viện");
+    thietLapIconCuaSo();
     SetWindowMinSize(1024, 600);
     SetTargetFPS(60);
     SetExitKey(KEY_NULL);
@@ -224,8 +226,10 @@ void chayChuongTrinh(TreeDocGia& rootDocGia, DanhSachDauSach& dsDauSach) {
         DrawRectangle(0, 0, SIDEBAR_W, screenH, C_SIDEBAR);
         DrawRectangleLinesEx({ 0, 0, (float)SIDEBAR_W, (float)screenH }, 1.0f, C_PANEL_BORDER);
 
-        DrawTextEx(fontInDam, "THƯ VIỆN", { 24.0f, 22.0f }, 24.0f, 1.0f, C_PRIMARY);
-        DrawTextEx(fontMacDinh, "Hệ Thống Quản Lý", { 24.0f, 52.0f }, 13.5f, 1.0f, C_MUTED);
+        // Logo va tieu de ung dung tren sidebar
+        veIconUngDung({ 20.0f, 18.0f, 42.0f, 42.0f });
+        DrawTextEx(fontInDam, "THƯ VIỆN", { 72.0f, 18.0f }, 22.0f, 1.0f, C_PRIMARY);
+        DrawTextEx(fontMacDinh, "Hệ Thống Quản Lý", { 72.0f, 44.0f }, 13.0f, 1.0f, C_MUTED);
         DrawLine(18, 76, SIDEBAR_W - 18, 76, C_PANEL_BORDER);
 
         // Cap nhat vi tri thanh chi muc tab tren sidebar
@@ -411,6 +415,7 @@ void chayChuongTrinh(TreeDocGia& rootDocGia, DanhSachDauSach& dsDauSach) {
     if (fontMacDinh.texture.id > 0) UnloadFont(fontMacDinh);
     if (fontInDam.texture.id > 0) UnloadFont(fontInDam);
 
+    giaiPhongIconUngDung();
     CloseWindow();
 #ifdef __linux__
     sigaction(SIGINT, &previousSigintAction, nullptr);

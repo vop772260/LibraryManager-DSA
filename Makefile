@@ -51,6 +51,8 @@ endif
 
 ifeq ($(TARGET_OS),WINDOWS)
     EXT = .exe
+    WINDRES = $(subst g++,windres,$(CXX))
+    RESOURCE_OBJ = resources/app.res
     LDLIBS = -L$(RAYLIB_SRC) -lraylib -lopengl32 -lgdi32 -lwinmm -luser32 -static -Wl,--stack,16777216 -mwindows
 else ifeq ($(TARGET_OS),OSX)
     EXT =
@@ -74,8 +76,11 @@ all: $(RAYLIB_LIB) $(TARGET)
 $(RAYLIB_LIB):
 	$(MAKE) -C $(RAYLIB_SRC) PLATFORM=PLATFORM_DESKTOP PLATFORM_OS=$(TARGET_OS) CC="$(CC)" AR="$(AR)"
 
-$(TARGET): $(ALL_OBJS) $(RAYLIB_LIB)
-	$(CXX) $(CXXFLAGS) -o $@ $(ALL_OBJS) $(LDLIBS)
+$(TARGET): $(ALL_OBJS) $(RESOURCE_OBJ) $(RAYLIB_LIB)
+	$(CXX) $(CXXFLAGS) -o $@ $(ALL_OBJS) $(RESOURCE_OBJ) $(LDLIBS)
+
+resources/app.res: resources/app.rc resources/library.ico
+	$(WINDRES) $< -O coff -o $@
 
 %.o: %.cpp
 	$(CXX) $(CXXFLAGS) -c $< -o $@
@@ -89,7 +94,7 @@ windows:
 	$(MAKE) all CXX=x86_64-w64-mingw32-g++
 
 clean:
-	rm -f $(ALL_OBJS) QuanLyThuVien QuanLyThuVien.exe QuanLyThuVien-linux
+	rm -f $(ALL_OBJS) resources/app.res QuanLyThuVien QuanLyThuVien.exe QuanLyThuVien-linux
 	$(MAKE) clean-objects
 
 clean-objects:
