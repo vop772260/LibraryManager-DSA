@@ -153,7 +153,9 @@ NodeDocGia* mangSangCay(NodeDocGia* mangDocGia[], int chiSoDau, int chiSoCuoi) {
 
 void canBangCay(TreeDocGia& nutGoc) {
     if (nutGoc == nullptr) return;
-    NodeDocGia** mangDocGia = new (std::nothrow) NodeDocGia*[MAX_DOCGIA];
+    int tongSoNut = demSoLuongDocGia(nutGoc);
+    if (tongSoNut <= 0) return;
+    NodeDocGia** mangDocGia = new (std::nothrow) NodeDocGia*[tongSoNut];
     if (mangDocGia == nullptr) return;
     int soLuong = 0;
     caySangMang(nutGoc, mangDocGia, soLuong);
@@ -187,6 +189,8 @@ static int tinhChieuCaoToiDaChoPhep(int tongSoNut) {
 static bool chenScapegoatDeQuy(TreeDocGia& nutGoc, NodeDocGia* nutDocGiaMoi, int doSauHienTai, int chieuCaoToiDa, int& doSauNutMoi, bool& daCanBang) {
     if (nutGoc == nullptr) {
         nutGoc = nutDocGiaMoi;
+        nutDocGiaMoi->pLeft = nullptr;
+        nutDocGiaMoi->pRight = nullptr;
         doSauNutMoi = doSauHienTai;
         return true;
     }
@@ -202,7 +206,7 @@ static bool chenScapegoatDeQuy(TreeDocGia& nutGoc, NodeDocGia* nutDocGiaMoi, int
 
     if (!chenThanhCong) return false;
 
-    // Khi quay lui: Tim nut mat can bang de tai can bang
+    // Khi quay lui: Tim nut mat can bang va tinh so nut khi do sau vuot nguong
     if (doSauNutMoi > chieuCaoToiDa && !daCanBang) {
         int soNutConTrai = demSoLuongDocGia(nutGoc->pLeft);
         int soNutConPhai = demSoLuongDocGia(nutGoc->pRight);
@@ -379,7 +383,7 @@ bool xoaDocGiaTheoMa(TreeDocGia* conTroGoc, int maTheCanXoa, char* thongBaoLoi, 
     int soNutConLai = demSoLuongDocGia(*conTroGoc);
     if (maxSoNutDocGia > 0 && soNutConLai < (2 * maxSoNutDocGia) / 3) {
         canBangCay(*conTroGoc);
-        maxSoNutDocGia = soNutConLai;
+        maxSoNutDocGia = soNutConLai; // Cap nhat lai moc max sau khi tai can bang
     }
 
     return true;
