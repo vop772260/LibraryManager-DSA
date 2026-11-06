@@ -7,20 +7,17 @@
 bool docFileDocGia(TreeDocGia& nutGoc, const char* tenTepTin) {
     FILE* file = fopen(tenTepTin, "r");
     if (!file) {
-        khoiTaoDanhSachMaThe();
         return false;
     }
 
     char line[1024];
     if (!docDongTepTin(file, line, sizeof(line))) {
-        khoiTaoDanhSachMaThe();
         fclose(file);
         return true;
     }
 
     int soDocGia = std::atoi(line);
     if (soDocGia < 0) {
-        khoiTaoDanhSachMaThe();
         fclose(file);
         return false;
     }
@@ -101,8 +98,6 @@ static void ghiCayDocGiaNLR(TreeDocGia nutGoc, FILE* file) {
 bool ghiFileDocGia(TreeDocGia nutGoc, const char* tenTepTin) {
     FILE* file = fopen(tenTepTin, "w");
     if (!file) return false;
-
-    khoiTaoDanhSachMaThe();
 
     // Hang 1: So luong doc gia
     fprintf(file, "%d\n", demSoLuongDocGia(nutGoc));

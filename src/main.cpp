@@ -32,6 +32,7 @@ static bool tepTonTai(const char* duongDan) {
 
 int main() {
     chuyenThuMucUngDung();
+    khoiTaoDanhSachMaThe();
 
     TreeDocGia rootDocGia;
     khoiTaoTree(rootDocGia);

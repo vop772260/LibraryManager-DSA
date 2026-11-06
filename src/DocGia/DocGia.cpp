@@ -82,47 +82,41 @@ void khoiTaoDanhSachMaThe() {
 }
 
 bool docTrangThaiMaThe(FILE* file) {
+
     if (!file) {
-        khoiTaoDanhSachMaThe();
+        conTroMaThe = 0;
         return false;
     }
+
     int conTro = 0;
+
     if (fscanf(file, "%d", &conTro) != 1) {
-        khoiTaoDanhSachMaThe();
+        conTroMaThe = 0;
         return false;
     }
-    for (int i = 0; i < MAX_DOCGIA; ++i) {
-        if (fscanf(file, "%d", &dsMaTheTrungVi[i]) != 1) {
-            khoiTaoDanhSachMaThe();
-            return false;
-        }
-    }
+
     conTroMaThe = (conTro >= 0 && conTro <= MAX_DOCGIA) ? conTro : 0;
-    daKhoiTaoDsMaThe = true;
+
     return true;
 }
 
 void ghiTrangThaiMaThe(FILE* file) {
     if (!file) return;
     fprintf(file, "%d\n", conTroMaThe);
-    for (int i = 0; i < MAX_DOCGIA; ++i) {
-        fprintf(file, "%d%c", dsMaTheTrungVi[i], (i == MAX_DOCGIA - 1) ? '\n' : ' ');
-    }
 }
 
 bool conMaTheKhaDung() {
-    khoiTaoDanhSachMaThe();
-    return conTroMaThe < MAX_DOCGIA;
+    return daKhoiTaoDsMaThe && conTroMaThe < MAX_DOCGIA;
 }
 
 int taoMaTheTuDong(TreeDocGia nutGoc) {
-    khoiTaoDanhSachMaThe();
-    if (conTroMaThe >= MAX_DOCGIA) {
+    if (!daKhoiTaoDsMaThe || conTroMaThe >= MAX_DOCGIA) {
         return -1;
     }
 
     while (conTroMaThe < MAX_DOCGIA) {
         int maTheUngVien = dsMaTheTrungVi[conTroMaThe++];
+
         if (timKiemDocGia(nutGoc, maTheUngVien) == nullptr) {
             return maTheUngVien;
         }
