@@ -26,6 +26,7 @@
 ## Project Structure
 
 
+```text
 LibraryManager-DSA/
 ├── assets/fonts/       # Custom typography assets for the GUI
 ├── data/               # Local persistence files (e.g., dausach.txt, docgia.txt)
@@ -35,3 +36,4 @@ LibraryManager-DSA/
 ├── .gitmodules         # Git submodule configuration
 ├── Makefile            # Build automation script
 └── README.md           # Project documentation
+```
